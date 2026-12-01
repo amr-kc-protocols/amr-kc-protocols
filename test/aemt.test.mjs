@@ -1757,6 +1757,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch13-vascular-access-medication-administration.json",
                  "aemt/ch14-shock.json",
                  "aemt/ch15-bls-resuscitation.json",
+                 "aemt/ch16-medical-overview.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2233,8 +2234,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 twenty-four blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 twenty-seven blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2609,6 +2610,49 @@ async function answerItem(page, itemId, how) {
   check("AR18 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AR no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AS. Chapter 16, Medical Overview ───────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 16;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[16],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             news: rows("itm-16.1.004"), newsInt: right("itm-16.INT.002"), hand: rows("itm-16.4.002"),
+             prec: A.itemById("itm-16.4.004").answer_map, pain: right("itm-16.5.001"), tb: right("itm-16.8.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AS1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AS2 seventy-three items", r.items === 73, String(r.items));
+  check("AS3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AS4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AS5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AS6 the general impression is flagged against NEWS2",
+    r.flags.some(([id, src]) => id === "16.1" && /NEWS2/.test(src) && /Silcock/.test(src)), JSON.stringify(r.flags));
+  check("AS7 soap and water is flagged against the CDC hand hygiene guideline",
+    r.flags.some(([id, src]) => id === "16.4" && /Boyce/.test(src)), JSON.stringify(r.flags));
+  check("AS8 pain from vital signs is flagged against self-report and EMS disparity data",
+    r.flags.some(([id, src]) => id === "16.5" && /Marco/.test(src) && /Hewes/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AS9 NEWS2 points are scored correctly",
+    JSON.stringify(r.news) === JSON.stringify({ "Respiratory rate 16": "s0", "Respiratory rate 26": "s3", "Heart rate 118": "s2", "New confusion": "s3" }), JSON.stringify(r.news));
+  check("AS10 the integration NEWS2 adds to 9", r.newsInt.some((t) => /^9 /.test(t)), r.newsInt.join(""));
+  check("AS11 alcohol rub for clean hands, soap and water for soil and C. difficile",
+    JSON.stringify(r.hand) === JSON.stringify({ "After taking a blood pressure, hands look clean": "abhr", "Hands visibly soiled with blood": "soap", "After caring for a patient with C. difficile diarrhea": "soap", "Before touching a patient, hands look clean": "abhr" }), JSON.stringify(r.hand));
+  check("AS12 TB and measles are airborne, influenza and meningitis droplet",
+    r.prec.a === "air" && r.prec.d === "air" && r.prec.b === "dro" && r.prec.f === "dro", JSON.stringify(r.prec));
+  check("AS13 the patient’s pain report is accepted over vital signs", r.pain.some((t) => /Accept her report/.test(t)), r.pain.join(""));
+  check("AS14 suspected tuberculosis gets a fit-tested N95", r.tb.some((t) => /N95/.test(t)), r.tb.join(""));
+  check("AS15 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AS no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
