@@ -1766,6 +1766,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch22-immunologic-emergencies.json",
                  "aemt/ch23-toxicology.json",
                  "aemt/ch24-psychiatric-emergencies.json",
+                 "aemt/ch25-gynecologic-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2242,8 +2243,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 fifty-one blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 fifty-four blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3013,6 +3014,49 @@ async function answerItem(page, itemId, how) {
   check("BA16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BA no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BB. Chapter 25, Gynecologic Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 25;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[25],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             triad: right("itm-25.3.001"), screen: right("itm-25.6.001"), strang: right("itm-25.7.001"),
+             ectopicNo: rows("itm-25.3.004"), pack: right("itm-25.4.003"), trans: right("itm-25.8.001"),
+             dest: right("itm-25.INT.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BB1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BB2 seventy-three items", r.items === 73, String(r.items));
+  check("BB3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BB4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BB5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BB6 the ectopic triad is flagged against ACOG",
+    r.flags.some(([id, src]) => id === "25.3" && /ACOG/.test(src)), JSON.stringify(r.flags));
+  check("BB7 suspicion-only abuse screening is flagged against USPSTF",
+    r.flags.some(([id, src]) => id === "25.6" && /Preventive Services/.test(src)), JSON.stringify(r.flags));
+  check("BB8 visible-mark strangulation is flagged against Strack and Glass",
+    r.flags.some(([id, src]) => id === "25.7" && /Strack/.test(src) && /Glass/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BB9 ectopic can rupture without vaginal bleeding", r.triad.some((t) => /without any vaginal bleeding/.test(t)), r.triad.join(""));
+  check("BB10 absent bleeding and contraception do not exclude ectopic",
+    r.ectopicNo["No vaginal bleeding"] === "no" && r.ectopicNo['"I’m on the pill"'] === "no" && r.ectopicNo["Shoulder-tip pain"] === "yes", JSON.stringify(r.ectopicNo));
+  check("BB11 universal IPV screening of women of reproductive age", r.screen.some((t) => /Screen all women/.test(t)), r.screen.join(""));
+  check("BB12 strangulation can leave no visible mark", r.strang.some((t) => /no visible neck injury/.test(t)), r.strang.join(""));
+  check("BB13 the vagina is never packed", r.pack.some((t) => /external pads/.test(t)), r.pack.join(""));
+  check("BB14 anyone with a uterus can be pregnant", r.trans.some((t) => /anyone with a uterus/.test(t)), r.trans.join(""));
+  check("BB15 a ruptured ectopic goes to a hospital that can operate", r.dest.some((t) => /gynecologic surgery/.test(t)), r.dest.join(""));
+  check("BB16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BB no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
