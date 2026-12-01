@@ -1754,6 +1754,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch10-patient-assessment.json",
                  "aemt/ch11-airway-management.json",
                  "aemt/ch12-principles-of-pharmacology.json",
+                 "aemt/ch13-vascular-access-medication-administration.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2230,8 +2231,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 fifteen blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 eighteen blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2470,6 +2471,51 @@ async function answerItem(page, itemId, how) {
   check("AO17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AO no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AP. Chapter 13, Vascular Access and Medication Administration ────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 13;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[13],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             tonic: rows("itm-13.1.002"), ioFirst: right("itm-13.4.001"), aspirate: right("itm-13.6.001"),
+             drip: right("itm-13.2.004"), micro: right("itm-13.7.003"), rates: rows("itm-13.7.005"),
+             intRate: right("itm-13.INT.004"), fistula: right("itm-13.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AP1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AP2 seventy-three items", r.items === 73, String(r.items));
+  check("AP3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AP4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AP5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AP6 saline is flagged against SMART, BaSICS and PLUS",
+    r.flags.some(([id, src]) => id === "13.1" && /Semler/.test(src) && /Zampieri/.test(src) && /Finfer/.test(src)), JSON.stringify(r.flags));
+  check("AP7 IO-first in adult arrest is flagged against PARAMEDIC-3 and IVIO",
+    r.flags.some(([id, src]) => id === "13.4" && /Couper/.test(src) && /Vallentin/.test(src)), JSON.stringify(r.flags));
+  check("AP8 aspiration before IM injection is flagged against the CDC guidance",
+    r.flags.some(([id, src]) => id === "13.6" && /Immunization/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AP9 D5W is taught as hypotonic in the body, D50 as hypertonic",
+    JSON.stringify(r.tonic) === JSON.stringify({ "0.9% sodium chloride": "iso", "Lactated Ringer’s": "iso", "5% dextrose in water": "hypo", "50% dextrose": "hyper" }), JSON.stringify(r.tonic));
+  check("AP10 adult arrest access is IV first, IO as the fallback", r.ioFirst.some((t) => /IV access first/.test(t) && /IO/.test(t)), r.ioFirst.join(""));
+  check("AP11 no aspiration at the recommended IM sites", r.aspirate.some((t) => /^No/.test(t)), r.aspirate.join(""));
+  check("AP12 drip rate is volume times drop factor over minutes", JSON.stringify(r.drip) === JSON.stringify(["83"]), r.drip.join(""));
+  check("AP13 with a microdrip set, drops per minute equals mL per hour", JSON.stringify(r.micro) === JSON.stringify(["40"]), r.micro.join(""));
+  check("AP14 the drip-rate table is right",
+    JSON.stringify(r.rates) === JSON.stringify({ "1,000 mL over 2 hours, 10 gtt/mL set": "c83", "250 mL over 30 minutes, 15 gtt/mL set": "c125", "60 mL/hr, 60 gtt/mL set": "c60" }), JSON.stringify(r.rates));
+  check("AP15 the integration drip is 100 gtt/min", JSON.stringify(r.intRate) === JSON.stringify(["100 gtt/min"]), r.intRate.join(""));
+  check("AP16 and the integration protects the dialysis fistula", r.fistula.some((t) => /fistula|dialysis/.test(t)), r.fistula.join(""));
+  check("AP17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AP no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
