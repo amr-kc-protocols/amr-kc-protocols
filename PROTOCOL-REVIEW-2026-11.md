@@ -61,6 +61,10 @@ The protocol owner ruled on each item, and `protocols-2026.pdf` was updated to m
 | III-8 | EMT epinephrine: auto-injector only. | PDF III-8 EMT scope cell and note; VIII-A3 EMT step 1 now reads auto-injector 0.3 mg (EMT) or 0.3–0.5 mg IM (AEMT+). This matches the app. |
 | App | Fix the app formulary and flashcards. | `index.html` (`D.formulary`) and `flashcards.html` (`AMB`) now carry III-1 to III-25, with scope, indications, contraindications and doses taken from PDF Section III. Notes that contradicted it were removed. The flashcard deck is now built from the same data. `test/formulary.test.mjs` pins the rulings. |
 
+### Approval
+
+Approved by the Medical Director, Dr. Ameet Deshmukh, MD. The revisions are in effect as of **December 1, 2026**; the PDF cover page carries this note.
+
 ### Still open
 
 - **C3, the duplicated suctioning pages** (pp.82–87): on hold.
