@@ -1761,6 +1761,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch17-respiratory-emergencies.json",
                  "aemt/ch18-cardiovascular-emergencies.json",
                  "aemt/ch19-neurologic-emergencies.json",
+                 "aemt/ch20-gastrointestinal-urologic.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2237,8 +2238,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 thirty-six blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 thirty-nine blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2788,6 +2789,49 @@ async function answerItem(page, itemId, how) {
   check("AV16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AV no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AW. Chapter 20, Gastrointestinal and Urologic Emergencies ──────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 20;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[20],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             src: rows("itm-20.3.002"), analg: right("itm-20.4.001"), ortho: right("itm-20.3.001"),
+             torsion: right("itm-20.8.001"), fistula: right("itm-20.7.002"), aaa: right("itm-20.6.006"),
+             k: right("itm-20.7.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AW1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AW2 seventy-three items", r.items === 73, String(r.items));
+  check("AW3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AW4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AW5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AW6 bowel-sound auscultation is flagged against Breum",
+    r.flags.some(([id, src]) => id === "20.2" && /Breum/.test(src)), JSON.stringify(r.flags));
+  check("AW7 orthostatic vital signs are flagged against McGee",
+    r.flags.some(([id, src]) => id === "20.3" && /McGee/.test(src)), JSON.stringify(r.flags));
+  check("AW8 withholding abdominal analgesia is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "20.4" && /Manterola/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AW9 coffee grounds and melena are upper GI, mixed red blood lower",
+    JSON.stringify(r.src) === JSON.stringify({ "Vomiting material like coffee grounds": "up", "Black, tarry, foul-smelling stool": "up", "Bright red blood mixed with stool": "low", "Vomiting bright red blood": "up" }), JSON.stringify(r.src));
+  check("AW10 analgesia does not increase diagnostic error", r.analg.some((t) => /did not increase diagnostic errors/.test(t)), r.analg.join(""));
+  check("AW11 normal orthostatics do not rule out a bleed", r.ortho.some((t) => /do not rule out/.test(t)), r.ortho.join(""));
+  check("AW12 testicular torsion has a six-hour window", r.torsion.some((t) => /six hours/.test(t)), r.torsion.join(""));
+  check("AW13 fistula bleeding gets 10 minutes of direct pressure first", r.fistula.some((t) => /10 minutes/.test(t)), r.fistula.join(""));
+  check("AW14 a first stone in an older man is an aneurysm until proven otherwise", r.aaa.some((t) => /aortic aneurysm/.test(t)), r.aaa.join(""));
+  check("AW15 missed dialysis with bradycardia suggests hyperkalemia", r.k.some((t) => /potassium/.test(t)), r.k.join(""));
+  check("AW16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AW no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
