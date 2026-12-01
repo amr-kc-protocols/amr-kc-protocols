@@ -31,6 +31,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Chapters the manifest says are authored. Series-wide checks follow it, so a
+// new chapter is covered the moment it is added to aemt/series.json.
+const MANIFEST_CHAPTERS = JSON.parse(fs.readFileSync(path.join(ROOT, "aemt/series.json"), "utf8"))
+  .chapters.map((c) => c.n);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json",
   ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 const site = http.createServer((req, res) => {
@@ -1692,11 +1696,10 @@ async function answerItem(page, itemId, how) {
   check("AA no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
-/* ── AB. All nine chapters are written and the seed is retired ─────────── */
+/* ── AB. Every chapter in the manifest is written and the seed is retired ─ */
 { const p = await open();
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((written) => {
     const A = window.AEMT;
-    const written = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const meta = A.series.chapter_meta;
     return { writtenSeed: written.filter((n) => (meta[n] || {}).seed !== false),
              pendingSeed: [],
@@ -1704,8 +1707,8 @@ async function answerItem(page, itemId, how) {
                .map((i) => i.chapter).filter((c, k, a) => a.indexOf(c) === k).sort(),
              itemsByChapter: written.map((n) => A.series.items.filter((i) => i.chapter === n).length),
              status: written.map((n) => (meta[n] || {}).review_status) };
-  });
-  check("AB1 all nine chapters are authored", r.writtenSeed.length === 0, r.writtenSeed.join(","));
+  }, MANIFEST_CHAPTERS);
+  check("AB1 every chapter in the manifest is authored", r.writtenSeed.length === 0, r.writtenSeed.join(","));
   check("AB2 the seed file is gone from the repository",
     !fs.existsSync(path.join(ROOT, "aemt/series-preparatory.json")));
   check("AB3 and no throwaway content remains anywhere",
@@ -1748,6 +1751,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/fig-body-cavities.svg",
                  "aemt/fig-upper-airway.svg",
                  "aemt/ch09-life-span-development.json",
+                 "aemt/ch10-patient-assessment.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2190,9 +2194,8 @@ async function answerItem(page, itemId, how) {
 
 /* ── AJ. The whole series, finished ────────────────────────────────────── */
 { const p = await open();
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((ns) => {
     const A = window.AEMT;
-    const ns = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     return { chapters: (A.series.chapters || []).length,
              perChapter: ns.map((n) => A.series.items.filter((i) => i.chapter === n).length),
              blocks: A.series.blocks.length, items: A.series.items.length,
@@ -2209,8 +2212,8 @@ async function answerItem(page, itemId, how) {
                teach: b.evidence_flag.teach_as })),
              gated: A.series.blocks.filter((b) => b.lab_gate).map((b) => b.id).sort(),
              status: ns.map((n) => (A.series.chapter_meta[n] || {}).review_status) };
-  });
-  check("AJ1 all nine chapters are present", r.chapters === 9, String(r.chapters));
+  }, MANIFEST_CHAPTERS);
+  check("AJ1 every chapter in the manifest is present", r.chapters === MANIFEST_CHAPTERS.length, String(r.chapters));
   check("AJ2 every chapter carries a real item bank",
     r.perChapter.every((n) => n >= 55), JSON.stringify(r.perChapter));
   check("AJ3 over six hundred items across the series", r.items >= 600, String(r.items));
@@ -2225,8 +2228,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 six blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 nine blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2305,10 +2308,10 @@ async function answerItem(page, itemId, how) {
   check("AL1 the home screen does not scroll sideways on a phone", m.overflowX === 0, String(m.overflowX));
   check("AL2 the due-count hero is on the first screen", m.heroTop > 0 && m.heroTop < 844,
     String(m.heroTop));
-  check("AL3 the chapter notices are still there", m.notices === 9, String(m.notices));
+  check("AL3 the chapter notices are still there", m.notices === MANIFEST_CHAPTERS.length, String(m.notices));
   check("AL4 but collapsed rather than filling the page",
     m.noticesCollapsed === true && m.aboutH < 500, String(m.aboutH));
-  check("AL5 every chapter is reachable directly", m.chapterRows === 9, String(m.chapterRows));
+  check("AL5 every chapter is reachable directly", m.chapterRows === MANIFEST_CHAPTERS.length, String(m.chapterRows));
   check("AL6 with its blocks collapsed until asked for", blocksVisible === 0, String(blocksVisible));
 
   // And the picker actually starts the block it names, not the next one in order.
@@ -2323,6 +2326,59 @@ async function answerItem(page, itemId, how) {
   check("AL8 and starts the one that was tapped, not the next unfinished one",
     /stabbing to the neck/i.test(cold), cold.slice(0, 60));
   check("AL no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AM. Chapter 10, Patient Assessment ────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 10;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[10],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             triageMap: A.itemById("itm-10.8.003").answer_map,
+             triageSrc: ["itm-10.8.003", "itm-10.8.006", "itm-10.8.008", "itm-10.7.005"]
+               .map((id) => A.itemById(id).source_ref),
+             older: right("itm-10.8.006"), shockIdx: right("itm-10.8.008"), motor: right("itm-10.7.005"),
+             gcs: right("itm-10.7.002"), notTestable: right("itm-10.7.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AM1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AM2 seventy-three items", r.items === 73, String(r.items));
+  check("AM3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AM4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AM5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  // The three places the chapter argues with the course teaching, each with
+  // the study it rests on.
+  check("AM6 the pulse-to-pressure rule is flagged against Deakin and Low",
+    r.flags.some(([id, src]) => id === "10.4" && /Deakin/.test(src)), JSON.stringify(r.flags));
+  check("AM7 oximetry across skin pigmentation is flagged against Sjoding and the FDA",
+    r.flags.some(([id, src]) => id === "10.5" && /Sjoding/.test(src) && /FDA/.test(src)), JSON.stringify(r.flags));
+  check("AM8 the total GCS is flagged against the scoring study and the 2021 guideline",
+    r.flags.some(([id, src]) => id === "10.7" && /Bledsoe/.test(src) && /Newgard/.test(src)), JSON.stringify(r.flags));
+  // Destination follows the 2021 national field triage guideline, and its
+  // thresholds are the guideline's, not remembered versions of older ones.
+  check("AM9 the triage items cite the 2021 guideline",
+    r.triageSrc.every((x) => /Newgard/.test(x) && /2022/.test(x)), r.triageSrc.join(" | "));
+  check("AM10 red versus yellow sorted as the guideline sorts them",
+    JSON.stringify(r.triageMap) === JSON.stringify({ a: "red", b: "red", c: "red", d: "yellow",
+      e: "yellow", f: "yellow", g: "none" }), JSON.stringify(r.triageMap));
+  check("AM11 older adults use a systolic threshold of 110", r.older.some((t) => /110/.test(t)), r.older.join(""));
+  check("AM12 heart rate above systolic pressure is red", r.shockIdx.some((t) => /heart rate greater than systolic/i.test(t)));
+  check("AM13 the mental status criterion is the motor score, not a total",
+    r.motor.some((t) => /follow commands/i.test(t) && /below 6/.test(t)), r.motor.join(""));
+  check("AM14 GCS is reported in components", r.gcs.some((t) => /eyes 3, verbal 4, motor 5/.test(t)), r.gcs.join(""));
+  check("AM15 an untestable component is recorded as not testable, not as 1",
+    r.notTestable.some((t) => /not testable/i.test(t)), r.notTestable.join(""));
+  // Which hospital holds which designation is regional, and the chapter must
+  // not guess it.
+  check("AM16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC|Level I trauma center in/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AM no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
