@@ -1769,6 +1769,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch25-gynecologic-emergencies.json",
                  "aemt/ch26-trauma-overview.json",
                  "aemt/ch27-bleeding.json",
+                 "aemt/ch28-soft-tissue-trauma.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2245,8 +2246,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 sixty blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 sixty-three blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3147,6 +3148,57 @@ async function answerItem(page, itemId, how) {
   check("BD16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BD no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BE. Chapter 28, Soft-Tissue Trauma ─────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 28;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[28],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             water: right("itm-28.2.001"), part: A.itemById("itm-28.3.002").options.map((o) => o.text),
+             impaled: rows("itm-28.3.005"), crush: right("itm-28.4.001"), depth: rows("itm-28.5.002"),
+             cool: right("itm-28.6.001"), nines: rows("itm-28.7.002"), uncounted: right("itm-28.7.004"),
+             lightning: rows("itm-28.8.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BE1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BE2 seventy-three items", r.items === 73, String(r.items));
+  check("BE3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BE4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BE5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BE6 saline-only wound cleaning is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "28.2" && /Cochrane/.test(src)), JSON.stringify(r.flags));
+  check("BE7 burn cooling time is flagged against Griffin and the ILCOR review",
+    r.flags.some(([id, src]) => id === "28.6" && /Griffin/.test(src) && /ILCOR/.test(src)), JSON.stringify(r.flags));
+  check("BE8 burn size estimation is flagged against Harish",
+    r.flags.some(([id, src]) => id === "28.7" && /Harish/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BE9 clean drinking water is acceptable for wound irrigation", r.water.some((t) => /^Yes/.test(t)), r.water.join(""));
+  check("BE10 the amputated part is bagged and cooled, never put directly on ice",
+    /moist/.test(r.part[2]) && /never directly on ice/.test(r.part[4]), JSON.stringify(r.part));
+  check("BE11 impaled objects stay in unless they block the airway or CPR",
+    r.impaled["Knife in the abdomen"] === "leave" && r.impaled["Object through the cheek blocking the airway"] === "remove", JSON.stringify(r.impaled));
+  check("BE12 crush injury is prepared for before the weight is lifted", r.crush.some((t) => /before release/.test(t)), r.crush.join(""));
+  check("BE13 burn depths are matched correctly",
+    JSON.stringify(Object.values(r.depth)) === JSON.stringify(["sup", "part", "full"]), JSON.stringify(r.depth));
+  check("BE14 burns are cooled for about twenty minutes", r.cool.some((t) => /20 minutes/.test(t)), r.cool.join(""));
+  check("BE15 the adult rule of nines is right",
+    JSON.stringify(Object.values(r.nines)) === JSON.stringify(["p9", "p9", "p18", "p18", "p1"]), JSON.stringify(r.nines));
+  check("BE16 superficial redness is not counted in burn size",
+    r.uncounted.length === 3 && r.uncounted.every((t) => !/Blistered|Full-thickness/.test(t)), r.uncounted.join("|"));
+  check("BE17 lightning: the apparently dead are treated first",
+    r.lightning["Unresponsive and not breathing"] === "first" && r.lightning["Awake and talking with minor burns"] === "later", JSON.stringify(r.lightning));
+  check("BE18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BE no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
