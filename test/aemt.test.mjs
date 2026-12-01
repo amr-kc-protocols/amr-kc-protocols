@@ -1764,6 +1764,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch20-gastrointestinal-urologic.json",
                  "aemt/ch21-endocrine-hematologic.json",
                  "aemt/ch22-immunologic-emergencies.json",
+                 "aemt/ch23-toxicology.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2240,8 +2241,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 forty-five blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 forty-eight blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2924,6 +2925,50 @@ async function answerItem(page, itemId, how) {
   check("AY17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AY no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AZ. Chapter 23, Toxicology ─────────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 23;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[23],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             skin: right("itm-23.1.001"), charcoal: right("itm-23.2.001"), nal: right("itm-23.4.001"),
+             tox: A.itemById("itm-23.3.002").answer_map, rev: rows("itm-23.5.004"), apap: right("itm-23.6.001"),
+             caustic: right("itm-23.7.001"), first: right("itm-23.INT.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AZ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AZ2 seventy-three items", r.items === 73, String(r.items));
+  check("AZ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AZ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AZ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AZ6 skin fentanyl exposure is flagged against the ACMT/AACT statement",
+    r.flags.some(([id, src]) => id === "23.1" && /Moss/.test(src)), JSON.stringify(r.flags));
+  check("AZ7 routine charcoal is flagged against the position paper",
+    r.flags.some(([id, src]) => id === "23.2" && /Chyka/.test(src)), JSON.stringify(r.flags));
+  check("AZ8 large naloxone doses are flagged against Moe and the 2023 AHA update",
+    r.flags.some(([id, src]) => id === "23.4" && /Moe/.test(src) && /Lavonas/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AZ9 gloves suffice for incidental fentanyl contact", r.skin.some((t) => /nitrile gloves/.test(t)), r.skin.join(""));
+  check("AZ10 charcoal is not routine and needs a protected airway", r.charcoal.some((t) => /not routine/.test(t) && /airway/.test(t)), r.charcoal.join(""));
+  check("AZ11 ventilate first, then titrate naloxone", r.nal.some((t) => /^Ventilate first/.test(t)) && r.first.some((t) => /bag-mask/.test(t)), r.nal.join("") + r.first.join(""));
+  check("AZ12 toxidromes sort correctly",
+    JSON.stringify(r.tox) === JSON.stringify({ a: "opi", b: "sym", c: "chol", d: "anti", e: "opi", f: "sym" }), JSON.stringify(r.tox));
+  check("AZ13 naloxone does not reverse xylazine or alcohol",
+    r.rev["Xylazine"] === "no" && r.rev["Alcohol"] === "no" && r.rev["Fentanyl"] === "yes", JSON.stringify(r.rev));
+  check("AZ14 acetaminophen overdose is transported despite feeling fine", r.apap.some((t) => /delayed liver failure/.test(t)), r.apap.join(""));
+  check("AZ15 no induced vomiting or charcoal for caustics", r.caustic.some((t) => /Do not induce vomiting/.test(t)), r.caustic.join(""));
+  check("AZ16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AZ no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
