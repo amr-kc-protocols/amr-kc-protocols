@@ -1762,6 +1762,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch18-cardiovascular-emergencies.json",
                  "aemt/ch19-neurologic-emergencies.json",
                  "aemt/ch20-gastrointestinal-urologic.json",
+                 "aemt/ch21-endocrine-hematologic.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2238,8 +2239,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 thirty-nine blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 forty-two blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2832,6 +2833,51 @@ async function answerItem(page, itemId, how) {
   check("AW16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AW no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AX. Chapter 21, Endocrine and Hematologic Emergencies ─────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 21;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[21],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             threshold: right("itm-21.2.003"), d10g: right("itm-21.3.006"), sglt2: right("itm-21.4.001"),
+             o2: rows("itm-21.7.006"), sulf: right("itm-21.1.001"), pump: right("itm-21.8.001"),
+             release: rows("itm-21.8.005"), adrenal: right("itm-21.5.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AX1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AX2 seventy-three items", r.items === 73, String(r.items));
+  check("AX3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AX4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AX5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AX6 D50 as the standard is flagged against D10 trials",
+    r.flags.some(([id, src]) => id === "21.3" && /Moore/.test(src) && /Kiefer/.test(src)), JSON.stringify(r.flags));
+  check("AX7 DKA as a high-glucose disease is flagged against the SGLT2 warning",
+    r.flags.some(([id, src]) => id === "21.4" && /FDA/.test(src) && /Umpierrez/.test(src)), JSON.stringify(r.flags));
+  check("AX8 oxygen in sickle pain crisis is flagged against the 2014 panel report",
+    r.flags.some(([id, src]) => id === "21.7" && /Yawn/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AX9 hypoglycemia thresholds are 70 and 54 mg/dL", r.threshold.some((t) => /54 mg\/dL/.test(t) && /70 mg\/dL/.test(t)), r.threshold.join(""));
+  check("AX10 100 mL of D10 holds 10 grams", JSON.stringify(r.d10g) === JSON.stringify(["10 grams"]), r.d10g.join(""));
+  check("AX11 SGLT2 inhibitors can cause DKA with near-normal glucose", r.sglt2.some((t) => /near-normal glucose/.test(t)), r.sglt2.join(""));
+  check("AX12 no oxygen for a non-hypoxemic sickle pain crisis; yes for chest syndrome and stroke",
+    r.o2["Pain crisis, saturation 98%, no chest symptoms"] === "no" && r.o2["Chest pain, fever and saturation 89%"] === "yes" && r.o2["New weakness of one arm and slurred speech"] === "yes", JSON.stringify(r.o2));
+  check("AX13 sulfonylurea lows recur", r.sulf.some((t) => /glipizide/.test(t)), r.sulf.join(""));
+  check("AX14 an insulin pump is suspended in hypoglycemia", r.pump.some((t) => /^Suspend or disconnect/.test(t)), r.pump.join(""));
+  check("AX15 sulfonylurea lows and seizures are transported",
+    r.release["On glipizide, glucose 38, now 110 after D10"] === "transport" && r.release["Seizure with the low glucose"] === "transport", JSON.stringify(r.release));
+  check("AX16 adrenal crisis gets emergency hydrocortisone", r.adrenal.some((t) => /hydrocortisone/.test(t)), r.adrenal.join(""));
+  check("AX17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AX no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
