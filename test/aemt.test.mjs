@@ -1770,6 +1770,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch26-trauma-overview.json",
                  "aemt/ch27-bleeding.json",
                  "aemt/ch28-soft-tissue-trauma.json",
+                 "aemt/ch29-face-neck-trauma.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2246,8 +2247,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 sixty-three blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 sixty-six blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3199,6 +3200,53 @@ async function answerItem(page, itemId, how) {
   check("BE18 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BE no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BF. Chapter 29, Face and Neck Trauma ───────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 29;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[29],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             adjunct: rows("itm-29.2.005"), patch: right("itm-29.4.001"), openEye: right("itm-29.5.001"),
+             media: rows("itm-29.6.002"), tooth: right("itm-29.6.003"), collar: rows("itm-29.8.005"),
+             neckSteps: A.itemById("itm-29.8.002").options.map((o) => o.text), pressure: right("itm-29.INT.006"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BF1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BF2 seventy-three items", r.items === 73, String(r.items));
+  check("BF3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BF4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BF5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BF6 eye patching is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "29.4" && /Cochrane/.test(src)), JSON.stringify(r.flags));
+  check("BF7 tooth care is flagged against the IADT guideline",
+    r.flags.some(([id, src]) => id === "29.6" && /Dent Traumatol/.test(src)), JSON.stringify(r.flags));
+  check("BF8 collars for penetrating neck wounds are flagged against Haut and EAST",
+    r.flags.some(([id, src]) => id === "29.8" && /Haut/.test(src) && /Velopulos/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BF9 no nasal airway when a midface or skull base fracture is suspected",
+    r.adjunct["Unresponsive, no gag reflex, crushed midface"] === "opa" && r.adjunct["Unresponsive, clear fluid from the nose after a head strike"] === "opa", JSON.stringify(r.adjunct));
+  check("BF10 a simple abrasion is rinsed, not patched", r.patch.some((t) => /does not speed healing/.test(t)), r.patch.join(""));
+  check("BF11 an open eye gets a rigid shield without pressure", r.openEye.some((t) => /rigid shield/.test(t) && /without/.test(t)), r.openEye.join(""));
+  check("BF12 milk, saline and saliva are suitable; water and a dry tissue are not",
+    JSON.stringify(Object.values(r.media)) === JSON.stringify(["good", "good", "good", "poor", "poor"]), JSON.stringify(r.media));
+  check("BF13 a tooth is held by the crown and never scrubbed",
+    r.tooth.some((t) => /by the crown/.test(t)) && !r.tooth.some((t) => /Scrub/.test(t)), r.tooth.join("|"));
+  check("BF14 penetrating neck wounds get no routine collar; blunt midline tenderness does",
+    r.collar["Stab wound to the neck, alert, moving all limbs"] === "no" && r.collar["Fall from a ladder with midline neck tenderness"] === "smr", JSON.stringify(r.collar));
+  check("BF15 an open neck wound is sealed with an occlusive dressing", r.neckSteps.some((t) => /occlusive dressing sealed on all sides/.test(t)), JSON.stringify(r.neckSteps));
+  check("BF16 neck pressure is one-sided, never wrapped around", r.pressure.some((t) => /wound side only/.test(t)), r.pressure.join(""));
+  check("BF17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BF no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
