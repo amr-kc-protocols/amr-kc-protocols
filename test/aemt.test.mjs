@@ -1753,6 +1753,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch09-life-span-development.json",
                  "aemt/ch10-patient-assessment.json",
                  "aemt/ch11-airway-management.json",
+                 "aemt/ch12-principles-of-pharmacology.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2229,8 +2230,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 twelve blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 fifteen blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2424,6 +2425,51 @@ async function answerItem(page, itemId, how) {
   check("AN16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AN no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AO. Chapter 12, Principles of Pharmacology ─────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 12;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[12],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             preg: right("itm-12.1.001"), sched: rows("itm-12.1.003"), lbkg: rows("itm-12.6.006"),
+             vol: right("itm-12.8.001"), d10: right("itm-12.8.004"), cap: right("itm-12.8.007"),
+             nalox: right("itm-12.INT.002"), units: right("itm-12.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AO1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AO2 seventy-three items", r.items === 73, String(r.items));
+  check("AO3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AO4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AO5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AO6 pregnancy letter categories are flagged against the 2015 labeling rule",
+    r.flags.some(([id, src]) => id === "12.1" && /Pregnancy and Lactation Labeling Rule/.test(src)), JSON.stringify(r.flags));
+  check("AO7 the rights are flagged as a goal, not a method",
+    r.flags.some(([id, src]) => id === "12.4" && /Institute for Safe Medication Practices/.test(src)), JSON.stringify(r.flags));
+  check("AO8 pediatric dosing errors are flagged against Hoyle",
+    r.flags.some(([id, src]) => id === "12.6" && /Hoyle/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AO9 the letter categories are taught as removed in 2015", r.preg.some((t) => /removed/.test(t) && /2015/.test(t)), r.preg.join(""));
+  check("AO10 controlled-substance schedules match federal law",
+    JSON.stringify(r.sched) === JSON.stringify({ Fentanyl: "s2", Morphine: "s2", Ketamine: "s3", Midazolam: "s4" }), JSON.stringify(r.sched));
+  check("AO11 pounds convert to kilograms by 2.2",
+    JSON.stringify(r.lbkg) === JSON.stringify({ "22 pounds": "k10", "44 pounds": "k20", "66 pounds": "k30" }), JSON.stringify(r.lbkg));
+  check("AO12 volume is dose over concentration", JSON.stringify(r.vol) === JSON.stringify(["0.4 mL"]), r.vol.join(""));
+  check("AO13 a percentage is grams per 100 mL", JSON.stringify(r.d10) === JSON.stringify(["250 mL"]), r.d10.join(""));
+  check("AO14 the maximum dose caps a weight-based dose", r.cap.some((t) => /^0\.3 mg/.test(t)), r.cap.join(""));
+  check("AO15 the integration child gets naloxone 2 mg in 2 mL", r.nalox.some((t) => /^2 mg, which is 2 mL/.test(t)), r.nalox.join(""));
+  check("AO16 and the integration names the pounds-for-kilograms error", r.units.some((t) => /44 pounds/.test(t)), r.units.join(""));
+  check("AO17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AO no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
