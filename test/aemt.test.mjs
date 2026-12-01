@@ -1763,6 +1763,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch19-neurologic-emergencies.json",
                  "aemt/ch20-gastrointestinal-urologic.json",
                  "aemt/ch21-endocrine-hematologic.json",
+                 "aemt/ch22-immunologic-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2239,8 +2240,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 forty-two blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 forty-five blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2878,6 +2879,51 @@ async function answerItem(page, itemId, how) {
   check("AX17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AX no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AY. Chapter 22, Immunologic Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 22;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[22],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             noskin: right("itm-22.2.001"), dose: right("itm-22.3.003"), site: right("itm-22.3.002"),
+             repeat: right("itm-22.3.004"), contra: rows("itm-22.3.006"), auto: rows("itm-22.6.002"),
+             peds: right("itm-22.INT.002"), stand: right("itm-22.4.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AY1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AY2 seventy-three items", r.items === 73, String(r.items));
+  check("AY3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AY4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AY5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AY6 hives-required recognition is flagged against WAO 2020",
+    r.flags.some(([id, src]) => id === "22.2" && /Cardona/.test(src)), JSON.stringify(r.flags));
+  check("AY7 caution in older and cardiac patients is flagged",
+    r.flags.some(([id, src]) => id === "22.3" && /Cardona/.test(src) && /Shaker/.test(src)), JSON.stringify(r.flags));
+  check("AY8 antihistamines and steroids are flagged against the 2020 practice parameter",
+    r.flags.some(([id, src]) => id === "22.4" && /Shaker/.test(src) && /Lee/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AY9 hypotension after a sting is anaphylaxis without hives", r.noskin.some((t) => /^Yes/.test(t)), r.noskin.join(""));
+  check("AY10 IM epinephrine is 0.01 mg/kg, adult maximum 0.5 mg", r.dose.some((t) => /0\.01 mg\/kg/.test(t) && /0\.5 mg/.test(t)), r.dose.join(""));
+  check("AY11 the anterolateral thigh is the site", r.site.some((t) => /anterolateral thigh/.test(t)), r.site.join(""));
+  check("AY12 epinephrine repeats every 5 to 15 minutes", r.repeat.some((t) => /5 to 15 minutes/.test(t)), r.repeat.join(""));
+  check("AY13 no absolute contraindication — age, heart disease, pregnancy or beta blockers",
+    Object.values(r.contra).every((v) => v === "no") && Object.keys(r.contra).length === 4, JSON.stringify(r.contra));
+  check("AY14 auto-injector sizes follow weight",
+    r.auto["A 20 kg child"] === "p15" && r.auto["A 35 kg child"] === "p30" && r.auto["An adult"] === "p30", JSON.stringify(r.auto));
+  check("AY15 the 32 kg child's dose is capped at 0.3 mg", r.peds.some((t) => /^0\.3 mg/.test(t)), r.peds.join(""));
+  check("AY16 anaphylactic shock patients are not stood up", r.stand.some((t) => /lying down/.test(t)), r.stand.join(""));
+  check("AY17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AY no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
