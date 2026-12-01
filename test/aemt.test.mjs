@@ -1758,6 +1758,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch14-shock.json",
                  "aemt/ch15-bls-resuscitation.json",
                  "aemt/ch16-medical-overview.json",
+                 "aemt/ch17-respiratory-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2234,8 +2235,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 twenty-seven blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 thirty blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2653,6 +2654,51 @@ async function answerItem(page, itemId, how) {
   check("AS15 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AS no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AT. Chapter 17, Respiratory Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 17;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[17],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             copd: right("itm-17.3.001"), targets: rows("itm-17.3.006"), asthmaO2: right("itm-17.2.006"),
+             co: right("itm-17.8.003"), bag: right("itm-17.8.001"), vent: right("itm-17.INT.005"),
+             cpapNo: right("itm-17.6.002"), sounds: rows("itm-17.1.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AT1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AT2 seventy-three items", r.items === 73, String(r.items));
+  check("AT3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AT4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AT5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AT6 nebulizer preference is flagged against the Cochrane spacer review",
+    r.flags.some(([id, src]) => id === "17.2" && /Cates/.test(src)), JSON.stringify(r.flags));
+  check("AT7 the hypoxic drive is flagged against the physiology",
+    r.flags.some(([id, src]) => id === "17.3" && /Aubier/.test(src) && /Abdo/.test(src)), JSON.stringify(r.flags));
+  check("AT8 epiglottitis as a childhood disease is flagged against post-Hib data",
+    r.flags.some(([id, src]) => id === "17.7" && /Shah/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AT9 hypoxemic COPD gets oxygen titrated to 88-92%, never withheld", r.copd.some((t) => /88 to 92%/.test(t) && /never withhold/.test(t)), r.copd.join(""));
+  check("AT10 oxygen targets are assigned by CO2 retention risk",
+    JSON.stringify(r.targets) === JSON.stringify({ "Known COPD with previous CO2 retention": "t88", "Pneumonia in a healthy 40-year-old": "t94", "Severe obesity with sleep-related hypoventilation": "t88", "Pulmonary embolism with no lung disease": "t94" }), JSON.stringify(r.targets));
+  check("AT11 adult asthma is titrated to 93-95%", r.asthmaO2.some((t) => /93 to 95%/.test(t)), r.asthmaO2.join(""));
+  check("AT12 a normal oximeter does not rule out carbon monoxide", r.co.some((t) => /Carbon monoxide/.test(t)), r.co.join(""));
+  check("AT13 no paper-bag rebreathing", r.bag.some((t) => /Rebreathing can cause hypoxia/.test(t)), r.bag.join(""));
+  check("AT14 asthmatics are ventilated slowly with long exhalation", r.vent.some((t) => /^Slowly/.test(t) && /exhale/.test(t)), r.vent.join(""));
+  check("AT15 CPAP contraindications include pneumothorax and low consciousness", r.cpapNo.length === 4 && r.cpapNo.some((t) => /pneumothorax/.test(t)), r.cpapNo.join("|"));
+  check("AT16 stridor is an upper airway sound",
+    r.sounds["Stridor"] === "st" && r.sounds["Wheezing"] === "wh" && r.sounds["Crackles"] === "cr", JSON.stringify(r.sounds));
+  check("AT17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AT no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
