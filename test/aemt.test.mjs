@@ -1759,6 +1759,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch15-bls-resuscitation.json",
                  "aemt/ch16-medical-overview.json",
                  "aemt/ch17-respiratory-emergencies.json",
+                 "aemt/ch18-cardiovascular-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2235,8 +2236,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 thirty blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 thirty-three blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2699,6 +2700,50 @@ async function answerItem(page, itemId, how) {
   check("AT17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AT no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AU. Chapter 18, Cardiovascular Emergencies ─────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 18;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[18],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             aspirin: right("itm-18.4.003"), ecg10: right("itm-18.5.001"), leads: rows("itm-18.5.002"),
+             o2: right("itm-18.4.004"), ntgHold: right("itm-18.4.002"), pde5: rows("itm-18.4.008"),
+             intNtg: right("itm-18.INT.004"), dissect: right("itm-18.7.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AU1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AU2 seventy-three items", r.items === 73, String(r.items));
+  check("AU3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AU4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AU5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AU6 'atypical' symptoms in women are flagged against VIRGO and the 2021 guideline",
+    r.flags.some(([id, src]) => id === "18.3" && /Lichtman/.test(src) && /Gulati/.test(src)), JSON.stringify(r.flags));
+  check("AU7 nitroglycerin relief as a diagnosis is flagged against Henrikson",
+    r.flags.some(([id, src]) => id === "18.4" && /Henrikson/.test(src)), JSON.stringify(r.flags));
+  check("AU8 arm pressure difference in dissection is flagged against Klompas",
+    r.flags.some(([id, src]) => id === "18.7" && /Klompas/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AU9 aspirin is 162-325 mg chewed, non-enteric-coated", r.aspirin.some((t) => /162 to 325 mg/.test(t) && /[Cc]hewed/.test(t)), r.aspirin.join(""));
+  check("AU10 the 12-lead comes within 10 minutes", r.ecg10.some((t) => /10 minutes/.test(t)), r.ecg10.join(""));
+  check("AU11 chest leads are placed by landmark",
+    JSON.stringify(r.leads) === JSON.stringify({ "4th intercostal space, right of the sternum": "v1", "4th intercostal space, left of the sternum": "v2", "5th intercostal space, midclavicular line": "v4", "Midaxillary line, level with V4": "v6" }), JSON.stringify(r.leads));
+  check("AU12 no reflex oxygen at normal saturation in ACS", r.o2.some((t) => /^No/.test(t)), r.o2.join(""));
+  check("AU13 nitroglycerin is held for PDE-5 inhibitors and low pressure",
+    r.ntgHold.length === 4 && r.pde5["Chest pain, took tadalafil yesterday"] === "no" && r.pde5["Chest pain, pressure 84/52"] === "no", JSON.stringify(r.pde5));
+  check("AU14 inferior STEMI with possible RV involvement gets caution, access and medical control first", r.intNtg.some((t) => /medical control/.test(t)), r.intNtg.join(""));
+  check("AU15 equal arm pressures do not exclude dissection", r.dissect.some((t) => /^No/.test(t)), r.dissect.join(""));
+  check("AU16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AU no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
