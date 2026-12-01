@@ -1765,6 +1765,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch21-endocrine-hematologic.json",
                  "aemt/ch22-immunologic-emergencies.json",
                  "aemt/ch23-toxicology.json",
+                 "aemt/ch24-psychiatric-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2241,8 +2242,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 forty-eight blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 fifty-one blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2969,6 +2970,49 @@ async function answerItem(page, itemId, how) {
   check("AZ16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AZ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BA. Chapter 24, Psychiatric Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 24;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[24],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             ask: right("itm-24.3.001"), line: right("itm-24.3.006"), prone: right("itm-24.5.001"),
+             restraint: rows("itm-24.5.004"), capacity: right("itm-24.7.002"), quiet: right("itm-24.5.005"),
+             delusion: right("itm-24.4.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BA1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BA2 seventy-three items", r.items === 73, String(r.items));
+  check("BA3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BA4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BA5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BA6 mental illness and violence is flagged against community data",
+    r.flags.some(([id, src]) => id === "24.1" && /Desmarais/.test(src)), JSON.stringify(r.flags));
+  check("BA7 avoiding the suicide question is flagged against the systematic review",
+    r.flags.some(([id, src]) => id === "24.3" && /Dazzi/.test(src)), JSON.stringify(r.flags));
+  check("BA8 'excited delirium' and prone restraint are flagged against NAEMSP and ACEP",
+    r.flags.some(([id, src]) => id === "24.5" && /Kupas/.test(src) && /ACEP/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BA9 asking about suicide does not increase suicidal thoughts", r.ask.some((t) => /does not increase/.test(t)), r.ask.join(""));
+  check("BA10 the crisis line is 988", JSON.stringify(r.line) === JSON.stringify(["988"]), r.line.join(""));
+  check("BA11 prone restraint is ended first", r.prone.some((t) => /side or back/.test(t)), r.prone.join(""));
+  check("BA12 prone, knee-on-back and hog-tie are unsafe; supine or side monitored is safe",
+    r.restraint["Prone with an officer’s knee on the back"] === "unsafe" && r.restraint["Hands cuffed behind and tied to the ankles"] === "unsafe" && r.restraint["On the side, with continuous observation of breathing"] === "safe", JSON.stringify(r.restraint));
+  check("BA13 capacity has four elements", r.capacity.length === 4, r.capacity.join("|"));
+  check("BA14 sudden quiet in restraint means check for arrest", r.quiet.some((t) => /check breathing and pulse/.test(t)), r.quiet.join(""));
+  check("BA15 delusions are neither argued nor agreed with", r.delusion.some((t) => /Neither argue nor agree/.test(t)), r.delusion.join(""));
+  check("BA16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BA no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
