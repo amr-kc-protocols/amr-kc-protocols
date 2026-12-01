@@ -1756,6 +1756,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch12-principles-of-pharmacology.json",
                  "aemt/ch13-vascular-access-medication-administration.json",
                  "aemt/ch14-shock.json",
+                 "aemt/ch15-bls-resuscitation.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2232,8 +2233,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 twenty-one blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 twenty-four blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2562,6 +2563,52 @@ async function answerItem(page, itemId, how) {
   check("AQ16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AQ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AR. Chapter 15, BLS Resuscitation ──────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 15;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[15],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             rate: right("itm-15.2.001"), sga: right("itm-15.3.001"), ratio: rows("itm-15.5.002"),
+             infant: right("itm-15.5.001"), choke: right("itm-15.6.001"), chokeWho: rows("itm-15.6.003"),
+             postShock: right("itm-15.4.001"), tor: right("itm-15.8.002"), rosc: right("itm-15.8.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AR1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AR2 seventy-three items", r.items === 73, String(r.items));
+  check("AR3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AR4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AR5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AR6 choking is flagged against the 2025 AHA sequence",
+    r.flags.some(([id, src]) => id === "15.6" && /2025 AHA/.test(src)), JSON.stringify(r.flags));
+  check("AR7 mechanical CPR is flagged against LINC and PARAMEDIC",
+    r.flags.some(([id, src]) => id === "15.7" && /Rubertsson/.test(src) && /Perkins/.test(src)), JSON.stringify(r.flags));
+  check("AR8 CPR to the hospital is flagged against the validated termination rule",
+    r.flags.some(([id, src]) => id === "15.8" && /Morrison/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these follow the 2025 AHA guidelines.
+  check("AR9 adult compressions are 100-120 a minute, 2 to 2.4 inches", r.rate.some((t) => /100 to 120/.test(t) && /2 inches/.test(t) && /2\.4 inches/.test(t)), r.rate.join(""));
+  check("AR10 with an advanced airway, adults get a breath every 6 seconds", r.sga.some((t) => /every 6 seconds/.test(t)), r.sga.join(""));
+  check("AR11 two rescuers use 30:2 for adults and 15:2 for children and infants",
+    JSON.stringify(r.ratio) === JSON.stringify({ Adult: "r30", Child: "r15", Infant: "r15" }), JSON.stringify(r.ratio));
+  check("AR12 the two-finger infant technique is gone", r.infant.some((t) => /two-thumb/.test(t) && /heel of one hand/.test(t)), r.infant.join(""));
+  check("AR13 choking adults get alternating back blows and abdominal thrusts", r.choke.some((t) => /5 back blows/.test(t) && /5 abdominal thrusts/.test(t)), r.choke.join(""));
+  check("AR14 infants and late pregnancy get chest thrusts, never abdominal",
+    r.chokeWho["Infant"] === "bbct" && r.chokeWho["Woman in late pregnancy"] === "bbct", JSON.stringify(r.chokeWho));
+  check("AR15 compressions resume after the shock without a pulse check", r.postShock.some((t) => /without checking for a pulse/.test(t)), r.postShock.join(""));
+  check("AR16 the BLS termination rule has three criteria", r.tor.length === 3, r.tor.join("|"));
+  check("AR17 after ROSC, oxygen is titrated to 92-98%", r.rosc.some((t) => /92 to 98%/.test(t)), r.rosc.join(""));
+  check("AR18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AR no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
