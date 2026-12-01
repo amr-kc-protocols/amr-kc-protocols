@@ -1760,6 +1760,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch16-medical-overview.json",
                  "aemt/ch17-respiratory-emergencies.json",
                  "aemt/ch18-cardiovascular-emergencies.json",
+                 "aemt/ch19-neurologic-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2236,8 +2237,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 thirty-three blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 thirty-six blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2744,6 +2745,49 @@ async function answerItem(page, itemId, how) {
   check("AU16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AU no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AV. Chapter 19, Neurologic Emergencies ─────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 19;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[19],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             befast: rows("itm-19.2.002"), lkw: right("itm-19.3.002"), o2: right("itm-19.3.001"),
+             bp: right("itm-19.3.004"), status: right("itm-19.5.001"), window: right("itm-19.3.008"),
+             glucose: right("itm-19.1.001"), intLkw: right("itm-19.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AV1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AV2 seventy-three items", r.items === 73, String(r.items));
+  check("AV3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AV4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AV5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AV6 face-arm-speech is flagged against BE-FAST",
+    r.flags.some(([id, src]) => id === "19.2" && /Aroor/.test(src)), JSON.stringify(r.flags));
+  check("AV7 routine oxygen in stroke is flagged against SO2S",
+    r.flags.some(([id, src]) => id === "19.3" && /Roffe/.test(src)), JSON.stringify(r.flags));
+  check("AV8 the 30-minute status definition is flagged against ILAE and RAMPART",
+    r.flags.some(([id, src]) => id === "19.5" && /Trinka/.test(src) && /Silbergleit/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AV9 BE-FAST letters map to balance, eyes, face, arm and speech",
+    JSON.stringify(Object.values(r.befast)) === JSON.stringify(["b", "e", "f", "a", "s"]), JSON.stringify(r.befast));
+  check("AV10 last known well is the last time normal, not the time found", r.lkw.some((t) => /^2300/.test(t)) && r.intLkw.some((t) => /^0330/.test(t)), r.lkw.join("") + r.intLkw.join(""));
+  check("AV11 no routine oxygen for a non-hypoxemic stroke", r.o2.some((t) => /^No/.test(t)), r.o2.join(""));
+  check("AV12 stroke blood pressure is not lowered in the field", r.bp.some((t) => /^No/.test(t)), r.bp.join(""));
+  check("AV13 status epilepticus is treated at 5 minutes", r.status.some((t) => /5 minutes/.test(t)), r.status.join(""));
+  check("AV14 thrombectomy can help up to 24 hours", r.window.some((t) => /24 hours/.test(t)), r.window.join(""));
+  check("AV15 glucose is checked before calling it a stroke", r.glucose.some((t) => /glucose/.test(t)), r.glucose.join(""));
+  check("AV16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AV no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
