@@ -1752,6 +1752,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/fig-upper-airway.svg",
                  "aemt/ch09-life-span-development.json",
                  "aemt/ch10-patient-assessment.json",
+                 "aemt/ch11-airway-management.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2228,8 +2229,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 nine blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 twelve blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2379,6 +2380,50 @@ async function answerItem(page, itemId, how) {
   check("AM16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC|Level I trauma center in/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AM no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AN. Chapter 11, Airway Management ──────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 11;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[11],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             target: right("itm-11.5.005"), copd: right("itm-11.5.003"), nohypox: right("itm-11.5.001"),
+             adult: right("itm-11.6.002"), cyl: right("itm-11.5.004"),
+             rates: A.itemById("itm-11.6.008").answer_map,
+             cricoid: right("itm-11.6.007"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AN1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AN2 seventy-three items", r.items === 73, String(r.items));
+  check("AN3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AN4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AN5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AN6 oxygen beyond need is flagged against the trials",
+    r.flags.some(([id, src]) => id === "11.5" && /Hofmann/.test(src) && /Chu/.test(src) && /Austin/.test(src)), JSON.stringify(r.flags));
+  check("AN7 cricoid pressure is flagged against IRIS",
+    r.flags.some(([id, src]) => id === "11.6" && /Birenbaum/.test(src)), JSON.stringify(r.flags));
+  check("AN8 the supraglottic airway is flagged against PART and AIRWAYS-2",
+    r.flags.some(([id, src]) => id === "11.7" && /Wang/.test(src) && /Benger/.test(src)), JSON.stringify(r.flags));
+  // Oxygen is a drug with a target, and the target depends on CO2 retention.
+  check("AN9 the default saturation target is 94-98%", r.target.some((t) => /94–98%/.test(t)), r.target.join(""));
+  check("AN10 carbon dioxide retainers are titrated to 88-92%", r.copd.some((t) => /88–92%/.test(t)), r.copd.join(""));
+  check("AN11 no routine oxygen for a normal saturation", r.nohypox.some((t) => /^No/.test(t)), r.nohypox.join(""));
+  // Ventilation rates follow the 2025 AHA guidelines.
+  check("AN12 adults with a pulse are ventilated once every 6 seconds", r.adult.some((t) => /every 6 seconds/.test(t)), r.adult.join(""));
+  check("AN13 children and infants once every 2-3 seconds",
+    JSON.stringify(r.rates) === JSON.stringify({ a: "adult", b: "ped", c: "ped", d: "adult" }), JSON.stringify(r.rates));
+  check("AN14 the cylinder sum leaves the safe residual", r.cyl.some((t) => /19 minutes/.test(t)), r.cyl.join(""));
+  check("AN15 cricoid pressure is not taught as routine", r.cricoid.some((t) => /not recommended routinely/.test(t)), r.cricoid.join(""));
+  check("AN16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AN no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
