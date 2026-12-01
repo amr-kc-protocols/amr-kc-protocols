@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v86';
+const CACHE = 'amrkc-2026-v87';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -62,6 +62,7 @@ const ASSETS = [
   './aemt/ch23-toxicology.json',
   './aemt/ch24-psychiatric-emergencies.json',
   './aemt/ch25-gynecologic-emergencies.json',
+  './aemt/ch26-trauma-overview.json',
   './aemt/fsrs-5.4.2.umd.js',
   './aemt/fig-portable-medical-order.svg',
   './aemt/fig-body-cavities.svg',
