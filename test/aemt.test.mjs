@@ -1755,6 +1755,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch11-airway-management.json",
                  "aemt/ch12-principles-of-pharmacology.json",
                  "aemt/ch13-vascular-access-medication-administration.json",
+                 "aemt/ch14-shock.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2231,8 +2232,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 eighteen blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 twenty-one blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2516,6 +2517,51 @@ async function answerItem(page, itemId, how) {
   check("AP17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("AP no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AQ. Chapter 14, Shock ──────────────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 14;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[14],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             types: A.itemById("itm-14.3.002").answer_map, qsofa: right("itm-14.5.002"),
+             position: right("itm-14.7.001"), cardio: right("itm-14.6.001"), stop: right("itm-14.INT.005"),
+             endpoints: rows("itm-14.4.008"), pedsFluid: right("itm-14.8.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AQ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AQ2 seventy-three items", r.items === 73, String(r.items));
+  check("AQ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AQ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AQ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AQ6 the hemorrhage classes are flagged against registry data",
+    r.flags.some(([id, src]) => id === "14.4" && /Mutschler/.test(src)), JSON.stringify(r.flags));
+  check("AQ7 SIRS-based sepsis recognition is flagged against Sepsis-3 and the 2021 campaign",
+    r.flags.some(([id, src]) => id === "14.5" && /Singer/.test(src) && /Evans/.test(src)), JSON.stringify(r.flags));
+  check("AQ8 leg raising and head-down positioning are flagged against the first-aid consensus",
+    r.flags.some(([id, src]) => id === "14.7" && /Singletary/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AQ9 shock types are classified by what failed",
+    JSON.stringify(r.types) === JSON.stringify({ a: "hypo", b: "dist", c: "card", d: "obs", e: "dist", f: "obs" }), JSON.stringify(r.types));
+  check("AQ10 qSOFA is breathing 22, mental status and systolic 100",
+    r.qsofa.length === 3 && r.qsofa.some((t) => /22/.test(t)) && r.qsofa.some((t) => /100/.test(t)) && r.qsofa.some((t) => /mental/.test(t)), r.qsofa.join("|"));
+  check("AQ11 shock is positioned supine, not head down", r.position.some((t) => /supine/.test(t)), r.position.join(""));
+  check("AQ12 wet lungs in cardiogenic shock hold the fluid", r.cardio.some((t) => /pulmonary edema/.test(t)), r.cardio.join(""));
+  check("AQ13 bleeding is resuscitated to perfusion, not a normal pressure",
+    JSON.stringify(r.endpoints) === JSON.stringify({ "A palpable radial pulse": "yes", "Improved mental status": "yes", "A normal blood pressure of 130/80": "no", "A heart rate below 80": "no" }), JSON.stringify(r.endpoints));
+  check("AQ14 pediatric boluses are 10 to 20 mL/kg with reassessment", r.pedsFluid.some((t) => /10 to 20 mL\/kg/.test(t)), r.pedsFluid.join(""));
+  check("AQ15 the integration stops fluid at new crackles", r.stop.some((t) => /^Stop the fluid/.test(t)), r.stop.join(""));
+  check("AQ16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AQ no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
