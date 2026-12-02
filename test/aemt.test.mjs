@@ -1777,6 +1777,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch33-orthopedic-trauma.json",
                  "aemt/ch34-environmental-emergencies.json",
                  "aemt/ch35-obstetrics-neonatal-care.json",
+                 "aemt/ch36-pediatric-emergencies.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2253,8 +2254,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 eighty-four blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 eighty-seven blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3534,6 +3535,55 @@ async function answerItem(page, itemId, how) {
   check("BL20 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BL no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BM. Chapter 36, Pediatric Emergencies ───────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 36;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[36],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             pat: rows("itm-36.2.003"), rate: right("itm-36.3.002"), bvm: right("itm-36.3.001"),
+             choke: rows("itm-36.3.005"), ratio: right("itm-36.3.008"), croup: right("itm-36.4.001"),
+             epi: right("itm-36.4.003"), sbp: rows("itm-36.6.003"), febrile: right("itm-36.7.001"),
+             cpr: right("itm-36.INT.006"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BM1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BM2 seventy-three items", r.items === 73, String(r.items));
+  check("BM3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BM4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BM5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BM6 early pediatric intubation is flagged against Gausche",
+    r.flags.some(([id, src]) => id === "36.3" && /Gausche/.test(src)), JSON.stringify(r.flags));
+  check("BM7 cool mist for croup is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "36.4" && /CD002870/.test(src)), JSON.stringify(r.flags));
+  check("BM8 fever treatment to prevent febrile seizures is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "36.7" && /CD003031/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BM9 the triangle separates distress, failure and shock",
+    JSON.stringify(Object.values(r.pat)) === JSON.stringify(["distress", "failure", "shock"]), JSON.stringify(r.pat));
+  check("BM10 a child with a pulse is ventilated once every 2 to 3 seconds", r.rate.some((t) => /every 2 to 3 seconds/.test(t)), r.rate.join(""));
+  check("BM11 effective bag-mask ventilation is not interrupted for a device", r.bvm.some((t) => /no better survival/.test(t)), r.bvm.join(""));
+  check("BM12 infants get back slaps and chest thrusts; children abdominal thrusts",
+    JSON.stringify(Object.values(r.choke)) === JSON.stringify(["infant", "child", "cough"]), JSON.stringify(r.choke));
+  check("BM13 two-rescuer child CPR is 15 to 2", r.ratio.includes("15 to 2"), r.ratio.join(""));
+  check("BM14 croup is calmed, not misted", r.croup.some((t) => /probably does not help/.test(t)), r.croup.join(""));
+  check("BM15 never look in the throat in epiglottitis", r.epi.some((t) => /Do not look in the throat/.test(t)), r.epi.join("|"));
+  check("BM16 pediatric hypotension uses 70 plus twice the age",
+    JSON.stringify(Object.values(r.sbp)) === JSON.stringify(["low", "ok", "low", "ok"]), JSON.stringify(r.sbp));
+  check("BM17 fever treatment does not prevent another febrile seizure", r.febrile.some((t) => /do not prevent/.test(t)), r.febrile.join(""));
+  check("BM18 compressions start below 60 with poor perfusion", r.cpr.some((t) => /chest compressions/.test(t)), r.cpr.join(""));
+  check("BM19 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BM no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
