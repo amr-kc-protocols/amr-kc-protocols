@@ -1773,6 +1773,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch29-face-neck-trauma.json",
                  "aemt/ch30-head-spine-trauma.json",
                  "aemt/ch31-chest-trauma.json",
+                 "aemt/ch32-abdominal-genitourinary-trauma.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2249,8 +2250,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 seventy-two blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 seventy-five blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3345,6 +3346,51 @@ async function answerItem(page, itemId, how) {
   check("BH17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BH no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BI. Chapter 32, Abdominal and Genitourinary Trauma ───────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 32;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[32],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             exam: rows("itm-32.2.002"), spleen: right("itm-32.3.001"), wounds: right("itm-32.4.001"),
+             evis: right("itm-32.5.001"), evisNot: right("itm-32.5.003"), preg: right("itm-32.7.001"),
+             displace: rows("itm-32.7.005"), genital: right("itm-32.6.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BI1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BI2 seventy-three items", r.items === 73, String(r.items));
+  check("BI3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BI4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BI5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BI6 the soft abdomen is flagged against the JAMA exam review",
+    r.flags.some(([id, src]) => id === "32.2" && /Nishijima/.test(src)), JSON.stringify(r.flags));
+  check("BI7 entrance and exit labels are flagged against Collins and Lantz",
+    r.flags.some(([id, src]) => id === "32.4" && /Collins/.test(src)), JSON.stringify(r.flags));
+  check("BI8 minor trauma in pregnancy is flagged against the EAST guideline",
+    r.flags.some(([id, src]) => id === "32.7" && /Barraco/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BI9 the seat belt sign raises risk; a nontender abdomen does not rule it out",
+    r.exam["Seat belt sign"] === "raise" && r.exam["No abdominal tenderness"] === "nolower", JSON.stringify(r.exam));
+  check("BI10 left shoulder tip pain points to the spleen", r.spleen.some((t) => /spleen/.test(t)), r.spleen.join(""));
+  check("BI11 gunshot wounds are described, not labeled", r.wounds.some((t) => /describe each wound/.test(t)), r.wounds.join(""));
+  check("BI12 eviscerated bowel stays out, moist and covered",
+    r.evis.some((t) => /Leave the bowel outside/.test(t) && /moist/.test(t)) && r.evisNot.some((t) => /Push the organs back/.test(t)), r.evis.join("") + "|" + r.evisNot.join("|"));
+  check("BI13 never pack the vagina or tourniquet the penis", !r.genital.some((t) => /Pack the vagina/.test(t)), r.genital.join("|"));
+  check("BI14 trauma after 20 weeks means fetal monitoring", r.preg.some((t) => /20 weeks/.test(t) && /monitoring/.test(t)), r.preg.join(""));
+  check("BI15 during CPR in pregnancy the uterus is displaced by hand",
+    r.displace["In cardiac arrest, receiving CPR"] === "manual", JSON.stringify(r.displace));
+  check("BI16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BI no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
