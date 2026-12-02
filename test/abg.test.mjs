@@ -331,7 +331,7 @@ async function solve(p, wrongFirst = false) {
   await ctx.close();
   const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   ok('A11 service worker precaches the page', /'\.\/abg-practice\.html'/.test(sw));
-  ok('A11 cache version bumped past v44', /amrkc-2026-v(?:4[5-9]|[5-9]\d)/.test(sw)); }
+  ok('A11 cache version bumped past v44', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 44); }
 
 /* A12 — ROME board: solved with ROME itself, written here from the mnemonic
    (raw Low / Normal / High, CO2 opposite the pH, HCO3 equal to it), and the

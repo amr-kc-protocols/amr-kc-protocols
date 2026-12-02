@@ -579,7 +579,7 @@ base({id:'itm-35.INT.006',type:'mc',chapter:35,block:'35.INT',objective:'obj-35.
   opt('b','Leave her wet',false,'Heat loss.'),
   opt('c','Keep working in the open car',false,'Move to warmth.'),
   opt('d','Overheat her with every heat pack',false,'Avoid overheating too.')],
- explanation_md:'Heat the patient compartment before you start if you can.',source_ref:NRP25}),
+ explanation_md:'Heat the patient compartment first. Once moving, secure her in a size-appropriate newborn restraint, never in anyone’s arms (Chapter 39).',source_ref:NRP25}),
 base({id:'itm-35.INT.007',type:'mr',chapter:35,block:'35.INT',objective:'obj-35.INT.a',parent:'itm-35.INT.000',select_count:[3,3],
  stem:'Select what must happen for the mother while you resuscitate the baby.',
  options:[opt('a','Someone checks and massages her uterus if it is soft',true,'Atony.'),
@@ -693,7 +693,7 @@ export const blocks=[
  screens:[
   {id:'scr-35.6.1',body_md:'**Initial steps for every newborn:** dry thoroughly, remove wet linen and keep warm — skin-to-skin if possible — and assess breathing, tone and heart rate. Rubbing the back while drying is usually enough stimulation.\n\nA term baby who is crying with good tone needs only routine care with the mother. Note the time of birth, and whether the baby cried at once. Keep the baby with the mother whenever possible.',figure:null},
   {id:'scr-35.6.2',body_md:'**Do not suction routinely** — even with meconium. Suction only if the airway is obstructed or ventilation is needed and not working; see the evidence note. If you must, suction the mouth before the nose.\n\nA vigorous baby born through meconium gets routine care. A non-vigorous baby gets ventilation, not routine tracheal suctioning. Suctioning a vigorous baby can trigger gagging and a slow heart rate.',figure:null},
-  {id:'scr-35.6.3',body_md:'**Warmth matters.** Newborns lose heat quickly, and cold increases oxygen use, lowers glucose and worsens breathing. Dry, cover the head, place skin-to-skin, and warm the ambulance.\n\nAvoid overheating too. Change wet towels for dry ones, and keep the room or ambulance warm. Check the cord clamp for bleeding.',figure:null},
+  {id:'scr-35.6.3',body_md:'**Warmth matters.** Newborns lose heat quickly, and cold increases oxygen use, lowers glucose and worsens breathing. Dry, cover the head, place skin-to-skin, and warm the ambulance.\n\nAvoid overheating too. Change wet towels for dry ones, and keep the room or ambulance warm. During transport, secure the newborn in a size-appropriate restraint rather than in anyone’s arms (Chapter 39). Check the cord clamp for bleeding.',figure:null},
   {id:'scr-35.6.4',body_md:'**Heart rate** is the best sign of how a newborn is doing. Listen over the chest with a stethoscope or feel the base of the cord, count for 6 seconds and multiply by 10.\n\nBlue hands and feet are normal in the first hours; a blue trunk and face are not. Watch the chest rise and listen for grunting, which can signal breathing trouble. A heart rate below 100 calls for ventilation.',figure:null},
   {id:'scr-35.6.5',body_md:'**APGAR** scores appearance, pulse, grimace, activity and respiration from 0 to 2 each, at 1 and 5 minutes. A heart rate above 100 scores 2; a weak cry scores 1; a limp baby scores 0 for activity.\n\nNever delay resuscitation to calculate the APGAR. Record the scores and the times you took them.',figure:null}],
  inline_checks:['itm-35.6.004','itm-35.6.006'],

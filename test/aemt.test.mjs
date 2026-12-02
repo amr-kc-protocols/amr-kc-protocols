@@ -1780,6 +1780,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch36-pediatric-emergencies.json",
                  "aemt/ch37-geriatric-emergencies.json",
                  "aemt/ch38-patients-special-challenges.json",
+                 "aemt/ch39-transport-operations.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2256,8 +2257,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 ninety-three blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "37.3", "37.4", "37.6", "38.1", "38.5", "38.6", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 ninety-six blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "37.3", "37.4", "37.6", "38.1", "38.5", "38.6", "39.3", "39.4", "39.5", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3533,7 +3534,7 @@ async function answerItem(page, itemId, how) {
     r.hr["50 after 30 seconds of effective ventilation"] === "cpr" && r.hr["Not breathing, heart rate 110"] === "ppv", JSON.stringify(r.hr));
   check("BL17 newborn compressions are 3 to 1 with two thumbs", r.compress.some((t) => /3 compressions to 1 breath/.test(t)), r.compress.join(""));
   check("BL18 maternal CPR: flat, with the uterus pushed left by hand", r.lud.some((t) => /flat/.test(t) && /by hand/.test(t)), r.lud.join(""));
-  check("BL19 the series section now reaches special patient populations", /Special Patient Populations/.test(r.section), r.section);
+  check("BL19 the series section reaches at least special patient populations", /Preparatory to (Special Patient Populations|EMS Operations)/.test(r.section), r.section);
   check("BL20 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BL no errors", p._errs.length === 0, p._errs.join("|"));
@@ -3677,6 +3678,51 @@ async function answerItem(page, itemId, how) {
   check("BO18 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BO no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BP. Chapter 39, Transport Operations ─────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 39;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    const all = A.series.items.filter((x) => x.chapter === 35 || x.chapter === 36);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[39], section: A.series.section,
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             intersection: right("itm-39.2.001"), ls: right("itm-39.3.001"), belt: right("itm-39.4.001"),
+             newborn: right("itm-39.5.001"), park: right("itm-39.6.001"), heli: right("itm-39.8.002"),
+             croupLap: A.itemById("itm-36.4.007").stem,
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BP1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BP2 seventy-three items", r.items === 73, String(r.items));
+  check("BP3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BP4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BP5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BP6 routine lights and siren are flagged against Watanabe, Hunt and the joint statement",
+    r.flags.some(([id, src]) => id === "39.3" && /Watanabe/.test(src) && /Hunt/.test(src) && /Kupas/.test(src)), JSON.stringify(r.flags));
+  check("BP7 unbelted providers are flagged against Becker",
+    r.flags.some(([id, src]) => id === "39.4" && /Becker/.test(src)), JSON.stringify(r.flags));
+  check("BP8 children in arms are flagged against the NHTSA recommendations",
+    r.flags.some(([id, src]) => id === "39.5" && /DOT HS 811 677/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BP9 stop at a red light and clear lane by lane", r.intersection.some((t) => /complete stop/.test(t)), r.intersection.join(""));
+  check("BP10 lights and siren only when minutes truly matter", r.ls.some((t) => /only when minutes truly matter/.test(t)), r.ls.join(""));
+  check("BP11 the patient compartment is the riskiest place unbelted", r.belt.some((t) => /patient compartment/.test(t)), r.belt.join(""));
+  check("BP12 never transport a child in arms or on a lap", r.newborn.some((t) => /Never transport a child/.test(t)), r.newborn.join(""));
+  check("BP13 park downstream with the engine blocking", r.park.some((t) => /Downstream/.test(t)), r.park.join(""));
+  check("BP14 approach a helicopter from the front, never the uphill side",
+    r.heli.some((t) => /from the front/.test(t)) && r.heli.some((t) => /uphill/.test(t)), r.heli.join("|"));
+  check("BP15 the croup chapter no longer puts a child on a lap for transport", !/lap during transport/.test(r.croupLap), r.croupLap);
+  check("BP16 the series section reaches EMS operations", /Preparatory to EMS Operations/.test(r.section), r.section);
+  check("BP17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BP no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();

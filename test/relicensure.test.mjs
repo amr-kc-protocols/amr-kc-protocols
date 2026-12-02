@@ -86,7 +86,7 @@ for (const w of [320, 390, 1024]) {
   const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   ok('R4 linked from the home app', idx.includes("href:'kansas-relicensure.html'"));
   ok('R4 precached for offline', sw.includes("'./kansas-relicensure.html'"));
-  ok('R4 cache version bumped past v45', /amrkc-2026-v(?:4[6-9]|[5-9]\d)/.test(sw)); }
+  ok('R4 cache version bumped past v45', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 45); }
 
 /* R5 — the home renewal bar: on Aug 1 – Dec 31, counts down to Dec 1,
    turns late after it, and is gone the rest of the year */

@@ -382,7 +382,7 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
 
 { const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   ok('M11 service worker precaches the page', /med-math\.html/.test(sw));
-  ok('M11 cache version bumped past v10', /amrkc-2026-v(?:1[1-9]|[2-9]\d)/.test(sw),
+  ok('M11 cache version bumped past v10', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 10,
      (sw.match(/amrkc-2026-v\d+/) || [])[0]); }
 
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
