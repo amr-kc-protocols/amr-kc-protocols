@@ -1771,6 +1771,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch27-bleeding.json",
                  "aemt/ch28-soft-tissue-trauma.json",
                  "aemt/ch29-face-neck-trauma.json",
+                 "aemt/ch30-head-spine-trauma.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2247,8 +2248,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 sixty-six blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 sixty-nine blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3247,6 +3248,54 @@ async function answerItem(page, itemId, how) {
   check("BF17 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BF no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BG. Chapter 30, Head and Spine Trauma ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 30;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[30],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             depressed: right("itm-30.2.001"), gcs: rows("itm-30.3.002"), gcs8: right("itm-30.3.006"),
+             bp: right("itm-30.5.001"), targets: rows("itm-30.5.002"), rate: right("itm-30.5.006"),
+             shock: rows("itm-30.6.002"), smr: rows("itm-30.7.002"), helmet: right("itm-30.8.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BG1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BG2 seventy-three items", r.items === 73, String(r.items));
+  check("BG3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BG4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BG5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BG6 the full GCS is flagged against Gill and the 2021 triage guideline",
+    r.flags.some(([id, src]) => id === "30.3" && /Gill/.test(src) && /Newgard/.test(src)), JSON.stringify(r.flags));
+  check("BG7 the 90 mm Hg line in brain injury is flagged against the EPIC studies",
+    r.flags.some(([id, src]) => id === "30.5" && /JAMA Surg 2017/.test(src) && /JAMA Surg 2019/.test(src)), JSON.stringify(r.flags));
+  check("BG8 the routine long board is flagged against the joint position statement",
+    r.flags.some(([id, src]) => id === "30.7" && /Fischer/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BG9 pressure goes around a depressed skull fracture, not on it", r.depressed.some((t) => /around the edges/.test(t)), r.depressed.join(""));
+  check("BG10 GCS components are scored correctly",
+    JSON.stringify(Object.values(r.gcs)) === JSON.stringify(["s4", "s6", "s2", "s1"]), JSON.stringify(r.gcs));
+  check("BG11 eyes to pain, moaning, withdrawing is GCS 8", r.gcs8.some((t) => /^8/.test(t)), r.gcs8.join(""));
+  check("BG12 no safe line at 90 mm Hg in brain injury", r.bp.some((t) => /no safe line at 90/.test(t)), r.bp.join(""));
+  check("BG13 SpO2 90% or higher and normal EtCO2; no hyperventilation, no drift to 85",
+    JSON.stringify(Object.values(r.targets)) === JSON.stringify(["ok", "wrong", "ok", "wrong"]), JSON.stringify(r.targets));
+  check("BG14 adults are ventilated about once every 6 seconds", r.rate.some((t) => /every 6 seconds/.test(t)), r.rate.join(""));
+  check("BG15 neurogenic shock is slow and warm; hemorrhagic is fast and cool",
+    JSON.stringify(Object.values(r.shock)) === JSON.stringify(["neuro", "hemo", "neuro", "hemo"]), JSON.stringify(r.shock));
+  check("BG16 spinal motion restriction is selective",
+    r.smr["Midline neck tenderness"] === "yes" && r.smr["Alert, sober, no pain or tenderness, normal neuro exam, no distracting injury"] === "no", JSON.stringify(r.smr));
+  check("BG17 a helmet comes off when it blocks the airway", r.helmet.some((t) => /two-person/.test(t)), r.helmet.join(""));
+  check("BG18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BG no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();

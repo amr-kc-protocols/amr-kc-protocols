@@ -66,6 +66,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1
 .about-b{font-size:12px;color:var(--gray);line-height:1.55;margin-top:7px}
 .about-n{font-size:11.5px;color:var(--gray);line-height:1.5;margin-top:6px;padding-left:9px;border-left:2px solid var(--border)}
 .about-d{margin-top:9px}
+.about-l{font-size:11.5px;color:var(--gray);line-height:1.5;margin-top:6px}
 .about-d>summary{font-size:11.5px;color:var(--teal2);font-weight:700;cursor:pointer;list-style:none}
 .about-d>summary::-webkit-details-marker{display:none}
 .about-d>summary::before{content:'\25B8';display:inline-block;margin-right:6px;transition:transform .15s}
@@ -1768,10 +1769,25 @@ function renderHome(){
     'certify anything, and it cannot teach a psychomotor skill &mdash; those are learned and '+
     'checked in person.</div>';
   if(built.length){
-    about.appendChild(el('div','about-b','<strong>Written:</strong> '+
-      built.map(function(ch){
-        return 'Ch '+ch.n+' '+esc(ch.title);
-      }).join(' &middot; ')));
+    // Thirty titles in a row filled a phone screen, so the line names the
+    // ranges and the titles sit in a collapsed list beneath it.
+    var nums=built.map(function(ch){ return ch.n; }).sort(function(a,b){ return a-b; });
+    var ranges=[], lo=nums[0], hi=nums[0];
+    for(var ri=1;ri<=nums.length;ri++){
+      if(ri<nums.length && nums[ri]===hi+1){ hi=nums[ri]; continue; }
+      ranges.push(lo===hi ? String(lo) : lo+'&ndash;'+hi);
+      if(ri<nums.length){ lo=hi=nums[ri]; }
+    }
+    about.appendChild(el('div','about-b','<strong>Written:</strong> Ch '+ranges.join(', ')+
+      ' ('+built.length+(built.length===1?' chapter)':' chapters)')));
+    var td=document.createElement('details'); td.className='about-d';
+    var ts=document.createElement('summary');
+    ts.textContent='Chapter titles ('+built.length+')';
+    td.appendChild(ts);
+    td.appendChild(el('div','about-l',built.map(function(ch){
+      return 'Ch '+ch.n+' '+esc(ch.title);
+    }).join(' &middot; ')));
+    about.appendChild(td);
     var noted=built.filter(function(ch){ return meta[ch.n].notice; });
     if(noted.length){
       var nd=document.createElement('details'); nd.className='about-d';
