@@ -1783,6 +1783,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch39-transport-operations.json",
                  "aemt/ch40-extrication-rescue-hazmat.json",
                  "aemt/ch41-incident-management.json",
+                 "aemt/ch42-terrorism-disaster-management.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2259,8 +2260,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 one hundred blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "37.3", "37.4", "37.6", "38.1", "38.5", "38.6", "39.3", "39.4", "39.5", "40.3", "40.7", "41.5", "41.6", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 one hundred three blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "37.3", "37.4", "37.6", "38.1", "38.5", "38.6", "39.3", "39.4", "39.5", "40.3", "40.7", "41.5", "41.6", "42.3", "42.5", "42.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3813,6 +3814,58 @@ async function answerItem(page, itemId, how) {
   check("BR16 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BR no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BS. Chapter 42, Terrorism Response and Disaster Management ───────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 42;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const wrong = (id) => (A.itemById(id).options || []).filter((o) => !o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[42],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             second: right("itm-42.2.001"), warm: right("itm-42.3.001"), threat: right("itm-42.3.002"),
+             rad: right("itm-42.5.001"), radRows: rows("itm-42.5.005"), nerve: right("itm-42.6.001"),
+             spread: right("itm-42.7.003"), notSpread: wrong("itm-42.7.003"),
+             bodies: right("itm-42.8.001"), pfa: rows("itm-42.8.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BS1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BS2 seventy-three items", r.items === 73, String(r.items));
+  check("BS3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BS4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BS5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BS6 waiting for a fully secure scene is flagged against the Hartford Consensus",
+    r.flags.some(([id, src]) => id === "42.3" && /Jacobs/.test(src)), JSON.stringify(r.flags));
+  check("BS7 decontamination before care is flagged against REAC/TS and REMM",
+    r.flags.some(([id, src]) => id === "42.5" && /REAC\/TS/.test(src) && /REMM/.test(src)), JSON.stringify(r.flags));
+  check("BS8 bodies causing epidemics is flagged against Morgan",
+    r.flags.some(([id, src]) => id === "42.8" && /Morgan/.test(src)), JSON.stringify(r.flags));
+  check("BS9 exactly three flags in this chapter", r.flags.length === 3, String(r.flags.length));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BS10 responders stage away from a possible secondary device", r.second.some((t) => /secondary device/.test(t) && /stage away/.test(t)), r.second.join(""));
+  check("BS11 warm-zone entry is with law enforcement protection, not alone",
+    r.warm.length === 1 && /law enforcement protection/.test(r.warm[0]), r.warm.join(""));
+  check("BS12 THREAT starts with threat suppression and ends with transport",
+    /Threat suppression/.test(r.threat[0]) && /Transport/.test(r.threat[r.threat.length - 1]), r.threat.join("|"));
+  check("BS13 life-saving care comes before radiological decontamination", r.rad.some((t) => /Life-saving care comes first/.test(t)), r.rad.join(""));
+  check("BS14 an exposed patient is not radioactive and scrubbing is harmful",
+    JSON.stringify(Object.values(r.radRows)) === JSON.stringify(["t", "f", "t", "t"]), JSON.stringify(r.radRows));
+  check("BS15 the nerve agent picture is a cholinergic toxidrome", r.nerve.some((t) => /cholinergic/.test(t)), r.nerve.join(""));
+  check("BS16 anthrax and botulinum toxin are not contagious",
+    r.notSpread.some((t) => /Anthrax/.test(t)) && r.notSpread.some((t) => /Botulinum/.test(t)) && !r.spread.some((t) => /Anthrax|Botulinum/.test(t)), r.spread.join("|"));
+  check("BS17 bodies from natural disasters do not cause epidemics", r.bodies.some((t) => /do not cause epidemics/.test(t)), r.bodies.join(""));
+  check("BS18 psychological first aid does not force retelling of trauma",
+    JSON.stringify(Object.values(r.pfa)) === JSON.stringify(["t", "f", "t", "t"]), JSON.stringify(r.pfa));
+  check("BS19 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BS no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
