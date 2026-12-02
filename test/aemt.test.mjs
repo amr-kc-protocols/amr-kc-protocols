@@ -1772,6 +1772,7 @@ async function answerItem(page, itemId, how) {
                  "aemt/ch28-soft-tissue-trauma.json",
                  "aemt/ch29-face-neck-trauma.json",
                  "aemt/ch30-head-spine-trauma.json",
+                 "aemt/ch31-chest-trauma.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2248,8 +2249,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 sixty-nine blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 seventy-two blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -3296,6 +3297,54 @@ async function answerItem(page, itemId, how) {
   check("BG18 no Kansas or AMR KC specific is asserted in the base chapter",
     !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
   check("BG no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BH. Chapter 31, Chest Trauma ───────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 31;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[31],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             ribs: rows("itm-31.2.003"), seal: right("itm-31.3.001"), burp: rows("itm-31.3.005"),
+             tension: rows("itm-31.4.002"), hemo: rows("itm-31.5.002"), shockPattern: rows("itm-31.6.006"),
+             cc: right("itm-31.7.001"), tamp: right("itm-31.6.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BH1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BH2 seventy-three items", r.items === 73, String(r.items));
+  check("BH3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BH4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BH5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BH6 rib fractures in older adults are flagged against Bulger",
+    r.flags.some(([id, src]) => id === "31.2" && /Bulger/.test(src)), JSON.stringify(r.flags));
+  check("BH7 the three-sided dressing is flagged against Kheirabadi and TCCC",
+    r.flags.some(([id, src]) => id === "31.3" && /Kheirabadi/.test(src) && /Butler/.test(src)), JSON.stringify(r.flags));
+  check("BH8 commotio cordis survival is flagged against the Maron registry",
+    r.flags.some(([id, src]) => id === "31.7" && /Heart Rhythm/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BH9 never tape the chest; support it and treat pain",
+    r.ribs["Wrap tape tightly all the way around the chest"] === "wrong" && r.ribs["Treat pain per protocol so the patient can breathe deeply"] === "ok", JSON.stringify(r.ribs));
+  check("BH10 an open chest wound gets a vented seal", r.seal.some((t) => /vented chest seal/.test(t)), r.seal.join(""));
+  check("BH11 a worsening patient behind a seal gets it burped",
+    r.burp["Worsening breathing, falling SpO2 and blood pressure"] === "burp" && r.burp["Bagging becomes much harder"] === "burp", JSON.stringify(r.burp));
+  check("BH12 tension means distended neck veins with low pressure; simple has stable pressure",
+    JSON.stringify(Object.values(r.tension)) === JSON.stringify(["simple", "tension", "tension", "simple"]), JSON.stringify(r.tension));
+  check("BH13 shock with flat neck veins points to hemothorax",
+    r.hemo["Shock with flat neck veins"] === "hemo" && r.hemo["Shock with distended neck veins"] === "tens", JSON.stringify(r.hemo));
+  check("BH14 neck veins and breath sounds separate tamponade, tension and hemothorax",
+    JSON.stringify(Object.values(r.shockPattern)) === JSON.stringify(["tamp", "tens", "hemo"]), JSON.stringify(r.shockPattern));
+  check("BH15 commotio cordis gets CPR and the AED at once", r.cc.some((t) => /AED immediately/.test(t)), r.cc.join(""));
+  check("BH16 tamponade: equal breath sounds with distended neck veins", r.tamp.some((t) => /tamponade/i.test(t)), r.tamp.join(""));
+  check("BH17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BH no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();
