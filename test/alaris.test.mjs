@@ -325,7 +325,7 @@ const TOPIC_IDS = ['titrate','alarms','bag','piggyback','handoff','limits','tran
 
 { const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   ok('A12 service worker precaches the training page', /alaris-pump\.html/.test(sw));
-  ok('A12 cache version bumped past v9', /amrkc-2026-v(?:[1-9]\d)/.test(sw),
+  ok('A12 cache version bumped past v9', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 9,
      (sw.match(/amrkc-2026-v\d+/) || [])[0]); }
 
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);

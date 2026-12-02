@@ -501,7 +501,7 @@ for (const [w, h] of [[390, 844], [375, 667], [820, 1180]]) {
      /rhythm recognition and electrical therapy/i.test(idx) && !/11 CASES|3 LEVELS/.test(idx));
   const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   ok('S16 the cache version was bumped so installed devices see it',
-     /amrkc-2026-v(?:1[3-9]|[2-9]\d)/.test(sw), (sw.match(/amrkc-2026-v\d+/) || [])[0]);
+     Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 12, (sw.match(/amrkc-2026-v\d+/) || [])[0]);
   const p = await fresh(ORIGIN + '/index.html', 1366, 768);
   const gate = p.getByRole('button', { name: /I Understand/i });
   if (await gate.count()) { await gate.first().click(); await p.waitForTimeout(250); }

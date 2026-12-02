@@ -31,6 +31,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Chapters the manifest says are authored. Series-wide checks follow it, so a
+// new chapter is covered the moment it is added to aemt/series.json.
+const MANIFEST_CHAPTERS = JSON.parse(fs.readFileSync(path.join(ROOT, "aemt/series.json"), "utf8"))
+  .chapters.map((c) => c.n);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json",
   ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 const site = http.createServer((req, res) => {
@@ -1692,11 +1696,10 @@ async function answerItem(page, itemId, how) {
   check("AA no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
-/* ── AB. All nine chapters are written and the seed is retired ─────────── */
+/* ── AB. Every chapter in the manifest is written and the seed is retired ─ */
 { const p = await open();
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((written) => {
     const A = window.AEMT;
-    const written = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const meta = A.series.chapter_meta;
     return { writtenSeed: written.filter((n) => (meta[n] || {}).seed !== false),
              pendingSeed: [],
@@ -1704,8 +1707,8 @@ async function answerItem(page, itemId, how) {
                .map((i) => i.chapter).filter((c, k, a) => a.indexOf(c) === k).sort(),
              itemsByChapter: written.map((n) => A.series.items.filter((i) => i.chapter === n).length),
              status: written.map((n) => (meta[n] || {}).review_status) };
-  });
-  check("AB1 all nine chapters are authored", r.writtenSeed.length === 0, r.writtenSeed.join(","));
+  }, MANIFEST_CHAPTERS);
+  check("AB1 every chapter in the manifest is authored", r.writtenSeed.length === 0, r.writtenSeed.join(","));
   check("AB2 the seed file is gone from the repository",
     !fs.existsSync(path.join(ROOT, "aemt/series-preparatory.json")));
   check("AB3 and no throwaway content remains anywhere",
@@ -1748,6 +1751,39 @@ async function answerItem(page, itemId, how) {
                  "aemt/fig-body-cavities.svg",
                  "aemt/fig-upper-airway.svg",
                  "aemt/ch09-life-span-development.json",
+                 "aemt/ch10-patient-assessment.json",
+                 "aemt/ch11-airway-management.json",
+                 "aemt/ch12-principles-of-pharmacology.json",
+                 "aemt/ch13-vascular-access-medication-administration.json",
+                 "aemt/ch14-shock.json",
+                 "aemt/ch15-bls-resuscitation.json",
+                 "aemt/ch16-medical-overview.json",
+                 "aemt/ch17-respiratory-emergencies.json",
+                 "aemt/ch18-cardiovascular-emergencies.json",
+                 "aemt/ch19-neurologic-emergencies.json",
+                 "aemt/ch20-gastrointestinal-urologic.json",
+                 "aemt/ch21-endocrine-hematologic.json",
+                 "aemt/ch22-immunologic-emergencies.json",
+                 "aemt/ch23-toxicology.json",
+                 "aemt/ch24-psychiatric-emergencies.json",
+                 "aemt/ch25-gynecologic-emergencies.json",
+                 "aemt/ch26-trauma-overview.json",
+                 "aemt/ch27-bleeding.json",
+                 "aemt/ch28-soft-tissue-trauma.json",
+                 "aemt/ch29-face-neck-trauma.json",
+                 "aemt/ch30-head-spine-trauma.json",
+                 "aemt/ch31-chest-trauma.json",
+                 "aemt/ch32-abdominal-genitourinary-trauma.json",
+                 "aemt/ch33-orthopedic-trauma.json",
+                 "aemt/ch34-environmental-emergencies.json",
+                 "aemt/ch35-obstetrics-neonatal-care.json",
+                 "aemt/ch36-pediatric-emergencies.json",
+                 "aemt/ch37-geriatric-emergencies.json",
+                 "aemt/ch38-patients-special-challenges.json",
+                 "aemt/ch39-transport-operations.json",
+                 "aemt/ch40-extrication-rescue-hazmat.json",
+                 "aemt/ch41-incident-management.json",
+                 "aemt/ch42-terrorism-disaster-management.json",
                  "aemt-series.html", "aemt/fig-portable-medical-order.svg",
                  "aemt/fig-abdominal-quadrants.svg"];
   for (const f of files) {
@@ -2190,9 +2226,8 @@ async function answerItem(page, itemId, how) {
 
 /* ── AJ. The whole series, finished ────────────────────────────────────── */
 { const p = await open();
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((ns) => {
     const A = window.AEMT;
-    const ns = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     return { chapters: (A.series.chapters || []).length,
              perChapter: ns.map((n) => A.series.items.filter((i) => i.chapter === n).length),
              blocks: A.series.blocks.length, items: A.series.items.length,
@@ -2209,8 +2244,8 @@ async function answerItem(page, itemId, how) {
                teach: b.evidence_flag.teach_as })),
              gated: A.series.blocks.filter((b) => b.lab_gate).map((b) => b.id).sort(),
              status: ns.map((n) => (A.series.chapter_meta[n] || {}).review_status) };
-  });
-  check("AJ1 all nine chapters are present", r.chapters === 9, String(r.chapters));
+  }, MANIFEST_CHAPTERS);
+  check("AJ1 every chapter in the manifest is present", r.chapters === MANIFEST_CHAPTERS.length, String(r.chapters));
   check("AJ2 every chapter carries a real item bank",
     r.perChapter.every((n) => n >= 55), JSON.stringify(r.perChapter));
   check("AJ3 over six hundred items across the series", r.items >= 600, String(r.items));
@@ -2225,8 +2260,8 @@ async function answerItem(page, itemId, how) {
   // Teaching a divergence in prose is not the same as declaring it: only a
   // declared evidence_flag gets the learner the side-by-side panel before the
   // content, and every block that argues with the textbook must have one.
-  check("AJ8 six blocks declare a book-versus-evidence divergence",
-    JSON.stringify(r.flagged) === JSON.stringify(["2.5", "2.8", "6.1", "6.7", "8.7", "9.6"]),
+  check("AJ8 one hundred three blocks declare a book-versus-evidence divergence",
+    JSON.stringify(r.flagged) === JSON.stringify(["10.4", "10.5", "10.7", "11.5", "11.6", "11.7", "12.1", "12.4", "12.6", "13.1", "13.4", "13.6", "14.4", "14.5", "14.7", "15.6", "15.7", "15.8", "16.1", "16.4", "16.5", "17.2", "17.3", "17.7", "18.3", "18.4", "18.7", "19.2", "19.3", "19.5", "2.5", "2.8", "20.2", "20.3", "20.4", "21.3", "21.4", "21.7", "22.2", "22.3", "22.4", "23.1", "23.2", "23.4", "24.1", "24.3", "24.5", "25.3", "25.6", "25.7", "26.3", "26.5", "26.6", "27.3", "27.4", "27.5", "28.2", "28.6", "28.7", "29.4", "29.6", "29.8", "30.3", "30.5", "30.7", "31.2", "31.3", "31.7", "32.2", "32.4", "32.7", "33.4", "33.5", "33.7", "34.5", "34.6", "34.7", "35.6", "35.7", "35.8", "36.3", "36.4", "36.7", "37.3", "37.4", "37.6", "38.1", "38.5", "38.6", "39.3", "39.4", "39.5", "40.3", "40.7", "41.5", "41.6", "42.3", "42.5", "42.8", "6.1", "6.7", "8.7", "9.6"]),
     JSON.stringify(r.flagged));
   check("AJ8b and each one carries a source and an uncertainty",
     r.flagDetail.every((f) => f.src && f.unc && f.teach === "divergence"),
@@ -2305,10 +2340,10 @@ async function answerItem(page, itemId, how) {
   check("AL1 the home screen does not scroll sideways on a phone", m.overflowX === 0, String(m.overflowX));
   check("AL2 the due-count hero is on the first screen", m.heroTop > 0 && m.heroTop < 844,
     String(m.heroTop));
-  check("AL3 the chapter notices are still there", m.notices === 9, String(m.notices));
+  check("AL3 the chapter notices are still there", m.notices === MANIFEST_CHAPTERS.length, String(m.notices));
   check("AL4 but collapsed rather than filling the page",
     m.noticesCollapsed === true && m.aboutH < 500, String(m.aboutH));
-  check("AL5 every chapter is reachable directly", m.chapterRows === 9, String(m.chapterRows));
+  check("AL5 every chapter is reachable directly", m.chapterRows === MANIFEST_CHAPTERS.length, String(m.chapterRows));
   check("AL6 with its blocks collapsed until asked for", blocksVisible === 0, String(blocksVisible));
 
   // And the picker actually starts the block it names, not the next one in order.
@@ -2323,6 +2358,1514 @@ async function answerItem(page, itemId, how) {
   check("AL8 and starts the one that was tapped, not the next unfinished one",
     /stabbing to the neck/i.test(cold), cold.slice(0, 60));
   check("AL no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AM. Chapter 10, Patient Assessment ────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 10;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[10],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             triageMap: A.itemById("itm-10.8.003").answer_map,
+             triageSrc: ["itm-10.8.003", "itm-10.8.006", "itm-10.8.008", "itm-10.7.005"]
+               .map((id) => A.itemById(id).source_ref),
+             older: right("itm-10.8.006"), shockIdx: right("itm-10.8.008"), motor: right("itm-10.7.005"),
+             gcs: right("itm-10.7.002"), notTestable: right("itm-10.7.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AM1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AM2 seventy-three items", r.items === 73, String(r.items));
+  check("AM3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AM4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AM5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  // The three places the chapter argues with the course teaching, each with
+  // the study it rests on.
+  check("AM6 the pulse-to-pressure rule is flagged against Deakin and Low",
+    r.flags.some(([id, src]) => id === "10.4" && /Deakin/.test(src)), JSON.stringify(r.flags));
+  check("AM7 oximetry across skin pigmentation is flagged against Sjoding and the FDA",
+    r.flags.some(([id, src]) => id === "10.5" && /Sjoding/.test(src) && /FDA/.test(src)), JSON.stringify(r.flags));
+  check("AM8 the total GCS is flagged against the scoring study and the 2021 guideline",
+    r.flags.some(([id, src]) => id === "10.7" && /Bledsoe/.test(src) && /Newgard/.test(src)), JSON.stringify(r.flags));
+  // Destination follows the 2021 national field triage guideline, and its
+  // thresholds are the guideline's, not remembered versions of older ones.
+  check("AM9 the triage items cite the 2021 guideline",
+    r.triageSrc.every((x) => /Newgard/.test(x) && /2022/.test(x)), r.triageSrc.join(" | "));
+  check("AM10 red versus yellow sorted as the guideline sorts them",
+    JSON.stringify(r.triageMap) === JSON.stringify({ a: "red", b: "red", c: "red", d: "yellow",
+      e: "yellow", f: "yellow", g: "none" }), JSON.stringify(r.triageMap));
+  check("AM11 older adults use a systolic threshold of 110", r.older.some((t) => /110/.test(t)), r.older.join(""));
+  check("AM12 heart rate above systolic pressure is red", r.shockIdx.some((t) => /heart rate greater than systolic/i.test(t)));
+  check("AM13 the mental status criterion is the motor score, not a total",
+    r.motor.some((t) => /follow commands/i.test(t) && /below 6/.test(t)), r.motor.join(""));
+  check("AM14 GCS is reported in components", r.gcs.some((t) => /eyes 3, verbal 4, motor 5/.test(t)), r.gcs.join(""));
+  check("AM15 an untestable component is recorded as not testable, not as 1",
+    r.notTestable.some((t) => /not testable/i.test(t)), r.notTestable.join(""));
+  // Which hospital holds which designation is regional, and the chapter must
+  // not guess it.
+  check("AM16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC|Level I trauma center in/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AM no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AN. Chapter 11, Airway Management ──────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 11;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[11],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             target: right("itm-11.5.005"), copd: right("itm-11.5.003"), nohypox: right("itm-11.5.001"),
+             adult: right("itm-11.6.002"), cyl: right("itm-11.5.004"),
+             rates: A.itemById("itm-11.6.008").answer_map,
+             cricoid: right("itm-11.6.007"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AN1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AN2 seventy-three items", r.items === 73, String(r.items));
+  check("AN3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AN4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AN5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AN6 oxygen beyond need is flagged against the trials",
+    r.flags.some(([id, src]) => id === "11.5" && /Hofmann/.test(src) && /Chu/.test(src) && /Austin/.test(src)), JSON.stringify(r.flags));
+  check("AN7 cricoid pressure is flagged against IRIS",
+    r.flags.some(([id, src]) => id === "11.6" && /Birenbaum/.test(src)), JSON.stringify(r.flags));
+  check("AN8 the supraglottic airway is flagged against PART and AIRWAYS-2",
+    r.flags.some(([id, src]) => id === "11.7" && /Wang/.test(src) && /Benger/.test(src)), JSON.stringify(r.flags));
+  // Oxygen is a drug with a target, and the target depends on CO2 retention.
+  check("AN9 the default saturation target is 94-98%", r.target.some((t) => /94–98%/.test(t)), r.target.join(""));
+  check("AN10 carbon dioxide retainers are titrated to 88-92%", r.copd.some((t) => /88–92%/.test(t)), r.copd.join(""));
+  check("AN11 no routine oxygen for a normal saturation", r.nohypox.some((t) => /^No/.test(t)), r.nohypox.join(""));
+  // Ventilation rates follow the 2025 AHA guidelines.
+  check("AN12 adults with a pulse are ventilated once every 6 seconds", r.adult.some((t) => /every 6 seconds/.test(t)), r.adult.join(""));
+  check("AN13 children and infants once every 2-3 seconds",
+    JSON.stringify(r.rates) === JSON.stringify({ a: "adult", b: "ped", c: "ped", d: "adult" }), JSON.stringify(r.rates));
+  check("AN14 the cylinder sum leaves the safe residual", r.cyl.some((t) => /19 minutes/.test(t)), r.cyl.join(""));
+  check("AN15 cricoid pressure is not taught as routine", r.cricoid.some((t) => /not recommended routinely/.test(t)), r.cricoid.join(""));
+  check("AN16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AN no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AO. Chapter 12, Principles of Pharmacology ─────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 12;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[12],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             preg: right("itm-12.1.001"), sched: rows("itm-12.1.003"), lbkg: rows("itm-12.6.006"),
+             vol: right("itm-12.8.001"), d10: right("itm-12.8.004"), cap: right("itm-12.8.007"),
+             nalox: right("itm-12.INT.002"), units: right("itm-12.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AO1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AO2 seventy-three items", r.items === 73, String(r.items));
+  check("AO3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AO4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AO5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AO6 pregnancy letter categories are flagged against the 2015 labeling rule",
+    r.flags.some(([id, src]) => id === "12.1" && /Pregnancy and Lactation Labeling Rule/.test(src)), JSON.stringify(r.flags));
+  check("AO7 the rights are flagged as a goal, not a method",
+    r.flags.some(([id, src]) => id === "12.4" && /Institute for Safe Medication Practices/.test(src)), JSON.stringify(r.flags));
+  check("AO8 pediatric dosing errors are flagged against Hoyle",
+    r.flags.some(([id, src]) => id === "12.6" && /Hoyle/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AO9 the letter categories are taught as removed in 2015", r.preg.some((t) => /removed/.test(t) && /2015/.test(t)), r.preg.join(""));
+  check("AO10 controlled-substance schedules match federal law",
+    JSON.stringify(r.sched) === JSON.stringify({ Fentanyl: "s2", Morphine: "s2", Ketamine: "s3", Midazolam: "s4" }), JSON.stringify(r.sched));
+  check("AO11 pounds convert to kilograms by 2.2",
+    JSON.stringify(r.lbkg) === JSON.stringify({ "22 pounds": "k10", "44 pounds": "k20", "66 pounds": "k30" }), JSON.stringify(r.lbkg));
+  check("AO12 volume is dose over concentration", JSON.stringify(r.vol) === JSON.stringify(["0.4 mL"]), r.vol.join(""));
+  check("AO13 a percentage is grams per 100 mL", JSON.stringify(r.d10) === JSON.stringify(["250 mL"]), r.d10.join(""));
+  check("AO14 the maximum dose caps a weight-based dose", r.cap.some((t) => /^0\.3 mg/.test(t)), r.cap.join(""));
+  check("AO15 the integration child gets naloxone 2 mg in 2 mL", r.nalox.some((t) => /^2 mg, which is 2 mL/.test(t)), r.nalox.join(""));
+  check("AO16 and the integration names the pounds-for-kilograms error", r.units.some((t) => /44 pounds/.test(t)), r.units.join(""));
+  check("AO17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AO no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AP. Chapter 13, Vascular Access and Medication Administration ────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 13;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[13],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             tonic: rows("itm-13.1.002"), ioFirst: right("itm-13.4.001"), aspirate: right("itm-13.6.001"),
+             drip: right("itm-13.2.004"), micro: right("itm-13.7.003"), rates: rows("itm-13.7.005"),
+             intRate: right("itm-13.INT.004"), fistula: right("itm-13.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AP1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AP2 seventy-three items", r.items === 73, String(r.items));
+  check("AP3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AP4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AP5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AP6 saline is flagged against SMART, BaSICS and PLUS",
+    r.flags.some(([id, src]) => id === "13.1" && /Semler/.test(src) && /Zampieri/.test(src) && /Finfer/.test(src)), JSON.stringify(r.flags));
+  check("AP7 IO-first in adult arrest is flagged against PARAMEDIC-3 and IVIO",
+    r.flags.some(([id, src]) => id === "13.4" && /Couper/.test(src) && /Vallentin/.test(src)), JSON.stringify(r.flags));
+  check("AP8 aspiration before IM injection is flagged against the CDC guidance",
+    r.flags.some(([id, src]) => id === "13.6" && /Immunization/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AP9 D5W is taught as hypotonic in the body, D50 as hypertonic",
+    JSON.stringify(r.tonic) === JSON.stringify({ "0.9% sodium chloride": "iso", "Lactated Ringer’s": "iso", "5% dextrose in water": "hypo", "50% dextrose": "hyper" }), JSON.stringify(r.tonic));
+  check("AP10 adult arrest access is IV first, IO as the fallback", r.ioFirst.some((t) => /IV access first/.test(t) && /IO/.test(t)), r.ioFirst.join(""));
+  check("AP11 no aspiration at the recommended IM sites", r.aspirate.some((t) => /^No/.test(t)), r.aspirate.join(""));
+  check("AP12 drip rate is volume times drop factor over minutes", JSON.stringify(r.drip) === JSON.stringify(["83"]), r.drip.join(""));
+  check("AP13 with a microdrip set, drops per minute equals mL per hour", JSON.stringify(r.micro) === JSON.stringify(["40"]), r.micro.join(""));
+  check("AP14 the drip-rate table is right",
+    JSON.stringify(r.rates) === JSON.stringify({ "1,000 mL over 2 hours, 10 gtt/mL set": "c83", "250 mL over 30 minutes, 15 gtt/mL set": "c125", "60 mL/hr, 60 gtt/mL set": "c60" }), JSON.stringify(r.rates));
+  check("AP15 the integration drip is 100 gtt/min", JSON.stringify(r.intRate) === JSON.stringify(["100 gtt/min"]), r.intRate.join(""));
+  check("AP16 and the integration protects the dialysis fistula", r.fistula.some((t) => /fistula|dialysis/.test(t)), r.fistula.join(""));
+  check("AP17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AP no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AQ. Chapter 14, Shock ──────────────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 14;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[14],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             types: A.itemById("itm-14.3.002").answer_map, qsofa: right("itm-14.5.002"),
+             position: right("itm-14.7.001"), cardio: right("itm-14.6.001"), stop: right("itm-14.INT.005"),
+             endpoints: rows("itm-14.4.008"), pedsFluid: right("itm-14.8.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AQ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AQ2 seventy-three items", r.items === 73, String(r.items));
+  check("AQ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AQ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AQ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AQ6 the hemorrhage classes are flagged against registry data",
+    r.flags.some(([id, src]) => id === "14.4" && /Mutschler/.test(src)), JSON.stringify(r.flags));
+  check("AQ7 SIRS-based sepsis recognition is flagged against Sepsis-3 and the 2021 campaign",
+    r.flags.some(([id, src]) => id === "14.5" && /Singer/.test(src) && /Evans/.test(src)), JSON.stringify(r.flags));
+  check("AQ8 leg raising and head-down positioning are flagged against the first-aid consensus",
+    r.flags.some(([id, src]) => id === "14.7" && /Singletary/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AQ9 shock types are classified by what failed",
+    JSON.stringify(r.types) === JSON.stringify({ a: "hypo", b: "dist", c: "card", d: "obs", e: "dist", f: "obs" }), JSON.stringify(r.types));
+  check("AQ10 qSOFA is breathing 22, mental status and systolic 100",
+    r.qsofa.length === 3 && r.qsofa.some((t) => /22/.test(t)) && r.qsofa.some((t) => /100/.test(t)) && r.qsofa.some((t) => /mental/.test(t)), r.qsofa.join("|"));
+  check("AQ11 shock is positioned supine, not head down", r.position.some((t) => /supine/.test(t)), r.position.join(""));
+  check("AQ12 wet lungs in cardiogenic shock hold the fluid", r.cardio.some((t) => /pulmonary edema/.test(t)), r.cardio.join(""));
+  check("AQ13 bleeding is resuscitated to perfusion, not a normal pressure",
+    JSON.stringify(r.endpoints) === JSON.stringify({ "A palpable radial pulse": "yes", "Improved mental status": "yes", "A normal blood pressure of 130/80": "no", "A heart rate below 80": "no" }), JSON.stringify(r.endpoints));
+  check("AQ14 pediatric boluses are 10 to 20 mL/kg with reassessment", r.pedsFluid.some((t) => /10 to 20 mL\/kg/.test(t)), r.pedsFluid.join(""));
+  check("AQ15 the integration stops fluid at new crackles", r.stop.some((t) => /^Stop the fluid/.test(t)), r.stop.join(""));
+  check("AQ16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AQ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AR. Chapter 15, BLS Resuscitation ──────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 15;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[15],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             rate: right("itm-15.2.001"), sga: right("itm-15.3.001"), ratio: rows("itm-15.5.002"),
+             infant: right("itm-15.5.001"), choke: right("itm-15.6.001"), chokeWho: rows("itm-15.6.003"),
+             postShock: right("itm-15.4.001"), tor: right("itm-15.8.002"), rosc: right("itm-15.8.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AR1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AR2 seventy-three items", r.items === 73, String(r.items));
+  check("AR3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AR4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AR5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AR6 choking is flagged against the 2025 AHA sequence",
+    r.flags.some(([id, src]) => id === "15.6" && /2025 AHA/.test(src)), JSON.stringify(r.flags));
+  check("AR7 mechanical CPR is flagged against LINC and PARAMEDIC",
+    r.flags.some(([id, src]) => id === "15.7" && /Rubertsson/.test(src) && /Perkins/.test(src)), JSON.stringify(r.flags));
+  check("AR8 CPR to the hospital is flagged against the validated termination rule",
+    r.flags.some(([id, src]) => id === "15.8" && /Morrison/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these follow the 2025 AHA guidelines.
+  check("AR9 adult compressions are 100-120 a minute, 2 to 2.4 inches", r.rate.some((t) => /100 to 120/.test(t) && /2 inches/.test(t) && /2\.4 inches/.test(t)), r.rate.join(""));
+  check("AR10 with an advanced airway, adults get a breath every 6 seconds", r.sga.some((t) => /every 6 seconds/.test(t)), r.sga.join(""));
+  check("AR11 two rescuers use 30:2 for adults and 15:2 for children and infants",
+    JSON.stringify(r.ratio) === JSON.stringify({ Adult: "r30", Child: "r15", Infant: "r15" }), JSON.stringify(r.ratio));
+  check("AR12 the two-finger infant technique is gone", r.infant.some((t) => /two-thumb/.test(t) && /heel of one hand/.test(t)), r.infant.join(""));
+  check("AR13 choking adults get alternating back blows and abdominal thrusts", r.choke.some((t) => /5 back blows/.test(t) && /5 abdominal thrusts/.test(t)), r.choke.join(""));
+  check("AR14 infants and late pregnancy get chest thrusts, never abdominal",
+    r.chokeWho["Infant"] === "bbct" && r.chokeWho["Woman in late pregnancy"] === "bbct", JSON.stringify(r.chokeWho));
+  check("AR15 compressions resume after the shock without a pulse check", r.postShock.some((t) => /without checking for a pulse/.test(t)), r.postShock.join(""));
+  check("AR16 the BLS termination rule has three criteria", r.tor.length === 3, r.tor.join("|"));
+  check("AR17 after ROSC, oxygen is titrated to 92-98%", r.rosc.some((t) => /92 to 98%/.test(t)), r.rosc.join(""));
+  check("AR18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AR no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AS. Chapter 16, Medical Overview ───────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 16;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[16],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             news: rows("itm-16.1.004"), newsInt: right("itm-16.INT.002"), hand: rows("itm-16.4.002"),
+             prec: A.itemById("itm-16.4.004").answer_map, pain: right("itm-16.5.001"), tb: right("itm-16.8.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AS1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AS2 seventy-three items", r.items === 73, String(r.items));
+  check("AS3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AS4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AS5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AS6 the general impression is flagged against NEWS2",
+    r.flags.some(([id, src]) => id === "16.1" && /NEWS2/.test(src) && /Silcock/.test(src)), JSON.stringify(r.flags));
+  check("AS7 soap and water is flagged against the CDC hand hygiene guideline",
+    r.flags.some(([id, src]) => id === "16.4" && /Boyce/.test(src)), JSON.stringify(r.flags));
+  check("AS8 pain from vital signs is flagged against self-report and EMS disparity data",
+    r.flags.some(([id, src]) => id === "16.5" && /Marco/.test(src) && /Hewes/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AS9 NEWS2 points are scored correctly",
+    JSON.stringify(r.news) === JSON.stringify({ "Respiratory rate 16": "s0", "Respiratory rate 26": "s3", "Heart rate 118": "s2", "New confusion": "s3" }), JSON.stringify(r.news));
+  check("AS10 the integration NEWS2 adds to 9", r.newsInt.some((t) => /^9 /.test(t)), r.newsInt.join(""));
+  check("AS11 alcohol rub for clean hands, soap and water for soil and C. difficile",
+    JSON.stringify(r.hand) === JSON.stringify({ "After taking a blood pressure, hands look clean": "abhr", "Hands visibly soiled with blood": "soap", "After caring for a patient with C. difficile diarrhea": "soap", "Before touching a patient, hands look clean": "abhr" }), JSON.stringify(r.hand));
+  check("AS12 TB and measles are airborne, influenza and meningitis droplet",
+    r.prec.a === "air" && r.prec.d === "air" && r.prec.b === "dro" && r.prec.f === "dro", JSON.stringify(r.prec));
+  check("AS13 the patient’s pain report is accepted over vital signs", r.pain.some((t) => /Accept her report/.test(t)), r.pain.join(""));
+  check("AS14 suspected tuberculosis gets a fit-tested N95", r.tb.some((t) => /N95/.test(t)), r.tb.join(""));
+  check("AS15 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AS no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AT. Chapter 17, Respiratory Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 17;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[17],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             copd: right("itm-17.3.001"), targets: rows("itm-17.3.006"), asthmaO2: right("itm-17.2.006"),
+             co: right("itm-17.8.003"), bag: right("itm-17.8.001"), vent: right("itm-17.INT.005"),
+             cpapNo: right("itm-17.6.002"), sounds: rows("itm-17.1.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AT1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AT2 seventy-three items", r.items === 73, String(r.items));
+  check("AT3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AT4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AT5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AT6 nebulizer preference is flagged against the Cochrane spacer review",
+    r.flags.some(([id, src]) => id === "17.2" && /Cates/.test(src)), JSON.stringify(r.flags));
+  check("AT7 the hypoxic drive is flagged against the physiology",
+    r.flags.some(([id, src]) => id === "17.3" && /Aubier/.test(src) && /Abdo/.test(src)), JSON.stringify(r.flags));
+  check("AT8 epiglottitis as a childhood disease is flagged against post-Hib data",
+    r.flags.some(([id, src]) => id === "17.7" && /Shah/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AT9 hypoxemic COPD gets oxygen titrated to 88-92%, never withheld", r.copd.some((t) => /88 to 92%/.test(t) && /never withhold/.test(t)), r.copd.join(""));
+  check("AT10 oxygen targets are assigned by CO2 retention risk",
+    JSON.stringify(r.targets) === JSON.stringify({ "Known COPD with previous CO2 retention": "t88", "Pneumonia in a healthy 40-year-old": "t94", "Severe obesity with sleep-related hypoventilation": "t88", "Pulmonary embolism with no lung disease": "t94" }), JSON.stringify(r.targets));
+  check("AT11 adult asthma is titrated to 93-95%", r.asthmaO2.some((t) => /93 to 95%/.test(t)), r.asthmaO2.join(""));
+  check("AT12 a normal oximeter does not rule out carbon monoxide", r.co.some((t) => /Carbon monoxide/.test(t)), r.co.join(""));
+  check("AT13 no paper-bag rebreathing", r.bag.some((t) => /Rebreathing can cause hypoxia/.test(t)), r.bag.join(""));
+  check("AT14 asthmatics are ventilated slowly with long exhalation", r.vent.some((t) => /^Slowly/.test(t) && /exhale/.test(t)), r.vent.join(""));
+  check("AT15 CPAP contraindications include pneumothorax and low consciousness", r.cpapNo.length === 4 && r.cpapNo.some((t) => /pneumothorax/.test(t)), r.cpapNo.join("|"));
+  check("AT16 stridor is an upper airway sound",
+    r.sounds["Stridor"] === "st" && r.sounds["Wheezing"] === "wh" && r.sounds["Crackles"] === "cr", JSON.stringify(r.sounds));
+  check("AT17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AT no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AU. Chapter 18, Cardiovascular Emergencies ─────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 18;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[18],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             aspirin: right("itm-18.4.003"), ecg10: right("itm-18.5.001"), leads: rows("itm-18.5.002"),
+             o2: right("itm-18.4.004"), ntgHold: right("itm-18.4.002"), pde5: rows("itm-18.4.008"),
+             intNtg: right("itm-18.INT.004"), dissect: right("itm-18.7.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AU1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AU2 seventy-three items", r.items === 73, String(r.items));
+  check("AU3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AU4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AU5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AU6 'atypical' symptoms in women are flagged against VIRGO and the 2021 guideline",
+    r.flags.some(([id, src]) => id === "18.3" && /Lichtman/.test(src) && /Gulati/.test(src)), JSON.stringify(r.flags));
+  check("AU7 nitroglycerin relief as a diagnosis is flagged against Henrikson",
+    r.flags.some(([id, src]) => id === "18.4" && /Henrikson/.test(src)), JSON.stringify(r.flags));
+  check("AU8 arm pressure difference in dissection is flagged against Klompas",
+    r.flags.some(([id, src]) => id === "18.7" && /Klompas/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AU9 aspirin is 162-325 mg chewed, non-enteric-coated", r.aspirin.some((t) => /162 to 325 mg/.test(t) && /[Cc]hewed/.test(t)), r.aspirin.join(""));
+  check("AU10 the 12-lead comes within 10 minutes", r.ecg10.some((t) => /10 minutes/.test(t)), r.ecg10.join(""));
+  check("AU11 chest leads are placed by landmark",
+    JSON.stringify(r.leads) === JSON.stringify({ "4th intercostal space, right of the sternum": "v1", "4th intercostal space, left of the sternum": "v2", "5th intercostal space, midclavicular line": "v4", "Midaxillary line, level with V4": "v6" }), JSON.stringify(r.leads));
+  check("AU12 no reflex oxygen at normal saturation in ACS", r.o2.some((t) => /^No/.test(t)), r.o2.join(""));
+  check("AU13 nitroglycerin is held for PDE-5 inhibitors and low pressure",
+    r.ntgHold.length === 4 && r.pde5["Chest pain, took tadalafil yesterday"] === "no" && r.pde5["Chest pain, pressure 84/52"] === "no", JSON.stringify(r.pde5));
+  check("AU14 inferior STEMI with possible RV involvement gets caution, access and medical control first", r.intNtg.some((t) => /medical control/.test(t)), r.intNtg.join(""));
+  check("AU15 equal arm pressures do not exclude dissection", r.dissect.some((t) => /^No/.test(t)), r.dissect.join(""));
+  check("AU16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AU no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AV. Chapter 19, Neurologic Emergencies ─────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 19;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[19],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             befast: rows("itm-19.2.002"), lkw: right("itm-19.3.002"), o2: right("itm-19.3.001"),
+             bp: right("itm-19.3.004"), status: right("itm-19.5.001"), window: right("itm-19.3.008"),
+             glucose: right("itm-19.1.001"), intLkw: right("itm-19.INT.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AV1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AV2 seventy-three items", r.items === 73, String(r.items));
+  check("AV3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AV4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AV5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AV6 face-arm-speech is flagged against BE-FAST",
+    r.flags.some(([id, src]) => id === "19.2" && /Aroor/.test(src)), JSON.stringify(r.flags));
+  check("AV7 routine oxygen in stroke is flagged against SO2S",
+    r.flags.some(([id, src]) => id === "19.3" && /Roffe/.test(src)), JSON.stringify(r.flags));
+  check("AV8 the 30-minute status definition is flagged against ILAE and RAMPART",
+    r.flags.some(([id, src]) => id === "19.5" && /Trinka/.test(src) && /Silbergleit/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AV9 BE-FAST letters map to balance, eyes, face, arm and speech",
+    JSON.stringify(Object.values(r.befast)) === JSON.stringify(["b", "e", "f", "a", "s"]), JSON.stringify(r.befast));
+  check("AV10 last known well is the last time normal, not the time found", r.lkw.some((t) => /^2300/.test(t)) && r.intLkw.some((t) => /^0330/.test(t)), r.lkw.join("") + r.intLkw.join(""));
+  check("AV11 no routine oxygen for a non-hypoxemic stroke", r.o2.some((t) => /^No/.test(t)), r.o2.join(""));
+  check("AV12 stroke blood pressure is not lowered in the field", r.bp.some((t) => /^No/.test(t)), r.bp.join(""));
+  check("AV13 status epilepticus is treated at 5 minutes", r.status.some((t) => /5 minutes/.test(t)), r.status.join(""));
+  check("AV14 thrombectomy can help up to 24 hours", r.window.some((t) => /24 hours/.test(t)), r.window.join(""));
+  check("AV15 glucose is checked before calling it a stroke", r.glucose.some((t) => /glucose/.test(t)), r.glucose.join(""));
+  check("AV16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AV no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AW. Chapter 20, Gastrointestinal and Urologic Emergencies ──────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 20;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[20],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             src: rows("itm-20.3.002"), analg: right("itm-20.4.001"), ortho: right("itm-20.3.001"),
+             torsion: right("itm-20.8.001"), fistula: right("itm-20.7.002"), aaa: right("itm-20.6.006"),
+             k: right("itm-20.7.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AW1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AW2 seventy-three items", r.items === 73, String(r.items));
+  check("AW3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AW4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AW5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AW6 bowel-sound auscultation is flagged against Breum",
+    r.flags.some(([id, src]) => id === "20.2" && /Breum/.test(src)), JSON.stringify(r.flags));
+  check("AW7 orthostatic vital signs are flagged against McGee",
+    r.flags.some(([id, src]) => id === "20.3" && /McGee/.test(src)), JSON.stringify(r.flags));
+  check("AW8 withholding abdominal analgesia is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "20.4" && /Manterola/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AW9 coffee grounds and melena are upper GI, mixed red blood lower",
+    JSON.stringify(r.src) === JSON.stringify({ "Vomiting material like coffee grounds": "up", "Black, tarry, foul-smelling stool": "up", "Bright red blood mixed with stool": "low", "Vomiting bright red blood": "up" }), JSON.stringify(r.src));
+  check("AW10 analgesia does not increase diagnostic error", r.analg.some((t) => /did not increase diagnostic errors/.test(t)), r.analg.join(""));
+  check("AW11 normal orthostatics do not rule out a bleed", r.ortho.some((t) => /do not rule out/.test(t)), r.ortho.join(""));
+  check("AW12 testicular torsion has a six-hour window", r.torsion.some((t) => /six hours/.test(t)), r.torsion.join(""));
+  check("AW13 fistula bleeding gets 10 minutes of direct pressure first", r.fistula.some((t) => /10 minutes/.test(t)), r.fistula.join(""));
+  check("AW14 a first stone in an older man is an aneurysm until proven otherwise", r.aaa.some((t) => /aortic aneurysm/.test(t)), r.aaa.join(""));
+  check("AW15 missed dialysis with bradycardia suggests hyperkalemia", r.k.some((t) => /potassium/.test(t)), r.k.join(""));
+  check("AW16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AW no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AX. Chapter 21, Endocrine and Hematologic Emergencies ─────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 21;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[21],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             threshold: right("itm-21.2.003"), d10g: right("itm-21.3.006"), sglt2: right("itm-21.4.001"),
+             o2: rows("itm-21.7.006"), sulf: right("itm-21.1.001"), pump: right("itm-21.8.001"),
+             release: rows("itm-21.8.005"), adrenal: right("itm-21.5.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AX1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AX2 seventy-three items", r.items === 73, String(r.items));
+  check("AX3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AX4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AX5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AX6 D50 as the standard is flagged against D10 trials",
+    r.flags.some(([id, src]) => id === "21.3" && /Moore/.test(src) && /Kiefer/.test(src)), JSON.stringify(r.flags));
+  check("AX7 DKA as a high-glucose disease is flagged against the SGLT2 warning",
+    r.flags.some(([id, src]) => id === "21.4" && /FDA/.test(src) && /Umpierrez/.test(src)), JSON.stringify(r.flags));
+  check("AX8 oxygen in sickle pain crisis is flagged against the 2014 panel report",
+    r.flags.some(([id, src]) => id === "21.7" && /Yawn/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AX9 hypoglycemia thresholds are 70 and 54 mg/dL", r.threshold.some((t) => /54 mg\/dL/.test(t) && /70 mg\/dL/.test(t)), r.threshold.join(""));
+  check("AX10 100 mL of D10 holds 10 grams", JSON.stringify(r.d10g) === JSON.stringify(["10 grams"]), r.d10g.join(""));
+  check("AX11 SGLT2 inhibitors can cause DKA with near-normal glucose", r.sglt2.some((t) => /near-normal glucose/.test(t)), r.sglt2.join(""));
+  check("AX12 no oxygen for a non-hypoxemic sickle pain crisis; yes for chest syndrome and stroke",
+    r.o2["Pain crisis, saturation 98%, no chest symptoms"] === "no" && r.o2["Chest pain, fever and saturation 89%"] === "yes" && r.o2["New weakness of one arm and slurred speech"] === "yes", JSON.stringify(r.o2));
+  check("AX13 sulfonylurea lows recur", r.sulf.some((t) => /glipizide/.test(t)), r.sulf.join(""));
+  check("AX14 an insulin pump is suspended in hypoglycemia", r.pump.some((t) => /^Suspend or disconnect/.test(t)), r.pump.join(""));
+  check("AX15 sulfonylurea lows and seizures are transported",
+    r.release["On glipizide, glucose 38, now 110 after D10"] === "transport" && r.release["Seizure with the low glucose"] === "transport", JSON.stringify(r.release));
+  check("AX16 adrenal crisis gets emergency hydrocortisone", r.adrenal.some((t) => /hydrocortisone/.test(t)), r.adrenal.join(""));
+  check("AX17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AX no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AY. Chapter 22, Immunologic Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 22;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[22],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             noskin: right("itm-22.2.001"), dose: right("itm-22.3.003"), site: right("itm-22.3.002"),
+             repeat: right("itm-22.3.004"), contra: rows("itm-22.3.006"), auto: rows("itm-22.6.002"),
+             peds: right("itm-22.INT.002"), stand: right("itm-22.4.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AY1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AY2 seventy-three items", r.items === 73, String(r.items));
+  check("AY3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AY4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AY5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AY6 hives-required recognition is flagged against WAO 2020",
+    r.flags.some(([id, src]) => id === "22.2" && /Cardona/.test(src)), JSON.stringify(r.flags));
+  check("AY7 caution in older and cardiac patients is flagged",
+    r.flags.some(([id, src]) => id === "22.3" && /Cardona/.test(src) && /Shaker/.test(src)), JSON.stringify(r.flags));
+  check("AY8 antihistamines and steroids are flagged against the 2020 practice parameter",
+    r.flags.some(([id, src]) => id === "22.4" && /Shaker/.test(src) && /Lee/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AY9 hypotension after a sting is anaphylaxis without hives", r.noskin.some((t) => /^Yes/.test(t)), r.noskin.join(""));
+  check("AY10 IM epinephrine is 0.01 mg/kg, adult maximum 0.5 mg", r.dose.some((t) => /0\.01 mg\/kg/.test(t) && /0\.5 mg/.test(t)), r.dose.join(""));
+  check("AY11 the anterolateral thigh is the site", r.site.some((t) => /anterolateral thigh/.test(t)), r.site.join(""));
+  check("AY12 epinephrine repeats every 5 to 15 minutes", r.repeat.some((t) => /5 to 15 minutes/.test(t)), r.repeat.join(""));
+  check("AY13 no absolute contraindication — age, heart disease, pregnancy or beta blockers",
+    Object.values(r.contra).every((v) => v === "no") && Object.keys(r.contra).length === 4, JSON.stringify(r.contra));
+  check("AY14 auto-injector sizes follow weight",
+    r.auto["A 20 kg child"] === "p15" && r.auto["A 35 kg child"] === "p30" && r.auto["An adult"] === "p30", JSON.stringify(r.auto));
+  check("AY15 the 32 kg child's dose is capped at 0.3 mg", r.peds.some((t) => /^0\.3 mg/.test(t)), r.peds.join(""));
+  check("AY16 anaphylactic shock patients are not stood up", r.stand.some((t) => /lying down/.test(t)), r.stand.join(""));
+  check("AY17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AY no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── AZ. Chapter 23, Toxicology ─────────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 23;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[23],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             skin: right("itm-23.1.001"), charcoal: right("itm-23.2.001"), nal: right("itm-23.4.001"),
+             tox: A.itemById("itm-23.3.002").answer_map, rev: rows("itm-23.5.004"), apap: right("itm-23.6.001"),
+             caustic: right("itm-23.7.001"), first: right("itm-23.INT.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("AZ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("AZ2 seventy-three items", r.items === 73, String(r.items));
+  check("AZ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("AZ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("AZ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("AZ6 skin fentanyl exposure is flagged against the ACMT/AACT statement",
+    r.flags.some(([id, src]) => id === "23.1" && /Moss/.test(src)), JSON.stringify(r.flags));
+  check("AZ7 routine charcoal is flagged against the position paper",
+    r.flags.some(([id, src]) => id === "23.2" && /Chyka/.test(src)), JSON.stringify(r.flags));
+  check("AZ8 large naloxone doses are flagged against Moe and the 2023 AHA update",
+    r.flags.some(([id, src]) => id === "23.4" && /Moe/.test(src) && /Lavonas/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("AZ9 gloves suffice for incidental fentanyl contact", r.skin.some((t) => /nitrile gloves/.test(t)), r.skin.join(""));
+  check("AZ10 charcoal is not routine and needs a protected airway", r.charcoal.some((t) => /not routine/.test(t) && /airway/.test(t)), r.charcoal.join(""));
+  check("AZ11 ventilate first, then titrate naloxone", r.nal.some((t) => /^Ventilate first/.test(t)) && r.first.some((t) => /bag-mask/.test(t)), r.nal.join("") + r.first.join(""));
+  check("AZ12 toxidromes sort correctly",
+    JSON.stringify(r.tox) === JSON.stringify({ a: "opi", b: "sym", c: "chol", d: "anti", e: "opi", f: "sym" }), JSON.stringify(r.tox));
+  check("AZ13 naloxone does not reverse xylazine or alcohol",
+    r.rev["Xylazine"] === "no" && r.rev["Alcohol"] === "no" && r.rev["Fentanyl"] === "yes", JSON.stringify(r.rev));
+  check("AZ14 acetaminophen overdose is transported despite feeling fine", r.apap.some((t) => /delayed liver failure/.test(t)), r.apap.join(""));
+  check("AZ15 no induced vomiting or charcoal for caustics", r.caustic.some((t) => /Do not induce vomiting/.test(t)), r.caustic.join(""));
+  check("AZ16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("AZ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BA. Chapter 24, Psychiatric Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 24;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[24],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             ask: right("itm-24.3.001"), line: right("itm-24.3.006"), prone: right("itm-24.5.001"),
+             restraint: rows("itm-24.5.004"), capacity: right("itm-24.7.002"), quiet: right("itm-24.5.005"),
+             delusion: right("itm-24.4.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BA1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BA2 seventy-three items", r.items === 73, String(r.items));
+  check("BA3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BA4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BA5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BA6 mental illness and violence is flagged against community data",
+    r.flags.some(([id, src]) => id === "24.1" && /Desmarais/.test(src)), JSON.stringify(r.flags));
+  check("BA7 avoiding the suicide question is flagged against the systematic review",
+    r.flags.some(([id, src]) => id === "24.3" && /Dazzi/.test(src)), JSON.stringify(r.flags));
+  check("BA8 'excited delirium' and prone restraint are flagged against NAEMSP and ACEP",
+    r.flags.some(([id, src]) => id === "24.5" && /Kupas/.test(src) && /ACEP/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BA9 asking about suicide does not increase suicidal thoughts", r.ask.some((t) => /does not increase/.test(t)), r.ask.join(""));
+  check("BA10 the crisis line is 988", JSON.stringify(r.line) === JSON.stringify(["988"]), r.line.join(""));
+  check("BA11 prone restraint is ended first", r.prone.some((t) => /side or back/.test(t)), r.prone.join(""));
+  check("BA12 prone, knee-on-back and hog-tie are unsafe; supine or side monitored is safe",
+    r.restraint["Prone with an officer’s knee on the back"] === "unsafe" && r.restraint["Hands cuffed behind and tied to the ankles"] === "unsafe" && r.restraint["On the side, with continuous observation of breathing"] === "safe", JSON.stringify(r.restraint));
+  check("BA13 capacity has four elements", r.capacity.length === 4, r.capacity.join("|"));
+  check("BA14 sudden quiet in restraint means check for arrest", r.quiet.some((t) => /check breathing and pulse/.test(t)), r.quiet.join(""));
+  check("BA15 delusions are neither argued nor agreed with", r.delusion.some((t) => /Neither argue nor agree/.test(t)), r.delusion.join(""));
+  check("BA16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BA no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BB. Chapter 25, Gynecologic Emergencies ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 25;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[25],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             triad: right("itm-25.3.001"), screen: right("itm-25.6.001"), strang: right("itm-25.7.001"),
+             ectopicNo: rows("itm-25.3.004"), pack: right("itm-25.4.003"), trans: right("itm-25.8.001"),
+             dest: right("itm-25.INT.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BB1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BB2 seventy-three items", r.items === 73, String(r.items));
+  check("BB3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BB4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BB5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BB6 the ectopic triad is flagged against ACOG",
+    r.flags.some(([id, src]) => id === "25.3" && /ACOG/.test(src)), JSON.stringify(r.flags));
+  check("BB7 suspicion-only abuse screening is flagged against USPSTF",
+    r.flags.some(([id, src]) => id === "25.6" && /Preventive Services/.test(src)), JSON.stringify(r.flags));
+  check("BB8 visible-mark strangulation is flagged against Strack and Glass",
+    r.flags.some(([id, src]) => id === "25.7" && /Strack/.test(src) && /Glass/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BB9 ectopic can rupture without vaginal bleeding", r.triad.some((t) => /without any vaginal bleeding/.test(t)), r.triad.join(""));
+  check("BB10 absent bleeding and contraception do not exclude ectopic",
+    r.ectopicNo["No vaginal bleeding"] === "no" && r.ectopicNo['"I’m on the pill"'] === "no" && r.ectopicNo["Shoulder-tip pain"] === "yes", JSON.stringify(r.ectopicNo));
+  check("BB11 universal IPV screening of women of reproductive age", r.screen.some((t) => /Screen all women/.test(t)), r.screen.join(""));
+  check("BB12 strangulation can leave no visible mark", r.strang.some((t) => /no visible neck injury/.test(t)), r.strang.join(""));
+  check("BB13 the vagina is never packed", r.pack.some((t) => /external pads/.test(t)), r.pack.join(""));
+  check("BB14 anyone with a uterus can be pregnant", r.trans.some((t) => /anyone with a uterus/.test(t)), r.trans.join(""));
+  check("BB15 a ruptured ectopic goes to a hospital that can operate", r.dest.some((t) => /gynecologic surgery/.test(t)), r.dest.join(""));
+  check("BB16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BB no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BC. Chapter 26, Trauma Overview ────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 26;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[26],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             ke: right("itm-26.1.001"), xfirst: right("itm-26.5.001"), order: (A.itemById("itm-26.5.002").options || []).map((o) => o.text.slice(0, 1)),
+             ry: rows("itm-26.4.002"), gcs: right("itm-26.INT.002"), blast: right("itm-26.3.001"), golden: right("itm-26.6.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BC1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BC2 seventy-three items", r.items === 73, String(r.items));
+  check("BC3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BC4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BC5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BC6 intact eardrums are flagged against Harrison and the CDC primer",
+    r.flags.some(([id, src]) => id === "26.3" && /Harrison/.test(src) && /CDC/.test(src)), JSON.stringify(r.flags));
+  check("BC7 airway-first ordering is flagged against hemorrhage-first data",
+    r.flags.some(([id, src]) => id === "26.5" && /Eastridge/.test(src)), JSON.stringify(r.flags));
+  check("BC8 the golden hour is flagged against Lerner, Newgard and Haut",
+    r.flags.some(([id, src]) => id === "26.6" && /Lerner/.test(src) && /Newgard/.test(src) && /Haut/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BC9 doubling speed quadruples kinetic energy", r.ke.some((t) => /four times/.test(t)), r.ke.join(""));
+  check("BC10 catastrophic hemorrhage comes before the airway", r.xfirst.some((t) => /X before A/.test(t)), r.xfirst.join(""));
+  check("BC11 the survey runs X, A, B, C, D, E", r.order.join("") === "XABCDE", r.order.join(""));
+  check("BC12 penetrating torso injury and flail chest are red; falls and pedestrians yellow",
+    JSON.stringify(Object.values(r.ry)) === JSON.stringify(["red", "yellow", "red", "yellow"]), JSON.stringify(r.ry));
+  check("BC13 eyes to pain, confused words, withdraws is GCS 10", r.gcs.some((t) => /E2 V4 M4/.test(t) && /10/.test(t)), r.gcs.join(""));
+  check("BC14 intact eardrums do not exclude blast lung", r.blast.some((t) => /poor marker/.test(t)), r.blast.join(""));
+  check("BC15 no fixed 60-minute rule, but time matters for bleeding", r.golden.some((t) => /little evidence/.test(t) && /bleeding/.test(t)), r.golden.join(""));
+  check("BC16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BC no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BD. Chapter 27, Bleeding ───────────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 27;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[27],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             methods: rows("itm-27.3.005"), early: right("itm-27.4.001"), loosen: right("itm-27.5.001"),
+             tqrules: rows("itm-27.4.005"), junction: rows("itm-27.6.005"), nose: rows("itm-27.7.004"),
+             placement: right("itm-27.INT.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BD1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BD2 seventy-three items", r.items === 73, String(r.items));
+  check("BD3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BD4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BD5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BD6 elevation and pressure points are flagged against the ACS guideline",
+    r.flags.some(([id, src]) => id === "27.3" && /Bulger/.test(src)), JSON.stringify(r.flags));
+  check("BD7 the last-resort tourniquet is flagged against Kragh and Teixeira",
+    r.flags.some(([id, src]) => id === "27.4" && /Kragh/.test(src) && /Teixeira/.test(src)), JSON.stringify(r.flags));
+  check("BD8 periodic loosening is flagged against Kragh 2008",
+    r.flags.some(([id, src]) => id === "27.5" && /J Trauma 2008/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BD9 direct pressure and tourniquets recommended; elevation and pressure points not",
+    JSON.stringify(Object.values(r.methods)) === JSON.stringify(["yes", "no", "no", "yes"]), JSON.stringify(r.methods));
+  check("BD10 tourniquets go on early for life-threatening limb bleeding", r.early.some((t) => /Early tourniquet use/.test(t)), r.early.join(""));
+  check("BD11 tourniquets are not loosened periodically", r.loosen.some((t) => /^Do not loosen/.test(t)), r.loosen.join(""));
+  check("BD12 never over a joint, never a narrow cord",
+    r.tqrules["Placed directly over the knee joint"] === "wrong" && r.tqrules["A narrow wire or cord as an improvised tourniquet"] === "wrong", JSON.stringify(r.tqrules));
+  check("BD13 junctional wounds are packed, mid-thigh wounds tourniqueted",
+    r.junction["Deep, heavily bleeding wound in the armpit"] === "pack" && r.junction["Spurting wound mid-thigh"] === "tq", JSON.stringify(r.junction));
+  check("BD14 nosebleeds: lean forward and pinch the soft part, never tilt back",
+    r.nose["Lean forward"] === "ok" && r.nose["Tilt the head back"] === "wrong", JSON.stringify(r.nose));
+  check("BD15 the arm tourniquet goes high and not over the elbow", r.placement.some((t) => /High on the upper arm/.test(t)), r.placement.join(""));
+  check("BD16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BD no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BE. Chapter 28, Soft-Tissue Trauma ─────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 28;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[28],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             water: right("itm-28.2.001"), part: A.itemById("itm-28.3.002").options.map((o) => o.text),
+             impaled: rows("itm-28.3.005"), crush: right("itm-28.4.001"), depth: rows("itm-28.5.002"),
+             cool: right("itm-28.6.001"), nines: rows("itm-28.7.002"), uncounted: right("itm-28.7.004"),
+             lightning: rows("itm-28.8.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BE1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BE2 seventy-three items", r.items === 73, String(r.items));
+  check("BE3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BE4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BE5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BE6 saline-only wound cleaning is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "28.2" && /Cochrane/.test(src)), JSON.stringify(r.flags));
+  check("BE7 burn cooling time is flagged against Griffin and the ILCOR review",
+    r.flags.some(([id, src]) => id === "28.6" && /Griffin/.test(src) && /ILCOR/.test(src)), JSON.stringify(r.flags));
+  check("BE8 burn size estimation is flagged against Harish",
+    r.flags.some(([id, src]) => id === "28.7" && /Harish/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BE9 clean drinking water is acceptable for wound irrigation", r.water.some((t) => /^Yes/.test(t)), r.water.join(""));
+  check("BE10 the amputated part is bagged and cooled, never put directly on ice",
+    /moist/.test(r.part[2]) && /never directly on ice/.test(r.part[4]), JSON.stringify(r.part));
+  check("BE11 impaled objects stay in unless they block the airway or CPR",
+    r.impaled["Knife in the abdomen"] === "leave" && r.impaled["Object through the cheek blocking the airway"] === "remove", JSON.stringify(r.impaled));
+  check("BE12 crush injury is prepared for before the weight is lifted", r.crush.some((t) => /before release/.test(t)), r.crush.join(""));
+  check("BE13 burn depths are matched correctly",
+    JSON.stringify(Object.values(r.depth)) === JSON.stringify(["sup", "part", "full"]), JSON.stringify(r.depth));
+  check("BE14 burns are cooled for about twenty minutes", r.cool.some((t) => /20 minutes/.test(t)), r.cool.join(""));
+  check("BE15 the adult rule of nines is right",
+    JSON.stringify(Object.values(r.nines)) === JSON.stringify(["p9", "p9", "p18", "p18", "p1"]), JSON.stringify(r.nines));
+  check("BE16 superficial redness is not counted in burn size",
+    r.uncounted.length === 3 && r.uncounted.every((t) => !/Blistered|Full-thickness/.test(t)), r.uncounted.join("|"));
+  check("BE17 lightning: the apparently dead are treated first",
+    r.lightning["Unresponsive and not breathing"] === "first" && r.lightning["Awake and talking with minor burns"] === "later", JSON.stringify(r.lightning));
+  check("BE18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BE no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BF. Chapter 29, Face and Neck Trauma ───────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 29;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[29],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             adjunct: rows("itm-29.2.005"), patch: right("itm-29.4.001"), openEye: right("itm-29.5.001"),
+             media: rows("itm-29.6.002"), tooth: right("itm-29.6.003"), collar: rows("itm-29.8.005"),
+             neckSteps: A.itemById("itm-29.8.002").options.map((o) => o.text), pressure: right("itm-29.INT.006"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BF1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BF2 seventy-three items", r.items === 73, String(r.items));
+  check("BF3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BF4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BF5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BF6 eye patching is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "29.4" && /Cochrane/.test(src)), JSON.stringify(r.flags));
+  check("BF7 tooth care is flagged against the IADT guideline",
+    r.flags.some(([id, src]) => id === "29.6" && /Dent Traumatol/.test(src)), JSON.stringify(r.flags));
+  check("BF8 collars for penetrating neck wounds are flagged against Haut and EAST",
+    r.flags.some(([id, src]) => id === "29.8" && /Haut/.test(src) && /Velopulos/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BF9 no nasal airway when a midface or skull base fracture is suspected",
+    r.adjunct["Unresponsive, no gag reflex, crushed midface"] === "opa" && r.adjunct["Unresponsive, clear fluid from the nose after a head strike"] === "opa", JSON.stringify(r.adjunct));
+  check("BF10 a simple abrasion is rinsed, not patched", r.patch.some((t) => /does not speed healing/.test(t)), r.patch.join(""));
+  check("BF11 an open eye gets a rigid shield without pressure", r.openEye.some((t) => /rigid shield/.test(t) && /without/.test(t)), r.openEye.join(""));
+  check("BF12 milk, saline and saliva are suitable; water and a dry tissue are not",
+    JSON.stringify(Object.values(r.media)) === JSON.stringify(["good", "good", "good", "poor", "poor"]), JSON.stringify(r.media));
+  check("BF13 a tooth is held by the crown and never scrubbed",
+    r.tooth.some((t) => /by the crown/.test(t)) && !r.tooth.some((t) => /Scrub/.test(t)), r.tooth.join("|"));
+  check("BF14 penetrating neck wounds get no routine collar; blunt midline tenderness does",
+    r.collar["Stab wound to the neck, alert, moving all limbs"] === "no" && r.collar["Fall from a ladder with midline neck tenderness"] === "smr", JSON.stringify(r.collar));
+  check("BF15 an open neck wound is sealed with an occlusive dressing", r.neckSteps.some((t) => /occlusive dressing sealed on all sides/.test(t)), JSON.stringify(r.neckSteps));
+  check("BF16 neck pressure is one-sided, never wrapped around", r.pressure.some((t) => /wound side only/.test(t)), r.pressure.join(""));
+  check("BF17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BF no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BG. Chapter 30, Head and Spine Trauma ────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 30;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[30],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             depressed: right("itm-30.2.001"), gcs: rows("itm-30.3.002"), gcs8: right("itm-30.3.006"),
+             bp: right("itm-30.5.001"), targets: rows("itm-30.5.002"), rate: right("itm-30.5.006"),
+             shock: rows("itm-30.6.002"), smr: rows("itm-30.7.002"), helmet: right("itm-30.8.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BG1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BG2 seventy-three items", r.items === 73, String(r.items));
+  check("BG3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BG4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BG5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BG6 the full GCS is flagged against Gill and the 2021 triage guideline",
+    r.flags.some(([id, src]) => id === "30.3" && /Gill/.test(src) && /Newgard/.test(src)), JSON.stringify(r.flags));
+  check("BG7 the 90 mm Hg line in brain injury is flagged against the EPIC studies",
+    r.flags.some(([id, src]) => id === "30.5" && /JAMA Surg 2017/.test(src) && /JAMA Surg 2019/.test(src)), JSON.stringify(r.flags));
+  check("BG8 the routine long board is flagged against the joint position statement",
+    r.flags.some(([id, src]) => id === "30.7" && /Fischer/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BG9 pressure goes around a depressed skull fracture, not on it", r.depressed.some((t) => /around the edges/.test(t)), r.depressed.join(""));
+  check("BG10 GCS components are scored correctly",
+    JSON.stringify(Object.values(r.gcs)) === JSON.stringify(["s4", "s6", "s2", "s1"]), JSON.stringify(r.gcs));
+  check("BG11 eyes to pain, moaning, withdrawing is GCS 8", r.gcs8.some((t) => /^8/.test(t)), r.gcs8.join(""));
+  check("BG12 no safe line at 90 mm Hg in brain injury", r.bp.some((t) => /no safe line at 90/.test(t)), r.bp.join(""));
+  check("BG13 SpO2 90% or higher and normal EtCO2; no hyperventilation, no drift to 85",
+    JSON.stringify(Object.values(r.targets)) === JSON.stringify(["ok", "wrong", "ok", "wrong"]), JSON.stringify(r.targets));
+  check("BG14 adults are ventilated about once every 6 seconds", r.rate.some((t) => /every 6 seconds/.test(t)), r.rate.join(""));
+  check("BG15 neurogenic shock is slow and warm; hemorrhagic is fast and cool",
+    JSON.stringify(Object.values(r.shock)) === JSON.stringify(["neuro", "hemo", "neuro", "hemo"]), JSON.stringify(r.shock));
+  check("BG16 spinal motion restriction is selective",
+    r.smr["Midline neck tenderness"] === "yes" && r.smr["Alert, sober, no pain or tenderness, normal neuro exam, no distracting injury"] === "no", JSON.stringify(r.smr));
+  check("BG17 a helmet comes off when it blocks the airway", r.helmet.some((t) => /two-person/.test(t)), r.helmet.join(""));
+  check("BG18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BG no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BH. Chapter 31, Chest Trauma ───────────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 31;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[31],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             ribs: rows("itm-31.2.003"), seal: right("itm-31.3.001"), burp: rows("itm-31.3.005"),
+             tension: rows("itm-31.4.002"), hemo: rows("itm-31.5.002"), shockPattern: rows("itm-31.6.006"),
+             cc: right("itm-31.7.001"), tamp: right("itm-31.6.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BH1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BH2 seventy-three items", r.items === 73, String(r.items));
+  check("BH3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BH4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BH5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BH6 rib fractures in older adults are flagged against Bulger",
+    r.flags.some(([id, src]) => id === "31.2" && /Bulger/.test(src)), JSON.stringify(r.flags));
+  check("BH7 the three-sided dressing is flagged against Kheirabadi and TCCC",
+    r.flags.some(([id, src]) => id === "31.3" && /Kheirabadi/.test(src) && /Butler/.test(src)), JSON.stringify(r.flags));
+  check("BH8 commotio cordis survival is flagged against the Maron registry",
+    r.flags.some(([id, src]) => id === "31.7" && /Heart Rhythm/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BH9 never tape the chest; support it and treat pain",
+    r.ribs["Wrap tape tightly all the way around the chest"] === "wrong" && r.ribs["Treat pain per protocol so the patient can breathe deeply"] === "ok", JSON.stringify(r.ribs));
+  check("BH10 an open chest wound gets a vented seal", r.seal.some((t) => /vented chest seal/.test(t)), r.seal.join(""));
+  check("BH11 a worsening patient behind a seal gets it burped",
+    r.burp["Worsening breathing, falling SpO2 and blood pressure"] === "burp" && r.burp["Bagging becomes much harder"] === "burp", JSON.stringify(r.burp));
+  check("BH12 tension means distended neck veins with low pressure; simple has stable pressure",
+    JSON.stringify(Object.values(r.tension)) === JSON.stringify(["simple", "tension", "tension", "simple"]), JSON.stringify(r.tension));
+  check("BH13 shock with flat neck veins points to hemothorax",
+    r.hemo["Shock with flat neck veins"] === "hemo" && r.hemo["Shock with distended neck veins"] === "tens", JSON.stringify(r.hemo));
+  check("BH14 neck veins and breath sounds separate tamponade, tension and hemothorax",
+    JSON.stringify(Object.values(r.shockPattern)) === JSON.stringify(["tamp", "tens", "hemo"]), JSON.stringify(r.shockPattern));
+  check("BH15 commotio cordis gets CPR and the AED at once", r.cc.some((t) => /AED immediately/.test(t)), r.cc.join(""));
+  check("BH16 tamponade: equal breath sounds with distended neck veins", r.tamp.some((t) => /tamponade/i.test(t)), r.tamp.join(""));
+  check("BH17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BH no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BI. Chapter 32, Abdominal and Genitourinary Trauma ───────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 32;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[32],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             exam: rows("itm-32.2.002"), spleen: right("itm-32.3.001"), wounds: right("itm-32.4.001"),
+             evis: right("itm-32.5.001"), evisNot: right("itm-32.5.003"), preg: right("itm-32.7.001"),
+             displace: rows("itm-32.7.005"), genital: right("itm-32.6.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BI1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BI2 seventy-three items", r.items === 73, String(r.items));
+  check("BI3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BI4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BI5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BI6 the soft abdomen is flagged against the JAMA exam review",
+    r.flags.some(([id, src]) => id === "32.2" && /Nishijima/.test(src)), JSON.stringify(r.flags));
+  check("BI7 entrance and exit labels are flagged against Collins and Lantz",
+    r.flags.some(([id, src]) => id === "32.4" && /Collins/.test(src)), JSON.stringify(r.flags));
+  check("BI8 minor trauma in pregnancy is flagged against the EAST guideline",
+    r.flags.some(([id, src]) => id === "32.7" && /Barraco/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BI9 the seat belt sign raises risk; a nontender abdomen does not rule it out",
+    r.exam["Seat belt sign"] === "raise" && r.exam["No abdominal tenderness"] === "nolower", JSON.stringify(r.exam));
+  check("BI10 left shoulder tip pain points to the spleen", r.spleen.some((t) => /spleen/.test(t)), r.spleen.join(""));
+  check("BI11 gunshot wounds are described, not labeled", r.wounds.some((t) => /describe each wound/.test(t)), r.wounds.join(""));
+  check("BI12 eviscerated bowel stays out, moist and covered",
+    r.evis.some((t) => /Leave the bowel outside/.test(t) && /moist/.test(t)) && r.evisNot.some((t) => /Push the organs back/.test(t)), r.evis.join("") + "|" + r.evisNot.join("|"));
+  check("BI13 never pack the vagina or tourniquet the penis", !r.genital.some((t) => /Pack the vagina/.test(t)), r.genital.join("|"));
+  check("BI14 trauma after 20 weeks means fetal monitoring", r.preg.some((t) => /20 weeks/.test(t) && /monitoring/.test(t)), r.preg.join(""));
+  check("BI15 during CPR in pregnancy the uterus is displaced by hand",
+    r.displace["In cardiac arrest, receiving CPR"] === "manual", JSON.stringify(r.displace));
+  check("BI16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BI no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BJ. Chapter 33, Orthopedic Trauma ─────────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 33;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[33],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             open: right("itm-33.1.001"), realign: right("itm-33.3.001"), rock: right("itm-33.4.001"),
+             binder: right("itm-33.5.001"), traction: rows("itm-33.6.002"), hip: right("itm-33.6.001"),
+             knee: right("itm-33.7.001"), intTraction: right("itm-33.INT.004"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BJ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BJ2 seventy-three items", r.items === 73, String(r.items));
+  check("BJ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BJ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BJ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BJ6 springing the pelvis is flagged against Shlamovitz",
+    r.flags.some(([id, src]) => id === "33.4" && /Shlamovitz/.test(src)), JSON.stringify(r.flags));
+  check("BJ7 binder placement is flagged against Bonner",
+    r.flags.some(([id, src]) => id === "33.5" && /Bonner/.test(src)), JSON.stringify(r.flags));
+  check("BJ8 the reduced knee dislocation is flagged against Medina",
+    r.flags.some(([id, src]) => id === "33.7" && /Medina/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BJ9 any wound over a fracture makes it open", r.open.some((t) => /open fracture/i.test(t)), r.open.join(""));
+  check("BJ10 a pulseless angulated shaft fracture is gently realigned", r.realign.some((t) => /gentle traction/.test(t)), r.realign.join(""));
+  check("BJ11 the pelvis is not rocked", r.rock.some((t) => /misses most unstable fractures/.test(t)), r.rock.join(""));
+  check("BJ12 the binder goes over the greater trochanters", r.binder.some((t) => /greater trochanters/.test(t)), r.binder.join(""));
+  check("BJ13 traction splints only for an isolated midshaft femur",
+    JSON.stringify(Object.values(r.traction)) === JSON.stringify(["yes", "no", "no", "no"]), JSON.stringify(r.traction));
+  check("BJ14 no traction splint for a hip fracture", r.hip.some((t) => /^No/.test(t)), r.hip.join(""));
+  check("BJ15 a reduced knee dislocation with a pulse still needs urgent evaluation", r.knee.some((t) => /urgent evaluation/.test(t)), r.knee.join(""));
+  check("BJ16 a pelvic fracture rules out the traction splint", r.intTraction.some((t) => /^No/.test(t) && /pelvic/.test(t)), r.intTraction.join(""));
+  check("BJ17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BJ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BK. Chapter 34, Environmental Emergencies ─────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 34;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[34],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             hypo: right("itm-34.2.001"), frost: right("itm-34.3.001"), hs: right("itm-34.4.001"),
+             cool: rows("itm-34.5.002"), coolFirst: right("itm-34.5.001"), drown: right("itm-34.6.001"),
+             drownFacts: rows("itm-34.6.002"), spine: right("itm-34.7.001"), snake: rows("itm-34.8.002"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BK1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BK2 seventy-three items", r.items === 73, String(r.items));
+  check("BK3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BK4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BK5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BK6 ice packs en route for heat stroke are flagged against the 2018 consensus",
+    r.flags.some(([id, src]) => id === "34.5" && /Belval/.test(src)), JSON.stringify(r.flags));
+  check("BK7 compression-only CPR for drowning is flagged against the 2024 AHA/AAP update",
+    r.flags.some(([id, src]) => id === "34.6" && /Circulation 2024/.test(src)), JSON.stringify(r.flags));
+  check("BK8 routine collars for submersion are flagged against Watson",
+    r.flags.some(([id, src]) => id === "34.7" && /Watson/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BK9 a hypothermic patient is handled gently and kept horizontal", r.hypo.some((t) => /Gently and horizontally/.test(t)), r.hypo.join(""));
+  check("BK10 frostbite is not thawed if it can refreeze", r.frost.some((t) => /^No/.test(t) && /refreeze/.test(t)), r.frost.join(""));
+  check("BK11 confusion, not dry skin, defines heat stroke", r.hs.some((t) => /confusion/.test(t)), r.hs.join(""));
+  check("BK12 cold-water immersion is best; ice packs alone are too slow",
+    r.cool["Cold-water immersion of the body up to the neck"] === "best" && r.cool["Ice packs to the armpits and groin"] === "poor", JSON.stringify(r.cool));
+  check("BK13 heat stroke is cooled before transport", r.coolFirst.some((t) => /Cool first, transport second/.test(t)), r.coolFirst.join(""));
+  check("BK14 drowning CPR includes rescue breaths", r.drown.some((t) => /rescue breaths/.test(t)), r.drown.join(""));
+  check("BK15 no abdominal thrusts to drain water; everyone resuscitated goes to hospital",
+    r.drownFacts["Abdominal thrusts should be used to drain water from the lungs"] === "f" && r.drownFacts["Anyone who needed resuscitation should go to the hospital"] === "t", JSON.stringify(r.drownFacts));
+  check("BK16 ventilation is not delayed for a collar without a high-risk mechanism", r.spine.some((t) => /do not delay ventilation/.test(t)), r.spine.join(""));
+  check("BK17 no ice, shock or snake capture for snakebite",
+    r.snake["Apply ice to slow the venom"] === "wrong" && r.snake["Use an electric shock on the bite"] === "wrong" && r.snake["Remove rings and watches from the bitten limb"] === "ok", JSON.stringify(r.snake));
+  check("BK18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BK no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BL. Chapter 35, Obstetrics and Neonatal Care ─────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 35;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[35], section: A.series.section,
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             crown: right("itm-35.1.001"), postpartum: right("itm-35.2.001"), previa: rows("itm-35.3.002"),
+             cord: right("itm-35.4.002"), prolapse: right("itm-35.5.001"), suction: right("itm-35.6.001"),
+             air: right("itm-35.7.001"), hr: rows("itm-35.7.005"), lud: right("itm-35.8.001"),
+             compress: right("itm-35.7.006"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BL1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BL2 seventy-three items", r.items === 73, String(r.items));
+  check("BL3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BL4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BL5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BL6 routine newborn suctioning is flagged against the 2025 neonatal guideline",
+    r.flags.some(([id, src]) => id === "35.6" && /Circulation 2025/.test(src)), JSON.stringify(r.flags));
+  check("BL7 100% oxygen for newborn ventilation is flagged against Saugstad and the 2020 guideline",
+    r.flags.some(([id, src]) => id === "35.7" && /Saugstad/.test(src) && /Aziz/.test(src)), JSON.stringify(r.flags));
+  check("BL8 tilting during maternal CPR is flagged against the AHA statement",
+    r.flags.some(([id, src]) => id === "35.8" && /Jeejeebhoy/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BL9 crowning with an urge to push means deliver on scene", r.crown.some((t) => /deliver here/.test(t)), r.crown.join(""));
+  check("BL10 preeclampsia can follow delivery", r.postpartum.some((t) => /Postpartum preeclampsia/.test(t)), r.postpartum.join(""));
+  check("BL11 painless bright bleeding is previa; a rigid painful uterus is abruption",
+    JSON.stringify(Object.values(r.previa)) === JSON.stringify(["prev", "abr", "abr", "prev"]), JSON.stringify(r.previa));
+  check("BL12 a vigorous baby's cord is clamped after at least 60 seconds", r.cord.some((t) => /at least 60 seconds/.test(t)), r.cord.join(""));
+  check("BL13 a prolapsed cord: lift the baby off it, never push it back", r.prolapse.some((t) => /lift the baby off the cord/.test(t)), r.prolapse.join(""));
+  check("BL14 no routine suctioning of newborns", r.suction.some((t) => /not recommended/.test(t)), r.suction.join(""));
+  check("BL15 term newborns are ventilated on room air", r.air.some((t) => /room air/.test(t)), r.air.join(""));
+  check("BL16 compressions only below 60 after effective ventilation",
+    r.hr["50 after 30 seconds of effective ventilation"] === "cpr" && r.hr["Not breathing, heart rate 110"] === "ppv", JSON.stringify(r.hr));
+  check("BL17 newborn compressions are 3 to 1 with two thumbs", r.compress.some((t) => /3 compressions to 1 breath/.test(t)), r.compress.join(""));
+  check("BL18 maternal CPR: flat, with the uterus pushed left by hand", r.lud.some((t) => /flat/.test(t) && /by hand/.test(t)), r.lud.join(""));
+  check("BL19 the series section reaches at least special patient populations", /Preparatory to (Special Patient Populations|EMS Operations)/.test(r.section), r.section);
+  check("BL20 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BL no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BM. Chapter 36, Pediatric Emergencies ───────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 36;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[36],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             pat: rows("itm-36.2.003"), rate: right("itm-36.3.002"), bvm: right("itm-36.3.001"),
+             choke: rows("itm-36.3.005"), ratio: right("itm-36.3.008"), croup: right("itm-36.4.001"),
+             epi: right("itm-36.4.003"), sbp: rows("itm-36.6.003"), febrile: right("itm-36.7.001"),
+             cpr: right("itm-36.INT.006"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BM1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BM2 seventy-three items", r.items === 73, String(r.items));
+  check("BM3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BM4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BM5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BM6 early pediatric intubation is flagged against Gausche",
+    r.flags.some(([id, src]) => id === "36.3" && /Gausche/.test(src)), JSON.stringify(r.flags));
+  check("BM7 cool mist for croup is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "36.4" && /CD002870/.test(src)), JSON.stringify(r.flags));
+  check("BM8 fever treatment to prevent febrile seizures is flagged against the Cochrane review",
+    r.flags.some(([id, src]) => id === "36.7" && /CD003031/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BM9 the triangle separates distress, failure and shock",
+    JSON.stringify(Object.values(r.pat)) === JSON.stringify(["distress", "failure", "shock"]), JSON.stringify(r.pat));
+  check("BM10 a child with a pulse is ventilated once every 2 to 3 seconds", r.rate.some((t) => /every 2 to 3 seconds/.test(t)), r.rate.join(""));
+  check("BM11 effective bag-mask ventilation is not interrupted for a device", r.bvm.some((t) => /no better survival/.test(t)), r.bvm.join(""));
+  check("BM12 infants get back slaps and chest thrusts; children abdominal thrusts",
+    JSON.stringify(Object.values(r.choke)) === JSON.stringify(["infant", "child", "cough"]), JSON.stringify(r.choke));
+  check("BM13 two-rescuer child CPR is 15 to 2", r.ratio.includes("15 to 2"), r.ratio.join(""));
+  check("BM14 croup is calmed, not misted", r.croup.some((t) => /probably does not help/.test(t)), r.croup.join(""));
+  check("BM15 never look in the throat in epiglottitis", r.epi.some((t) => /Do not look in the throat/.test(t)), r.epi.join("|"));
+  check("BM16 pediatric hypotension uses 70 plus twice the age",
+    JSON.stringify(Object.values(r.sbp)) === JSON.stringify(["low", "ok", "low", "ok"]), JSON.stringify(r.sbp));
+  check("BM17 fever treatment does not prevent another febrile seizure", r.febrile.some((t) => /do not prevent/.test(t)), r.febrile.join(""));
+  check("BM18 compressions start below 60 with poor perfusion", r.cpr.some((t) => /chest compressions/.test(t)), r.cpr.join(""));
+  check("BM19 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BM no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BN. Chapter 37, Geriatric Emergencies ───────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 37;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[37],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             delirium: rows("itm-37.3.002"), lift: right("itm-37.4.001"), abuse: right("itm-37.6.001"),
+             sepsis: right("itm-37.7.001"), dnr: right("itm-37.8.004"), doc: rows("itm-37.8.005"),
+             meds: rows("itm-37.2.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BN1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BN2 seventy-three items", r.items === 73, String(r.items));
+  check("BN3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BN4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BN5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BN6 missed delirium is flagged against Han",
+    r.flags.some(([id, src]) => id === "37.3" && /Han JH/.test(src)), JSON.stringify(r.flags));
+  check("BN7 the uninjured lift assist is flagged against Leggatt",
+    r.flags.some(([id, src]) => id === "37.4" && /Leggatt/.test(src)), JSON.stringify(r.flags));
+  check("BN8 elder abuse prevalence is flagged against the 2017 meta-analysis",
+    r.flags.some(([id, src]) => id === "37.6" && /Yon/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BN9 delirium is acute and fluctuating; dementia is gradual",
+    JSON.stringify(Object.values(r.delirium)) === JSON.stringify(["del", "dem", "del", "dem"]), JSON.stringify(r.delirium));
+  check("BN10 lift-assist patients often return within two weeks", r.lift.some((t) => /within two weeks/.test(t)), r.lift.join(""));
+  check("BN11 about one in six older adults experience abuse", r.abuse.some((t) => /one in six/.test(t)), r.abuse.join(""));
+  check("BN12 sepsis in older adults may come without fever", r.sepsis.some((t) => /Sepsis/.test(t) && /low temperature/.test(t)), r.sepsis.join(""));
+  check("BN13 a DNR order is not do-not-treat", r.dnr.some((t) => /does not mean withholding other care/.test(t)), r.dnr.join(""));
+  check("BN14 resuscitate without a valid document",
+    r.doc["Family says “she wouldn’t want CPR” but no document exists"] === "start" || r.doc["Family says \"she wouldn’t want CPR\" but no document exists"] === "start", JSON.stringify(r.doc));
+  check("BN15 beta-blockers mask fast heart rate; blood thinners raise bleeding",
+    r.meds["Beta-blocker"] === "bb" && r.meds["Blood thinner"] === "ac", JSON.stringify(r.meds));
+  check("BN16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BN no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BO. Chapter 38, Patients With Special Challenges ─────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 38;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[38],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             interp: right("itm-38.1.001"), obese: right("itm-38.3.001"), ad: right("itm-38.4.001"),
+             adActions: rows("itm-38.4.005"), trach: right("itm-38.5.001"), lary: right("itm-38.5.003"),
+             vad: right("itm-38.6.001"), perf: rows("itm-38.6.003"), k: right("itm-38.7.001"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BO1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BO2 seventy-three items", r.items === 73, String(r.items));
+  check("BO3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BO4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BO5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BO6 family interpreters are flagged against Flores",
+    r.flags.some(([id, src]) => id === "38.1" && /Flores/.test(src)), JSON.stringify(r.flags));
+  check("BO7 the blocked tracheostomy is flagged against the National Tracheostomy Safety Project",
+    r.flags.some(([id, src]) => id === "38.5" && /Tracheostomy Safety Project/.test(src)), JSON.stringify(r.flags));
+  check("BO8 no compressions on an LVAD is flagged against the AHA statement",
+    r.flags.some(([id, src]) => id === "38.6" && /Peberdy/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BO9 a trained interpreter, not a child", r.interp.some((t) => /trained interpreter/.test(t)), r.interp.join(""));
+  check("BO10 severe obesity: keep the patient upright", r.obese.some((t) => /sitting up or ramped/.test(t)), r.obese.join(""));
+  check("BO11 autonomic dysreflexia is named and usually bladder or bowel", r.ad.some((t) => /Autonomic dysreflexia/.test(t)), r.ad.join(""));
+  check("BO12 dysreflexia: never lay flat; fix the catheter",
+    r.adActions["Lay the patient flat"] === "wrong" && r.adActions["Straighten a kinked catheter tube"] === "ok", JSON.stringify(r.adActions));
+  check("BO13 a blocked trach is removed, not forced", r.trach.some((t) => /remove the tube/.test(t)), r.trach.join(""));
+  check("BO14 a laryngectomy patient is oxygenated through the stoma only", r.lary.some((t) => /not the face/.test(t)), r.lary.join("|"));
+  check("BO15 an unresponsive LVAD patient without perfusion gets compressions", r.vad.some((t) => /start chest compressions/.test(t)), r.vad.join(""));
+  check("BO16 an alert LVAD patient without a pulse is perfusing",
+    r.perf["Alert and talking, no palpable pulse, pump humming"] === "ok" && r.perf["Unresponsive, Doppler mean pressure below 50"] === "bad", JSON.stringify(r.perf));
+  check("BO17 missed dialysis means high potassium", r.k.some((t) => /potassium/.test(t)), r.k.join(""));
+  check("BO18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BO no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BP. Chapter 39, Transport Operations ─────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 39;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    const all = A.series.items.filter((x) => x.chapter === 35 || x.chapter === 36);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[39], section: A.series.section,
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             intersection: right("itm-39.2.001"), ls: right("itm-39.3.001"), belt: right("itm-39.4.001"),
+             newborn: right("itm-39.5.001"), park: right("itm-39.6.001"), heli: right("itm-39.8.002"),
+             croupLap: A.itemById("itm-36.4.007").stem,
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BP1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BP2 seventy-three items", r.items === 73, String(r.items));
+  check("BP3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BP4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BP5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BP6 routine lights and siren are flagged against Watanabe, Hunt and the joint statement",
+    r.flags.some(([id, src]) => id === "39.3" && /Watanabe/.test(src) && /Hunt/.test(src) && /Kupas/.test(src)), JSON.stringify(r.flags));
+  check("BP7 unbelted providers are flagged against Becker",
+    r.flags.some(([id, src]) => id === "39.4" && /Becker/.test(src)), JSON.stringify(r.flags));
+  check("BP8 children in arms are flagged against the NHTSA recommendations",
+    r.flags.some(([id, src]) => id === "39.5" && /DOT HS 811 677/.test(src)), JSON.stringify(r.flags));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BP9 stop at a red light and clear lane by lane", r.intersection.some((t) => /complete stop/.test(t)), r.intersection.join(""));
+  check("BP10 lights and siren only when minutes truly matter", r.ls.some((t) => /only when minutes truly matter/.test(t)), r.ls.join(""));
+  check("BP11 the patient compartment is the riskiest place unbelted", r.belt.some((t) => /patient compartment/.test(t)), r.belt.join(""));
+  check("BP12 never transport a child in arms or on a lap", r.newborn.some((t) => /Never transport a child/.test(t)), r.newborn.join(""));
+  check("BP13 park downstream with the engine blocking", r.park.some((t) => /Downstream/.test(t)), r.park.join(""));
+  check("BP14 approach a helicopter from the front, never the uphill side",
+    r.heli.some((t) => /from the front/.test(t)) && r.heli.some((t) => /uphill/.test(t)), r.heli.join("|"));
+  check("BP15 the croup chapter no longer puts a child on a lap for transport", !/lap during transport/.test(r.croupLap), r.croupLap);
+  check("BP16 the series section reaches EMS operations", /Preparatory to EMS Operations/.test(r.section), r.section);
+  check("BP17 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BP no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BQ. Chapter 40, Extrication, Special Rescue and Hazardous Materials ─ */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 40;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[40],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             airbag: right("itm-40.2.001"), self: right("itm-40.3.001"), confined: right("itm-40.4.001"),
+             hazmat: right("itm-40.5.001"), zone: right("itm-40.6.001"), decon: right("itm-40.7.001"),
+             steps: A.itemById("itm-40.7.002").options.map((o) => o.text), op: right("itm-40.8.001"),
+             ppe: rows("itm-40.6.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BQ1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BQ2 seventy-three items", r.items === 73, String(r.items));
+  check("BQ3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BQ4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BQ5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BQ6 equipment-aided extrication of stable patients is flagged against the biomechanical studies",
+    r.flags.some(([id, src]) => id === "40.3" && /Dixon/.test(src) && /s13049-022-00996-5/.test(src)), JSON.stringify(r.flags));
+  check("BQ7 water-first decontamination is flagged against PRISM",
+    r.flags.some(([id, src]) => id === "40.7" && /PRISM/.test(src)), JSON.stringify(r.flags));
+  check("BQ8 exactly two flags in this chapter, none invented", r.flags.length === 2, String(r.flags.length));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BQ9 stay out of the path of undeployed airbags", r.airbag.some((t) => /out of the path/.test(t)), r.airbag.join(""));
+  check("BQ10 stable alert patients may self-extricate", r.self.some((t) => /self-extrication/.test(t)), r.self.join(""));
+  check("BQ11 never enter a confined space after a collapsed worker", r.confined.some((t) => /Stop the coworker/.test(t)), r.confined.join(""));
+  check("BQ12 hazmat: upwind, uphill, binoculars and the guidebook", r.hazmat.some((t) => /upwind and uphill/.test(t) && /Emergency Response Guidebook/.test(t)), r.hazmat.join(""));
+  check("BQ13 EMS cares for patients in the cold zone", r.zone.some((t) => /cold zone/.test(t)), r.zone.join(""));
+  check("BQ14 decontamination begins with disrobing and dry blotting", r.decon.some((t) => /disrobing and dry decontamination/.test(t)), r.decon.join(""));
+  check("BQ15 the decontamination sequence is disrobe, blot, rinse", /Disrobe/.test(r.steps[1]) && /Blot/.test(r.steps[2]) && /Rinse/.test(r.steps[3]), JSON.stringify(r.steps));
+  check("BQ16 pesticide poisoning is a cholinergic toxidrome", r.op.some((t) => /cholinergic/.test(t)), r.op.join(""));
+  check("BQ17 protective equipment levels A to D are matched",
+    JSON.stringify(Object.values(r.ppe)) === JSON.stringify(["A", "B", "C", "D"]), JSON.stringify(r.ppe));
+  check("BQ18 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BQ no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BR. Chapter 41, Incident Management ──────────────────────────────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 41;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[41],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             span: right("itm-41.1.004"), first: right("itm-41.4.001"), start: rows("itm-41.5.003"),
+             jump: right("itm-41.5.004"), lsi: right("itm-41.6.001"), spread: right("itm-41.7.001"),
+             sections: rows("itm-41.2.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BR1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BR2 seventy-three items", r.items === 73, String(r.items));
+  check("BR3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BR4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BR5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BR6 START accuracy is flagged against Kahn",
+    r.flags.some(([id, src]) => id === "41.5" && /Kahn/.test(src)), JSON.stringify(r.flags));
+  check("BR7 no treatment in triage is flagged against the core criteria",
+    r.flags.some(([id, src]) => id === "41.6" && /Lerner/.test(src) && /FICEMS/.test(src)), JSON.stringify(r.flags));
+  check("BR8 exactly two flags in this chapter", r.flags.length === 2, String(r.flags.length));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BR9 span of control is about 3 to 7", r.span.some((t) => /3 to 7/.test(t)), r.span.join(""));
+  check("BR10 the first unit takes command before treating", r.first.some((t) => /Establish command/.test(t)), r.first.join(""));
+  check("BR11 START categories are right",
+    JSON.stringify(Object.values(r.start)) === JSON.stringify(["green", "red", "black", "yellow", "red"]), JSON.stringify(r.start));
+  check("BR12 JumpSTART gives 5 rescue breaths to an apneic child with a pulse", r.jump.some((t) => /5 rescue breaths/.test(t)), r.jump.join(""));
+  check("BR13 lifesaving interventions come before the tag", r.lsi.some((t) => /before the triage category/.test(t)), r.lsi.join(""));
+  check("BR14 patients are spread across hospitals", r.spread.some((t) => /Distribute patients/.test(t)), r.spread.join(""));
+  check("BR15 the four general staff sections are matched",
+    JSON.stringify(Object.values(r.sections)) === JSON.stringify(["ops", "plan", "log", "fin"]), JSON.stringify(r.sections));
+  check("BR16 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BR no errors", p._errs.length === 0, p._errs.join("|"));
+  await p.context().close(); }
+
+/* ── BS. Chapter 42, Terrorism Response and Disaster Management ───────── */
+{ const p = await open();
+  const r = await p.evaluate(() => {
+    const A = window.AEMT;
+    const ch = (x) => x.chapter === 42;
+    const right = (id) => (A.itemById(id).options || []).filter((o) => o.correct).map((o) => o.text);
+    const wrong = (id) => (A.itemById(id).options || []).filter((o) => !o.correct).map((o) => o.text);
+    const rows = (id) => Object.fromEntries((A.itemById(id).rows || []).map((x) => [x.label, x.answer]));
+    const blocks = A.series.blocks.filter(ch);
+    return { blocks: blocks.length, items: A.series.items.filter(ch).length,
+             meta: A.series.chapter_meta[42],
+             noEnables: A.series.objectives.filter(ch).filter((o) => !o.enables).map((o) => o.id),
+             noSource: A.series.items.filter(ch).filter((i) => !i.source_ref).map((i) => i.id),
+             flags: blocks.filter((b) => b.evidence_flag).map((b) => [b.id, b.evidence_flag.source_ref]),
+             second: right("itm-42.2.001"), warm: right("itm-42.3.001"), threat: right("itm-42.3.002"),
+             rad: right("itm-42.5.001"), radRows: rows("itm-42.5.005"), nerve: right("itm-42.6.001"),
+             spread: right("itm-42.7.003"), notSpread: wrong("itm-42.7.003"),
+             bodies: right("itm-42.8.001"), pfa: rows("itm-42.8.003"),
+             text: JSON.stringify(blocks) + JSON.stringify(A.series.items.filter(ch)) };
+  });
+  check("BS1 eight teaching blocks and an integration block", r.blocks === 9, String(r.blocks));
+  check("BS2 seventy-three items", r.items === 73, String(r.items));
+  check("BS3 authored and released, not seed", r.meta.seed === false && r.meta.review_status === "released");
+  check("BS4 every objective names what it enables", r.noEnables.length === 0, r.noEnables.join(","));
+  check("BS5 every item cites a source", r.noSource.length === 0, r.noSource.join(","));
+  check("BS6 waiting for a fully secure scene is flagged against the Hartford Consensus",
+    r.flags.some(([id, src]) => id === "42.3" && /Jacobs/.test(src)), JSON.stringify(r.flags));
+  check("BS7 decontamination before care is flagged against REAC/TS and REMM",
+    r.flags.some(([id, src]) => id === "42.5" && /REAC\/TS/.test(src) && /REMM/.test(src)), JSON.stringify(r.flags));
+  check("BS8 bodies causing epidemics is flagged against Morgan",
+    r.flags.some(([id, src]) => id === "42.8" && /Morgan/.test(src)), JSON.stringify(r.flags));
+  check("BS9 exactly three flags in this chapter", r.flags.length === 3, String(r.flags.length));
+  // Facts a learner will act on: these have to be right, not merely present.
+  check("BS10 responders stage away from a possible secondary device", r.second.some((t) => /secondary device/.test(t) && /stage away/.test(t)), r.second.join(""));
+  check("BS11 warm-zone entry is with law enforcement protection, not alone",
+    r.warm.length === 1 && /law enforcement protection/.test(r.warm[0]), r.warm.join(""));
+  check("BS12 THREAT starts with threat suppression and ends with transport",
+    /Threat suppression/.test(r.threat[0]) && /Transport/.test(r.threat[r.threat.length - 1]), r.threat.join("|"));
+  check("BS13 life-saving care comes before radiological decontamination", r.rad.some((t) => /Life-saving care comes first/.test(t)), r.rad.join(""));
+  check("BS14 an exposed patient is not radioactive and scrubbing is harmful",
+    JSON.stringify(Object.values(r.radRows)) === JSON.stringify(["t", "f", "t", "t"]), JSON.stringify(r.radRows));
+  check("BS15 the nerve agent picture is a cholinergic toxidrome", r.nerve.some((t) => /cholinergic/.test(t)), r.nerve.join(""));
+  check("BS16 anthrax and botulinum toxin are not contagious",
+    r.notSpread.some((t) => /Anthrax/.test(t)) && r.notSpread.some((t) => /Botulinum/.test(t)) && !r.spread.some((t) => /Anthrax|Botulinum/.test(t)), r.spread.join("|"));
+  check("BS17 bodies from natural disasters do not cause epidemics", r.bodies.some((t) => /do not cause epidemics/.test(t)), r.bodies.join(""));
+  check("BS18 psychological first aid does not force retelling of trauma",
+    JSON.stringify(Object.values(r.pfa)) === JSON.stringify(["t", "f", "t", "t"]), JSON.stringify(r.pfa));
+  check("BS19 no Kansas or AMR KC specific is asserted in the base chapter",
+    !/Kansas|AMR KC/i.test(r.text.replace(/ks-amr-kc/g, "")));
+  check("BS no errors", p._errs.length === 0, p._errs.join("|"));
   await p.context().close(); }
 
 await browser.close();

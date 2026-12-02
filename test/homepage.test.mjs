@@ -223,7 +223,9 @@ for (const [label, w, h] of SCREENS) {
 
 /* H7 — installed devices get the new homepage */
 { const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
-  ok('H7 cache version bumped past v11', /amrkc-2026-v(?:1[2-9]|[2-9]\d)/.test(sw),
+  // Compare the number, not the digits: a pattern for "12 to 99" failed at v100.
+  const ver = Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]);
+  ok('H7 cache version bumped past v11', ver > 11,
      (sw.match(/amrkc-2026-v\d+/) || [])[0]);
   ok('H7 the homepage is still precached', /'\.\/index\.html'/.test(sw)); }
 
