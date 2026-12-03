@@ -366,8 +366,10 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
   /* Med Math had a homepage panel beside Alaris under the LIFEPAK hero. The
      homepage now features only the newest training, so the "new" flag and the
      slot are LIFEPAK's, and Med Math lives in More → Training with the rest. */
-  ok('M11 the "new" flag sits on the newest trainer',
-     /new training/i.test(await p.locator('.feat-card[href="chart-rx.html#charting"] .feat-badge').textContent()));
+  // Which training is newest changes; homepage.test.mjs H5 names it. Here it
+  // is enough that exactly one panel carries the flag and this is not it.
+  ok('M11 the "new" flag sits on one featured trainer',
+     (await p.locator('.feat-card .feat-badge', { hasText: /new training/i }).count()) === 1);
   ok('M11 and not on this one',
      (await p.locator('.feat-card[href="med-math.html"] .feat-badge', { hasText: /new/i }).count()) === 0);
   await p.locator('#lv [data-goto="more"][data-sec="training"]').click();

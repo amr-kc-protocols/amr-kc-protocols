@@ -22,7 +22,7 @@
  *   C15 theme: dark from 1900, a manual choice lasts until the next switch
  *   C16 reduced motion, and right/wrong is never shown by color alone
  *   C17 a broken or missing question bank fails safe
- *   C18 it is reachable from the Field Guide
+ *   C18 it is reachable from the Field Guide (More → Quizzes)
  *   C19 axe-core finds no accessibility violation on any screen, either theme
  *   C20 vitals read as a grid: headers over their values, a missing value
  *       shown and spoken as missing, nothing overflowing a small phone
@@ -681,7 +681,9 @@ console.log('\nC18 Field Guide');
   const p = await ctx.newPage(); await p.goto(ORIGIN + '/index.html'); await p.waitForTimeout(300);
   const gate = p.getByRole('button', { name: /I Understand/i });
   if (await gate.count()) { await gate.first().click(); await p.waitForTimeout(250); }
-  ok('C18 it is the featured new training on the home screen', (await p.locator('.feat-card.feat-hero[href="chart-rx.html#charting"]').count()) === 1);
+  /* Chart Rx was the featured training until EKG Rhythm Reading took the slot
+     (homepage.test.mjs H5). It lives on in More → Quizzes, checked below. */
+  ok('C18 the homepage no longer claims it is the newest', (await p.locator('.feat-card[href="chart-rx.html#charting"] .feat-badge', { hasText: /new/i }).count()) === 0);
   await p.locator('#nav .nb[data-tab="more"]').click(); await p.waitForTimeout(250);
   ok('C18 More lists it once, under Quizzes', (await p.locator('#lv a[href="chart-rx.html#charting"]').count()) === 1 &&
      (await p.locator('#more-quiz + .more-list a[href="chart-rx.html#charting"]').count()) === 1);
