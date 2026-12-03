@@ -51,6 +51,13 @@ The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / 
 
 It also covers when to call, closed-loop orders, staying with the same physician, and non-base hospital destinations. The structure and base hospital list follow the Johnson County EMS System protocols (Direct Medical Oversight page; Appendix H, Base Hospital column), matching the Linn County app. The PDF matches: page 14 gives the order in brief and Appendix C (page 178) carries the full algorithm and base hospital list. **Change both together.** Code: `BASE_HOSPITALS`, `dmoAlgoHtml()` and `openDmo()` in `index.html`.
 
+## Skills Videos
+Short YouTube demonstrations of the Section V procedures, grouped by the quarter they are reviewed in. It opens from a full-width tile under **Keep learning** on Home and from the first entry under **More → Training**, and lives at `index.html#videos`. Crews filter by their level (EMT sees All-level procedures, AEMT adds AEMT+, Paramedic sees everything) and by quarter; the choice is remembered on the device. Each card shows the procedure's scope badge, its videos, a short note and a link to the protocol in the viewer. The header search finds them too.
+
+- **Only reviewed videos are posted.** The source is the quarterly procedure video spreadsheet. A video goes in `skills-videos.js` once its link resolves on YouTube, its title and channel match, it sits on the right procedure and scope, and no open flag remains on its source or content. As of December 3, 2026 that is 26 videos for 24 procedures. The other 15 are held in the spreadsheet's App status column with the reason. `test/videos.test.mjs` lists them and fails if one is posted. To post one, clear its check, add it to `skills-videos.js`, take it off the test's held list, and bump the cache version in `sw.js`.
+- Nothing loads from YouTube until a video is tapped, and then it opens in YouTube rather than in a frame. The list itself is precached, so it opens offline; the videos need a signal.
+- The protocol is the standard. The tab's footer says so: where a video differs from our protocol, equipment or scope, follow the protocol.
+
 ## Simulators
 
 Two interactive trainers, both single self-contained pages, both reachable

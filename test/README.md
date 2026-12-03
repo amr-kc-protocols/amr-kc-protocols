@@ -92,6 +92,15 @@ These suites live here:
   layout becomes a real grid on a wide screen instead of stretching the phone
   column edge to edge.
 
+- **`videos.test.mjs`** — the Skills Videos tab ([`index.html#videos`](../index.html),
+  list in [`skills-videos.js`](../skills-videos.js)). Guards the rule that only
+  reviewed videos are posted: a list of the videos still held in the
+  quarterly spreadsheet fails the suite if any of them appears. Also checks
+  the list against the protocol index and each card's scope, that nothing is
+  fetched from YouTube until a video is tapped, the level and quarter filters,
+  the entries from Home and More, the layout from a 320 px phone to a
+  Toughbook, and axe-core. Needs `axe-core` from `npm install`.
+
 - **`lifepak.test.mjs`** — the LIFEPAK 15 station
   ([`lifepak-15.html`](../lifepak-15.html)) in headless Chromium: the whole
   item bank played correctly, every wrong answer it is meant to catch, pacing
@@ -370,6 +379,22 @@ Grouped by the property being defended:
 | H5 | The two featured trainings share a row on a Toughbook and stack on a phone |
 | H6 | Both trainings and all six quick actions are one tap away, and search still returns results |
 | H7 | Cache version bumped and the homepage still precached, so installed devices get it |
+
+## What's covered (`videos.test.mjs`)
+
+| # | Scenario |
+|---|----------|
+| V1 | The list is well formed: 11-character YouTube ids, nothing posted twice, four named quarters, every procedure a real Section V protocol, and each scope matching the protocol card |
+| V2 | **No held video is posted.** The 15 videos still held in the spreadsheet (App status column) are listed with the reason, and none may appear in the list or the page |
+| V3 | The list is precached and loaded by the page, so it opens with no signal |
+| V4 | One card per procedure and one link per video, each to that video on youtube.com, opening in its own tab with `noopener`; titles render as text |
+| V5 | Nothing is requested from YouTube when the tab opens |
+| V6 | Each level shows exactly its procedures (EMT: all-level; AEMT: adds AEMT+; Paramedic: everything), the quarter filter narrows it, the count line says so, focus stays put, and the choice survives a reload |
+| V7 | More stays lit on the tab bar; Back returns to More; the Home tile and the More entry (first under Training, a real button) both lead here; the address keeps `#videos` |
+| V8 | 320, 390, 820 and 1366 px: no sideways scroll, nothing cut off, one column on a phone and more on wider screens, no errors |
+| V9 | The header search finds a procedure's videos by name or protocol number |
+| V10 | Every card opens its own protocol in the viewer at the right page |
+| V11 | axe-core finds no violation on the tab, unfiltered and filtered, on a phone and a Toughbook |
 
 ## What's covered (`lifepak.test.mjs`)
 
