@@ -344,7 +344,7 @@ Grouped by the property being defended:
 | Area | Checks |
 |------|--------|
 | Fidelity to SR-100.03.1 | The medical-clearance warning, OSHA 29 CFR 1910.134 Appendix A certification, employee acknowledgment, GMR training attestation and Ninth Brain upload notice all render; solution options are Bitrex/Saccharin and Smoke; result is Pass/Fail; all six sizes offered; revision and effective date cited |
-| Validation | An empty form produces **no PDF**; missing clearance date, job title, training attestation, employee signature and administrator signature are each refused with a specific message |
+| Validation | An empty form produces **no PDF**; missing employee ID, clearance date, job title, training attestation, employee signature and administrator signature are each refused with a specific message |
 | Output | A completed form saves a PDF named for the employee and date, with **both** signatures drawn in, and every field plus the OSHA and Ninth Brain text carried into it |
 | Regression | The other three forms still open, and the page throws no errors throughout |
 
@@ -377,7 +377,7 @@ Grouped by the property being defended:
 | M6 | **The math** — 160 generated problems recomputed independently and matched against what the page grades on |
 | M7 | Practice grades right and wrong, shows the working either way, accepts sensible rounding, rejects a ten-fold slip, ignores an empty answer |
 | M8 | Practice score persists; Enter submits from the number pad |
-| M9 | **Protocol provenance** — every dose, cap and concentration still matches the formulary in `index.html` |
+| M9 | **Protocol provenance** — every dose, cap and concentration still matches the formulary in `index.html`, and the page's own pediatric ondansetron (0.1 mg/kg) and fentanyl IV/IO (1 mcg/kg) numbers match it, with no standing ondansetron repeat |
 | M10 | Phone-first: no overflow, no paragraph over 55 words, real buttons, keyboard-operable, survives blocked storage |
 | M11 | Reachable from the home tile and the More list, and precached by the service worker |
 

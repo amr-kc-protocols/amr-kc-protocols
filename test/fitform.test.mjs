@@ -139,7 +139,13 @@ check("an empty form is refused", /required/i.test(await page.textContent("#f-st
   await page.textContent("#f-status"));
 check("no PDF was produced", await page.evaluate(() => window.__pdf.saved === null));
 
-await page.fill("#fit-name", "Jane Medic / 44821");
+// Name and ID are separate fields since the form split "Employee Name / ID".
+await page.fill("#fit-name", "Jane Medic");
+await page.click("#f-submit");
+check("a missing employee ID is refused",
+  /Employee ID/i.test(await page.textContent("#f-status")), await page.textContent("#f-status"));
+
+await page.fill("#fit-empid", "44821");
 await page.click("#f-submit");
 check("a missing clearance date is refused",
   /clearance/i.test(await page.textContent("#f-status")), await page.textContent("#f-status"));
@@ -182,9 +188,10 @@ const pdf = await page.evaluate(() => window.__pdf);
 const text = pdf.text.join("\n");
 check("the PDF was saved", !!pdf.saved, String(pdf.saved));
 check("the filename identifies the form and employee",
-  /^FIT_Jane_Medic_44821_\d{4}-\d{2}-\d{2}\.pdf$/.test(pdf.saved || ""), String(pdf.saved));
+  /^FIT_Jane_Medic_\d{4}-\d{2}-\d{2}\.pdf$/.test(pdf.saved || ""), String(pdf.saved));
 check("both signatures were drawn into it", pdf.images === 2, String(pdf.images));
-check("employee name carried", /Jane Medic \/ 44821/.test(text));
+check("employee name carried", /Jane Medic/.test(text));
+check("employee ID carried", /44821/.test(text));
 check("job title carried", /Paramedic/.test(text));
 check("clearance date carried", /07\/15\/2026/.test(text));
 check("respirator details carried", /3M/.test(text) && /1860/.test(text) && /N95/.test(text));
@@ -221,7 +228,8 @@ check("the style other box is hidden initially",
   !(await page.isVisible("#fit-style-other")));
 
 
-await page.fill("#fit-name", "Sam Medic / 90210");
+await page.fill("#fit-name", "Sam Medic");
+await page.fill("#fit-empid", "90210");
 await page.fill("#fit-clear", "06/01/2026");
 await chip(page, "fit-job", "Other");
 await page.fill("#fit-job-other", "Field Training Officer");

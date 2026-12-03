@@ -240,6 +240,18 @@ console.log('\nC3 round builder');
     return h.filter(id => seen.has(id)); }, [...A, ...B2]);
   ok('C3 nothing right in the last two rounds comes back', held.length === 0, held.join(','));
   await p2.context().close();
+  // Including today's double-XP habit: it is picked from fresh questions only.
+  // (This used to pass or fail depending on which habit the date picked.)
+  const p2b = await open();
+  const fxHeld = await p2b.evaluate(() => { const B = window.ChartRx.bank(), fx = window.ChartRx.featured();
+    return B.questions.filter(q => q.module === fx).map(q => q.id); });
+  await p2b.context().close();
+  const p2c = await open({ seed: { stats: { recent: [fxHeld, []] } } });
+  const fxBack = await p2c.evaluate((h) => { const seen = new Set();
+    for (let i = 0; i < 300; i++) window.ChartRx.buildRound().forEach(id => seen.add(id));
+    return h.filter(id => seen.has(id)); }, fxHeld);
+  ok("C3 today's double-XP habit is held back too when all of it was just answered right", fxBack.length === 0, fxBack.join(','));
+  await p2c.context().close();
   // ...unless there is not enough else to fill a round, and then it still fills.
   const keep = SPOT[0], most = Q.map(q => q.id).filter(id => id !== keep);
   const p3 = await open({ seed: { stats: { recent: [most.slice(0, 17), most.slice(17)] } } });
