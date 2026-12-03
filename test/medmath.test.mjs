@@ -282,23 +282,24 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
   // [formulary drug, what the page teaches, pattern that must still be in the protocol]
   const CLAIMS = [
     ['Epinephrine 1:1,000 (IM)', 'peds 0.01 mg/kg cap 0.3', /0\.01 mg\/kg IM \(1:1,000\); max 0\.3 mg/],
-    ['Midazolam (Versed)',       'peds 0.1 mg/kg cap 5',    /0\.1 mg\/kg IV\/IO; max 5 mg/],
+    ['Midazolam (Versed)',       'peds 0.1 mg/kg cap 5',    /0\.1 mg\/kg IV\/IO or IM \(max 5 mg\)/],
     ['Amiodarone',              'adult 300 fixed, not by weight',
-      /300 mg IV\/IO fixed dose \(do NOT calculate weight-based for adults\)/],
-    ['Amiodarone',              'peds 5 mg/kg cap 300',    /5 mg\/kg IV\/IO push; max 300 mg/],
+      /300 mg IV\/IO push \(fixed dose — do NOT calculate weight-based for adults\)/],
+    ['Amiodarone',              'peds 5 mg/kg cap 300',    /5 mg\/kg IV\/IO push[^"]*\(max 300 mg per dose\)/],
     ['Fentanyl Citrate',        'peds cap 50 mcg',         /max 50 mcg/],
-    ['Ondansetron (Zofran)',    'peds 0.15 mg/kg cap 4',   /0\.15 mg\/kg IV \(max 4 mg\)/],
-    ['Diphenhydramine',         'peds 1 mg/kg cap 50',     /1 mg\/kg IV\/IM; max 50 mg/],
+    ['Fentanyl Citrate',        'peds IV/IO 1 mcg/kg (1–2 is IN)', /"Pediatric IV\/IO","dose":"1 mcg\/kg slow push/],
+    ['Ondansetron (Zofran)',    'peds 0.1 mg/kg cap 4',    /0\.1 mg\/kg IV\/IO \(max 4 mg\)/],
+    ['Diphenhydramine',         'peds 1 mg/kg cap 50',     /1 mg\/kg IV\/IO or IM \(max 50 mg\)/],
     ['Atropine Sulfate',        'peds 0.02, floor 0.1, cap 0.5',
-      /0\.02 mg\/kg; minimum 0\.1 mg; maximum 0\.5 mg/],
+      /0\.02 mg\/kg IV\/IO; minimum 0\.1 mg, maximum 0\.5 mg per dose/],
     ['Normal Saline 0.9%',      'peds 20 mL/kg',           /20 mL\/kg IV\/IO/],
     ['Adenosine',               'adult 6 then 12',         /6 mg rapid IV push/],
-    ['Aspirin',                 'adult 324 chewed',        /324 mg chewed/],
+    ['Aspirin',                 'adult 324 chewed, once',  /324 mg PO chewed[^"]*Give once/],
     ['Nitroglycerin',           'adult 0.4 SL',            /0\.4 mg SL every 5 minutes/],
     ['Epinephrine 1:10,000 (IV/IO)', 'push-dose 1 + 9 = 10 mcg/mL',
-      /1 mL of 1:10,000 \+ 9 mL NS = 10 mcg\/mL/],
-    ['Epinephrine 1:10,000 (IV/IO)', 'push-dose 10–20 mcg', /10–20 mcg IV q1–2 min/],
-    ['Ketamine',                'infusion max 8 mg/kg/hr', /maximum 8 mg\/kg\/hr/],
+      /1 mL of 1:10,000 \(0\.1 mg\/mL\) \+ 9 mL NS = 10 mcg\/mL/],
+    ['Epinephrine 1:10,000 (IV/IO)', 'push-dose 10–20 mcg', /10–20 mcg IV every 1–2 minutes/],
+    ['Ketamine',                'infusion max 8 mg/kg/hr', /max 8 mg\/kg\/hr/],
     ['Norepinephrine (Levophed)', 'concentration varies — confirm it',
       /concentration varies — confirm concentration with sending facility/],
   ];
@@ -308,7 +309,11 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
   // And the page must not have drifted off the two concentrations it does the math with.
   ok('M9 page uses the 16 mcg/mL norepi mix the app calculates with', /16 mcg\/mL/.test(page));
   ok('M9 page uses the 60 gtt/mL micro-drip the app calculates with', /60 gtt\/mL/.test(page));
-  ok('M9 page tells the reader to read the vial', /Read the vial every time/i.test(page)); }
+  ok('M9 page tells the reader to read the vial', /Read the vial every time/i.test(page));
+  // The page's own numbers, against the same protocol text.
+  ok('M9 page teaches ondansetron peds at 0.1 mg/kg', /\['Ondansetron IV\/IO',\s+0\.1,/.test(page) && !/Ondansetron[^<]*<span class="drug-c">0\.15/.test(page));
+  ok('M9 page teaches fentanyl peds IV/IO at 1 mcg/kg', /Fentanyl IV\/IO<span class="drug-c">1 mcg\/kg/.test(page));
+  ok('M9 page does not offer a standing ondansetron repeat', !/Ondansetron[^<]*<span class="drug-c">may repeat/.test(page)); }
 
 /* M10 — phone-first, keyboard-operable, survives blocked storage */
 { const p = await fresh();
@@ -366,8 +371,10 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
   /* Med Math had a homepage panel beside Alaris under the LIFEPAK hero. The
      homepage now features only the newest training, so the "new" flag and the
      slot are LIFEPAK's, and Med Math lives in More → Training with the rest. */
-  ok('M11 the "new" flag sits on the newest trainer',
-     /new training/i.test(await p.locator('.feat-card[href="chart-rx.html#charting"] .feat-badge').textContent()));
+  // Which training is newest changes; homepage.test.mjs H5 names it. Here it
+  // is enough that exactly one panel carries the flag and this is not it.
+  ok('M11 the "new" flag sits on one featured trainer',
+     (await p.locator('.feat-card .feat-badge', { hasText: /new training/i }).count()) === 1);
   ok('M11 and not on this one',
      (await p.locator('.feat-card[href="med-math.html"] .feat-badge', { hasText: /new/i }).count()) === 0);
   await p.locator('#lv [data-goto="more"][data-sec="training"]').click();

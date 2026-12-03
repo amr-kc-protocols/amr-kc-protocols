@@ -22,7 +22,7 @@
  *   C15 theme: dark from 1900, a manual choice lasts until the next switch
  *   C16 reduced motion, and right/wrong is never shown by color alone
  *   C17 a broken or missing question bank fails safe
- *   C18 it is reachable from the Field Guide
+ *   C18 it is reachable from the Field Guide (More → Quizzes)
  *   C19 axe-core finds no accessibility violation on any screen, either theme
  *   C20 vitals read as a grid: headers over their values, a missing value
  *       shown and spoken as missing, nothing overflowing a small phone
@@ -240,6 +240,18 @@ console.log('\nC3 round builder');
     return h.filter(id => seen.has(id)); }, [...A, ...B2]);
   ok('C3 nothing right in the last two rounds comes back', held.length === 0, held.join(','));
   await p2.context().close();
+  // Including today's double-XP habit: it is picked from fresh questions only.
+  // (This used to pass or fail depending on which habit the date picked.)
+  const p2b = await open();
+  const fxHeld = await p2b.evaluate(() => { const B = window.ChartRx.bank(), fx = window.ChartRx.featured();
+    return B.questions.filter(q => q.module === fx).map(q => q.id); });
+  await p2b.context().close();
+  const p2c = await open({ seed: { stats: { recent: [fxHeld, []] } } });
+  const fxBack = await p2c.evaluate((h) => { const seen = new Set();
+    for (let i = 0; i < 300; i++) window.ChartRx.buildRound().forEach(id => seen.add(id));
+    return h.filter(id => seen.has(id)); }, fxHeld);
+  ok("C3 today's double-XP habit is held back too when all of it was just answered right", fxBack.length === 0, fxBack.join(','));
+  await p2c.context().close();
   // ...unless there is not enough else to fill a round, and then it still fills.
   const keep = SPOT[0], most = Q.map(q => q.id).filter(id => id !== keep);
   const p3 = await open({ seed: { stats: { recent: [most.slice(0, 17), most.slice(17)] } } });
@@ -681,7 +693,9 @@ console.log('\nC18 Field Guide');
   const p = await ctx.newPage(); await p.goto(ORIGIN + '/index.html'); await p.waitForTimeout(300);
   const gate = p.getByRole('button', { name: /I Understand/i });
   if (await gate.count()) { await gate.first().click(); await p.waitForTimeout(250); }
-  ok('C18 it is the featured new training on the home screen', (await p.locator('.feat-card.feat-hero[href="chart-rx.html#charting"]').count()) === 1);
+  /* Chart Rx was the featured training until EKG Rhythm Reading took the slot
+     (homepage.test.mjs H5). It lives on in More → Quizzes, checked below. */
+  ok('C18 the homepage no longer claims it is the newest', (await p.locator('.feat-card[href="chart-rx.html#charting"] .feat-badge', { hasText: /new/i }).count()) === 0);
   await p.locator('#nav .nb[data-tab="more"]').click(); await p.waitForTimeout(250);
   ok('C18 More lists it once, under Quizzes', (await p.locator('#lv a[href="chart-rx.html#charting"]').count()) === 1 &&
      (await p.locator('#more-quiz + .more-list a[href="chart-rx.html#charting"]').count()) === 1);

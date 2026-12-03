@@ -1534,24 +1534,25 @@ function renderHome(){
   // Featured — the newest training, and only the newest. When something newer
   // ships, it takes this slot and the old one lives on in More → Training,
   // which is where Alaris and Medication Math went when LIFEPAK arrived, and
-  // where LIFEPAK went when Chart Rx arrived.
+  // where LIFEPAK went when Chart Rx arrived, and where Chart Rx went (More →
+  // Quizzes & games) when EKG Rhythm Reading arrived.
   // Training & education — its own clearly labeled part of the page, below
   // every field tool. Time-limited notices live here too.
   h += '<div class="home-div"><span>Training &amp; Education</span></div>';
   h += renewalCard();
   h += '<div class="home-feats">';
-  h += '<a class="feat-card feat-hero" href="chart-rx.html#charting">';
+  h += '<a class="feat-card feat-hero" href="ekg-reading.html">';
   h += '<svg class="feat-ecg" viewBox="0 0 104 50" aria-hidden="true">';
-  h += '<path class="base" d="M8 12h44M8 22h56M8 32h38M8 42h50"/>';
-  h += '<path class="trace" d="M68 27l9 10 20-25"/></svg>';
+  h += '<path class="base" d="M4 10h96M4 20h96M4 30h96M4 40h96"/>';
+  h += '<path class="trace" d="M4 30h10l3-3 3 3h4l2 3 4-24 4 28 2-7h8l4-5 4 5h14l3-3 3 3h4l2 3 4-24 4 28 2-7h6"/></svg>';
   h += '<div class="feat-badge"><span class="dot"></span>New training</div>';
-  h += '<div class="feat-title">Chart <span class="fa">Rx</span></div>';
-  h += '<div class="feat-sub">Three minutes, eight charts &mdash; find what&rsquo;s wrong. A quick game on '
-     + 'ten charting habits, ImageTrend and medical necessity included.</div>';
-  h += '<div class="feat-chips"><span class="feat-chip">3 MINUTES</span>'
-     + '<span class="feat-chip">10 HABITS</span>'
-     + '<span class="feat-chip">10 BADGES</span></div>';
-  h += '<div class="feat-go">Play a round &#x203A;</div></a>';
+  h += '<div class="feat-title">EKG <span class="fa">Rhythm Reading</span></div>';
+  h += '<div class="feat-sub">One method, five questions, any strip. Eight short lessons, then '
+     + 'practice on rhythm strips drawn fresh every time.</div>';
+  h += '<div class="feat-chips"><span class="feat-chip">8 LESSONS</span>'
+     + '<span class="feat-chip">29 RHYTHMS</span>'
+     + '<span class="feat-chip">UNLIMITED STRIPS</span></div>';
+  h += '<div class="feat-go">Start reading &#x203A;</div></a>';
   h += '</div>';
 
   // Keep learning — progress and a way into the rest of it.
@@ -3054,6 +3055,8 @@ function renderMore(){
 
   h += moreSec('training') + '<div class="more-list">';
   h += svPromo();
+  h += moreCard({href:'ekg-reading.html', ac:'ac-rose', ico:'i-pulse', title:'EKG Rhythm Reading',
+                 sub:'The five-step method, 29 rhythms &amp; unlimited practice strips &mdash; name it, measure it, speed round'});
   h += moreCard({href:'lifepak-15.html', ac:'ac-cyan', ico:'i-pulse', title:'LIFEPAK 15 Station',
                  sub:'ACLS rhythm recognition and electrical therapy, worked on the unit itself'});
   h += moreCard({href:'alaris-pump.html', ac:'ac-sky', ico:'i-droplet', title:'Alaris IV Pump',

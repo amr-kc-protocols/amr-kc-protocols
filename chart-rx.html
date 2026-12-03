@@ -646,8 +646,10 @@ function buildRound(rng){
   var spots = fresh.filter(function(q){ return q.type === 'spot'; });
   if(!spots.length) spots = every.filter(function(q){ return q.type === 'spot'; });
   if(spots.length) take(spots[0]);
-  // One from today's double-XP habit, so the bonus is always in play.
-  var fx = featured(), fq = fresh.concat(every).filter(function(q){ return q.module === fx && fits(q); })[0];
+  // One from today's double-XP habit, so the bonus is always in play. Only a
+  // fresh one: if every question in the habit was answered right in the last
+  // two rounds, they stay held back like any other.
+  var fx = featured(), fq = fresh.filter(function(q){ return q.module === fx && fits(q); })[0];
   if(fq) take(fq);
   [fresh, every].forEach(function(src){
     src.forEach(function(q){ if(pick.length < CONFIG.roundSize && fits(q)) take(q); });
