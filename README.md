@@ -58,6 +58,22 @@ Short YouTube demonstrations of the Section V procedures, grouped by the quarter
 - Nothing loads from YouTube until a video is tapped, and then it opens in YouTube rather than in a frame. The list itself is precached, so it opens offline; the videos need a signal.
 - The protocol is the standard. The tab's footer says so: where a video differs from our protocol, equipment or scope, follow the protocol.
 
+## EKG Rhythm Reading
+`ekg-reading.html` teaches lead II rhythm strips. It is the featured training on Home and is listed under **More → Training**. It has three parts:
+
+- **Lessons.** Eight short lessons cover the paper (25 mm/s, 10 mm/mV), the waves and intervals, three ways to get a heart rate, regularity, P waves and the PR, the QRS, the five-step read, and the rhythms that cannot wait. Each lesson has live strips and check questions.
+- **Library.** It covers 29 rhythms in six families: sinus, atrial, junctional, ventricular, AV blocks and paced. Each one has its criteria, the clue, a pitfall, its look-alikes, the protocol it falls under (II-1 to II-4, III-14, V-16) and a fresh example strip with optional markers.
+- **Practice.** Strips are drawn fresh every time, so there is no end to them:
+  - *Name the rhythm*: eight sets, answered from four choices or the whole set, optionally guided through the five steps first. Missed rhythms come back more often.
+  - *Measure*: drills for rate, regularity, PR and QRS. The measurement is drawn onto the strip after each answer.
+  - *Speed round*: 90 seconds, then a review of every miss.
+
+Progress stays on the device (`ekg_reading_v1`). The page is precached, so all of it works offline.
+
+**How a strip is made.** The page lays out timed events: P waves, QRS complexes, pacer spikes, and a fibrillatory, flutter, VF or torsades background. It draws the trace from those events. The answer key is then computed from the events that were drawn, not from what the generator meant to make. Practice rates stay clear of the boundaries where sources disagree. For example, sinus bradycardia is under 60 in most courses and under 50 in the 2018 ACC/AHA/HRS guideline, so practice strips stay under 50.
+
+**How it is checked.** `test/ekg.test.mjs` reads every strip again with an independent classifier written from the textbook criteria and requires it to name the same rhythm, 160 strips per rhythm by default. Set `EKG_STRIPS=2500` for a deeper run; 2,500 per rhythm passed in December 2026. The strips are teaching strips: cleaner than a real monitor, one lead, no artifact. The page says so. Twelve-lead and STEMI recognition are not covered here.
+
 ## Simulators
 
 Two interactive trainers, both single self-contained pages, both reachable

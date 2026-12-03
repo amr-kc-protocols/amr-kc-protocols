@@ -55,6 +55,19 @@ These suites live here:
   speed round, learn cards and cases end to end, at 320px and with storage
   blocked, and checks the page is listed in More and precached.
 
+- **`ekg.test.mjs`** — EKG Rhythm Reading
+  ([`ekg-reading.html`](../ekg-reading.html)) in headless Chromium. Every strip
+  the page draws is read again by an independent classifier, written in the
+  test from the textbook criteria and working only from what was drawn (QRS
+  onsets and widths, P-wave times and shapes, pacer spikes). It must name each
+  strip the rhythm the page says it is, so no strip can be mislabeled or have
+  two right answers. The answer key (rate, regularity, PR, QRS) is measured
+  again too. The suite also drives the lessons, library, the three practice
+  modes and progress; checks layout and square small boxes at 320, 390 and
+  1366 px, with storage blocked, and with axe-core; and checks the page is
+  featured on Home, listed in More and precached. `EKG_STRIPS=2500 node
+  ekg.test.mjs` runs a deeper sweep.
+
 - **`aemt.test.mjs`** — the AEMT Series Phase 1 engine
   ([`aemt-series.html`](../aemt-series.html)), built to the Clinical Education
   build framework for Chapters 1–4. Nothing is stubbed: it drives the real page
@@ -376,7 +389,7 @@ Grouped by the property being defended:
 | H2 | The profile code is gone from the source too — including the Apps Script endpoint it POSTed names to, and the `amrkc_profile` storage key |
 | H3 | The masthead renders and names the guide, the year and the medical director — and carries **no** inventory counts, staying compact enough to keep the trainings on the first screen |
 | H4 | Four screen sizes (1366, 1024, 820, 390): no sideways scroll anywhere; multi-column grids above 760px; content capped at 1180px and actually capped on a wider screen; still two-up on a phone |
-| H5 | The two featured trainings share a row on a Toughbook and stack on a phone |
+| H5 | One featured panel, the newest training (EKG Rhythm Reading), full width on a Toughbook and after the shift tools on a phone |
 | H6 | Both trainings and all six quick actions are one tap away, and search still returns results |
 | H7 | Cache version bumped and the homepage still precached, so installed devices get it |
 
@@ -395,6 +408,26 @@ Grouped by the property being defended:
 | V9 | The header search finds a procedure's videos by name or protocol number |
 | V10 | Every card opens its own protocol in the viewer at the right page |
 | V11 | axe-core finds no violation on the tab, unfiltered and filtered, on a phone and a Toughbook |
+
+## What's covered (`ekg.test.mjs`)
+
+| # | Scenario |
+|---|----------|
+| E1 | The page loads first through the crew login screen; 29 rhythms with unique names; each lists rate, rhythm, P, PR and QRS criteria, a clue, a pitfall and four real look-alikes; every rhythm is practiced in some set; eight lessons |
+| E2 | **Every strip names itself.** An independent classifier reads 160 strips of each rhythm from what was drawn and must agree with the page, every time |
+| E3 | The answer key matches the strip: complex count, rate (1500 method when regular, six-second count when not), regularity, QRS width and PR. Rates stay inside textbook bands away from disputed edges; flutter waves run at 250–350/min; complete block keeps the atria faster, with junctional escape at 40–60 and ventricular at 20–40; PVCs are wide; MAT shows three P shapes; AF is visibly irregular; Wenckebach's longest PR comes before the drop; a sinus pause has no P and is not a whole multiple of the P-P |
+| E4 | The trace shows the events: every QRS stands out, every clear P wave is visible, pacer spikes are drawn, asystole stays flat, nothing runs off the paper |
+| E5 | Every question has exactly one right answer, with no duplicate choices. The right rate is the nearest choice by the 1500 method and by the six-second count alike |
+| E6 | Lessons: strips drawn, check questions marked, the worked example walks all five steps, finished lessons counted on Home, protocol links in the arrest lesson |
+| E7 | Every protocol link on the page matches an entry in `protocols-index.js` |
+| E8 | Library: every rhythm page has criteria, a strip and four look-alikes; markers and legend; drilling a rhythm asks it against its look-alikes |
+| E9 | Name the rhythm: the reading after each answer, the score and streak, what a wrong pick would need, no rhythm twice in a row, remembered settings, guided five-step mode, whole-set choices |
+| E10 | Measure: rate, regularity, PR and QRS drills marked right with the working shown |
+| E11 | Speed round on a controlled clock: 90 seconds, the score, the best, and the misses for review |
+| E12 | Progress survives a reload, Home counts it, reset clears it, a corrupt save or blocked storage doesn't break the page |
+| E13 | 320, 390 and 1366 px: no sideways scroll; two 3-second rows on a phone, one row on a Toughbook; small boxes square; zoom scrolls inside the strip; thumb-sized answers |
+| E14 | axe-core finds no violation on eight views at phone and Toughbook width; answers work from the keyboard and are announced |
+| E15 | Featured on Home, listed once under More → Training, Chart Rx still in More, precached, cache version bumped |
 
 ## What's covered (`lifepak.test.mjs`)
 

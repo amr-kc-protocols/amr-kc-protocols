@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v104';
+const CACHE = 'amrkc-2026-v105';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -28,6 +28,9 @@ const ASSETS = [
   // ABG practice — generated gases and the case bank are all in the page,
   // so it drills offline between calls
   './abg-practice.html',
+  // EKG rhythm reading — every strip is drawn by the page itself, so the
+  // lessons and all of the practice work with no signal
+  './ekg-reading.html',
   // Chart Rx — played between calls, often with no signal. The shell and the
   // question bank both have to be here, or a round cannot start offline.
   // Kansas license renewal guide — read on a phone, often far from signal

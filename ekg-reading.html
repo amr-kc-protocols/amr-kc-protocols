@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<!--
+  EKG Rhythm Reading — AMR KC Field Guide
+  One method, then reps. Eight short lessons teach the paper and the five-step
+  read (rate, regularity, P waves, PR, QRS); a library describes 29 rhythms;
+  the rest of the page is practice, all of it on strips drawn fresh each time:
+
+    - Name the rhythm: pick a set, answer from four choices or the whole set,
+      optionally walked through the five steps first. Weak rhythms come up
+      more often unless that is switched off.
+    - Measure: heart rate, regularity, PR interval and QRS width, one at a
+      time or mixed, with the measurement drawn onto the strip afterwards.
+    - Speed round: 90 seconds, as many strips as you can name.
+
+  How a strip is made. A rhythm generator lays out timed events: P waves,
+  QRS complexes, pacer spikes, and a background (fibrillatory waves, flutter
+  waves, VF, torsades). The trace is sampled from those events at 1 kHz and
+  drawn on 25 mm/s, 10 mm/mV paper. The answer key is then computed from the
+  same events that were drawn (QRS onsets in the six seconds, the P-to-QRS
+  links, the widths), not from what the generator meant to make, so the
+  learner is graded on exactly what they can see. Rate ranges stay clear of
+  the boundaries where definitions disagree (sinus bradycardia is under 60 in
+  most courses and under 50 in the 2018 ACC/AHA/HRS guideline; practice
+  strips stay under 50), so no strip has two right names.
+
+  window.EKG exposes the generator, the key and the question builders for
+  test/ekg.test.mjs. Progress persists in localStorage (key: ekg_reading_v1).
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EKG Reading">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="EKG rhythm reading for AMR Kansas City: the five-step method, 29 rhythms, and unlimited practice strips.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>EKG Rhythm Reading — AMR KC Field Guide</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+:root{
+  --teal:#173a68;--teal2:#1b63c4;--white:#152238;--gray:#66707c;--dim:#f1f4f8;
+  --surface:#ffffff;--surface2:#f4f6f9;--border:#e2e6ec;--ink:#3c4655;
+  --green:#15803d;--green-bg:#eafbf1;--green-line:#bfe6cd;
+  --red:#dc2626;--red-bg:#fdecec;--red-line:#f3c6c6;
+  --warn:#a1590b;--warn-bg:#fef3e2;
+  --rose:#be123c;--rose-bg:#fde7ec;
+  --paper:#fff8f8;--grid-s:#f6cdd3;--grid-l:#e59aa6;--trace:#111827;
+  --m-p:#1d4ed8;--m-drop:#c2410c;--m-q:#7c3aed;--m-meas:#047857;
+  --sans:'IBM Plex Sans',-apple-system,system-ui,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font-family:var(--sans);background:var(--surface2);color:var(--white);line-height:1.55}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;-webkit-appearance:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--teal2);outline-offset:2px}
+button:disabled{cursor:default}
+[tabindex="-1"]:focus{outline:none}
+a{color:var(--teal2)}
+
+.hdr{position:sticky;top:0;z-index:60;background:#fff;border-bottom:1px solid var(--border);
+  padding:10px 14px;display:flex;align-items:center;gap:10px}
+.hdr-logo{width:34px;height:34px;border-radius:9px;background:var(--rose);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:10.5px;letter-spacing:.03em}
+.hdr-txt{flex:1;min-width:0}
+.hdr-title{font-size:14.5px;font-weight:700;color:var(--teal);line-height:1.15}
+.hdr-sub{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-back{font-size:12px;font-weight:600;color:var(--teal);text-decoration:none;padding:6px 10px;
+  border:1px solid var(--border);border-radius:8px;background:var(--surface2);white-space:nowrap}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 80px}
+
+/* HOME */
+.hero{position:relative;overflow:hidden;border-radius:16px;padding:18px 17px 14px;margin-bottom:12px;color:#fff;
+  background:linear-gradient(150deg,#881337 0%,#be123c 48%,#1e3a8a 100%)}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:210px;height:210px;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.2),transparent 68%)}
+.hero > *{position:relative}
+.hero-k{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hero h1{font-size:23px;font-weight:700;line-height:1.15;margin:4px 0 6px}
+.hero p{font-size:13.5px;max-width:34em}
+.hero-ecg{display:block;width:100%;height:34px;margin-top:8px}
+.hero-ecg path{fill:none;stroke:rgba(255,255,255,.8);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center}
+.stat-n{font-family:var(--mono);font-size:19px;font-weight:800;color:var(--teal2);line-height:1.1}
+.stat-l{font-size:10.5px;color:var(--gray);margin-top:3px;line-height:1.25}
+.sec{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--gray);margin:16px 4px 8px}
+.topic{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;text-decoration:none;color:inherit;
+  border:1px solid var(--border);border-radius:13px;padding:13px 14px;margin-bottom:8px}
+.topic:hover{border-color:#c6cfdb}
+.topic-ico{width:40px;height:40px;flex-shrink:0;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:13px;font-family:var(--mono);color:#fff}
+.ti-learn{background:#1e3a8a}.ti-lib{background:#0f766e}.ti-name{background:var(--rose)}
+.ti-meas{background:#7c3aed}.ti-speed{background:#c2410c}.ti-prog{background:#475569}
+.topic-b{flex:1;min-width:0}
+.topic-q{display:block;font-size:15px;font-weight:700;line-height:1.3}
+.topic-s{display:block;font-size:12px;color:var(--gray);margin-top:2px}
+.topic-arr{color:#9aa5b3;font-size:20px;flex-shrink:0}
+.grid2{display:grid;grid-template-columns:1fr;gap:0 10px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+
+/* COMMON */
+.back{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11.5px;
+  font-weight:700;letter-spacing:.05em;color:var(--teal2);padding:6px 0;margin-bottom:4px;text-decoration:none}
+.t-kick{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}
+.t-title{font-size:21px;font-weight:700;line-height:1.2;margin:3px 0 12px}
+.blk{background:#fff;border:1px solid var(--border);border-radius:13px;padding:14px 15px;margin-bottom:10px}
+.blk h2,.blk h3{font-size:15px;font-weight:700;line-height:1.3;margin-bottom:7px}
+.blk p{font-size:14px;color:var(--ink);margin-bottom:8px}
+.blk p:last-child{margin-bottom:0}
+.blk ul{margin:0 0 8px 18px;font-size:14px;color:var(--ink)}
+.blk li{margin-bottom:4px}
+.note{background:var(--warn-bg);border-color:#f3d9ab}
+.note p{color:#5b3a06}
+.cap{font-size:12px;color:var(--gray);margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;
+  font-size:14.5px;font-weight:700;background:var(--teal);color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn.alt{background:#fff;color:var(--teal);border:1px solid var(--border)}
+.btn.rose{background:var(--rose)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--white)}
+.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip[aria-pressed="true"] .acc{color:#dbe4f0}
+.lbl{display:block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gray);margin:12px 0 6px}
+.toggle{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#fff;
+  border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-top:8px}
+.sw{width:38px;height:22px;border-radius:999px;background:#9aa5b3;position:relative;flex-shrink:0;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle[aria-pressed="true"] .sw{background:var(--teal2)}
+.toggle[aria-pressed="true"] .sw::after{left:19px}
+.toggle-t{display:block;font-size:13.5px;font-weight:600}
+.toggle-s{display:block;font-size:11.5px;color:var(--gray)}
+
+/* STRIP */
+.strip{background:#fff;border:1px solid var(--border);border-radius:13px;padding:10px 10px 8px;margin-bottom:10px}
+.strip-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.strip-lbl{flex:1;min-width:0;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--gray);text-transform:uppercase}
+.strip-btn{font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--teal)}
+.strip-btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.strip-scroll{overflow-x:auto;overflow-y:hidden;border-radius:6px;-webkit-overflow-scrolling:touch;background:var(--paper)}
+.strip-scroll canvas{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11.5px;color:var(--gray)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+
+/* PRACTICE */
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.bar-t{flex:1;min-width:0;font-size:13px;color:var(--gray)}
+.pill{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid var(--border);color:var(--teal)}
+.pill.hot{background:var(--rose);border-color:var(--rose);color:#fff}
+.q{font-size:16px;font-weight:700;line-height:1.35;margin:4px 0 10px}
+.q small{display:block;font-size:12.5px;font-weight:500;color:var(--gray);margin-top:2px}
+.opts{display:grid;grid-template-columns:1fr;gap:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+@media(min-width:560px){.opts.many{grid-template-columns:1fr 1fr}}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;
+  font-size:14.5px;font-weight:600;line-height:1.3}
+.opt:hover:not(:disabled){border-color:var(--teal2)}
+.opt.ok{border-color:var(--green);background:var(--green-bg);color:#14532d}
+.opt.no{border-color:var(--red);background:var(--red-bg);color:#7f1d1d}
+.opt.dim{opacity:.55}
+.fb{border-radius:12px;padding:12px 14px;margin-top:10px;border:1px solid var(--border);background:#fff}
+.fb.ok{border-color:var(--green-line);background:var(--green-bg)}
+.fb.no{border-color:var(--red-line);background:var(--red-bg)}
+.fb-h{font-size:15px;font-weight:700;margin-bottom:4px}
+.fb.ok .fb-h{color:#14532d}.fb.no .fb-h{color:#7f1d1d}
+.fb p{font-size:13.5px;color:var(--ink);margin-bottom:6px}
+.fb p:last-child{margin-bottom:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px;margin:6px 0 8px;background:rgba(255,255,255,.7);border-radius:9px;padding:8px 10px}
+.facts dt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.04em;padding-top:1px}
+.facts dd{color:var(--white)}
+.next-row{display:flex;gap:8px;margin-top:12px}
+.next-row .btn{flex:1}
+.steps{display:flex;gap:4px;margin-bottom:8px}
+.steps span{flex:1;height:5px;border-radius:3px;background:var(--border)}
+.steps span.on{background:var(--teal2)}
+.steps span.ok{background:var(--green)}
+.steps span.no{background:var(--red)}
+.done-steps{font-size:12.5px;color:var(--ink);margin-bottom:8px}
+.done-steps div{padding:3px 0;border-bottom:1px dashed var(--border)}
+.done-steps b{font-weight:700}
+.timer{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--teal)}
+.timer.low{color:var(--rose)}
+
+/* LIBRARY */
+.lib-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;text-decoration:none;color:inherit;
+  border:1px solid var(--border);border-radius:11px;padding:11px 13px;margin-bottom:6px}
+.lib-row:hover{border-color:#c6cfdb}
+.lib-n{flex:1;min-width:0;font-size:14.5px;font-weight:600}
+.lib-s{display:block;font-size:11.5px;color:var(--gray);font-weight:400}
+.acc{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--gray)}
+.crit{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin-bottom:4px}
+.crit dt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.crit dd{color:var(--white)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:5px;background:var(--dim);color:var(--teal);margin-right:4px}
+
+/* PROGRESS */
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 92px 46px;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--border);font-size:13.5px}
+.prow:last-child{border-bottom:none}
+.pbar{height:8px;border-radius:4px;background:var(--dim);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green)}
+.pbar i.mid{background:#ca8a04}.pbar i.low{background:var(--rose)}
+.refs{font-size:12px;color:var(--gray)}
+.refs li{margin-bottom:5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="hdr-logo" aria-hidden="true">EKG</div>
+  <div class="hdr-txt"><div class="hdr-title">EKG Rhythm Reading</div><div class="hdr-sub">AMR KC Field Guide &middot; lead II teaching strips</div></div>
+  <a class="hdr-back" href="index.html#more">Field Guide</a>
+</header>
+<main class="wrap" id="app" tabindex="-1"></main>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ═══ GENERATOR ═══════════════════════════════════════════════════════════
+   Seconds throughout. One small box = 0.04 s at 25 mm/s. A strip shows
+   0–6 s; events are laid out from T0 to T1 so complexes run off both edges
+   the way a real strip's do. */
+var BOX = 0.04, DUR = 6, FS = 1000, T0 = -1.6, T1 = 7.6;
+
+function mulberry(seed){
+  var s = (seed >>> 0) || 1;
+  return function(){
+    s = (s + 0x6D2B79F5) | 0;
+    var t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function Rng(seed){
+  var f = mulberry(seed);
+  return {
+    u: f,
+    b: function(lo, hi){ return lo + f() * (hi - lo); },
+    i: function(lo, hi){ return lo + Math.floor(f() * (hi - lo + 1)); },
+    p: function(a){ return a[Math.floor(f() * a.length)]; },
+    g: function(){ return (f() + f() + f() + f() - 2) * Math.sqrt(3); },
+    shuffle: function(a){ a = a.slice(); for(var k = a.length - 1; k > 0; k--){ var j = Math.floor(f() * (k + 1)); var x = a[k]; a[k] = a[j]; a[j] = x; } return a; }
+  };
+}
+function clamp(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
+function r2(x){ return Math.round(x * 100) / 100; }
+
+/* Strip events */
+function newStrip(id, seed){ return { id: id, seed: seed, p: [], q: [], spk: [], bg: null, meta: {} }; }
+function addP(S, t, o){
+  o = o || {};
+  var p = { t: t, d: o.d || 0.09, a: o.a == null ? 0.15 : o.a, sh: o.sh || 'up', q: -1, retro: -1 };
+  p.i = S.p.length; S.p.push(p); return p;
+}
+function addQ(S, t, o){
+  var q = { t: t, w: o.w, k: o.k || 'n', a: o.a || 1.1, rr: o.rr || 0.8, ect: !!o.ect, p: -1,
+            tA: o.tA == null ? null : o.tA, paced: !!o.paced };
+  q.i = S.q.length; S.q.push(q); return q;
+}
+function conduct(S, p, q){ p.q = q.i; q.p = p.i; }
+function morph(r){
+  return { pr: r.p([0.12, 0.14, 0.16, 0.18]), w: r.p([0.06, 0.08, 0.10]), a: r.b(0.9, 1.45),
+           pa: r.b(0.12, 0.19), pd: r.p([0.08, 0.09, 0.10]), tA: r.b(0.2, 0.32) };
+}
+function sBeat(S, t, m, rr, o){
+  o = o || {};
+  var p = addP(S, t - (o.pr || m.pr), { d: o.pd || m.pd, a: o.pa || m.pa, sh: o.psh || 'up' });
+  var q = addQ(S, t, { w: o.w || m.w, k: o.k || 'n', a: m.a, rr: rr, tA: o.k && o.k !== 'n' ? null : m.tA });
+  conduct(S, p, q);
+  return q;
+}
+function regularTrain(S, r, m, boxes, o){
+  var RR = boxes * BOX, t = T0 + r.u() * RR;
+  for(; t < T1; t += RR) sBeat(S, t, m, RR, o);
+  return RR;
+}
+function escTrain(S, r, boxes, o){
+  var RR = boxes * BOX, t = T0 + r.u() * RR;
+  for(; t < T1; t += RR) addQ(S, t, { w: o.w, k: o.k, a: o.a, rr: RR, tA: o.tA });
+  return RR;
+}
+function setKey(S, reg, pk, prk){ S.meta.reg = reg; S.meta.pk = pk; S.meta.prk = prk; }
+
+var PSHAPES_ECT = ['peak', 'bif', 'notch'];
+
+var GEN = {
+  nsr: function(S, r){ var m = morph(r); regularTrain(S, r, m, r.i(16, 24)); setKey(S, 'regular', ['normal'], ['normal']); },
+  sbrad: function(S, r){ var m = morph(r); regularTrain(S, r, m, r.i(31, 42)); setKey(S, 'regular', ['normal'], ['normal']); },
+  stach: function(S, r){ var m = morph(r); m.pr = r.p([0.12, 0.14, 0.16]); regularTrain(S, r, m, r.i(10, 14)); setKey(S, 'regular', ['normal'], ['normal']); },
+  sarr: function(S, r){
+    var m = morph(r), base = r.b(0.8, 0.95), Tr = r.b(3.4, 4.4), dep = r.b(0.2, 0.25), ph = r.u() * 2 * Math.PI;
+    var t = T0 + r.u() * base;
+    while(t < T1){ sBeat(S, t, m, base); t += base * (1 + dep * Math.sin(2 * Math.PI * t / Tr + ph)); }
+    setKey(S, 'patterned', ['normal'], ['normal']);
+  },
+  spause: function(S, r){
+    var m = morph(r), RR = r.i(15, 21) * BOX, t = T0 + r.u() * RR, at = r.b(1.4, 3.4), done = false;
+    while(t < T1){
+      sBeat(S, t, m, RR);
+      var next = t + RR;
+      if(!done && next > at){
+        var L; do { L = RR * r.b(1.9, 2.7); } while(Math.abs(L / RR - Math.round(L / RR)) < 0.22);
+        next = t + L; done = true;
+      }
+      t = next;
+    }
+    S.meta.pause = true;
+    setKey(S, 'interrupted', ['normal'], ['normal']);
+  },
+  pac: function(S, r){
+    var m = morph(r), RR = r.i(18, 23) * BOX, t = T0 + r.u() * RR;
+    var targets = [r.b(0.9, 2.4)]; if(r.u() < 0.6) targets.push(r.b(3.6, 5.0));
+    var sh = r.p(PSHAPES_ECT);
+    while(t < T1){
+      sBeat(S, t, m, RR);
+      var next = t + RR;
+      if(targets.length && next > targets[0]){
+        targets.shift();
+        var tp = t + RR * r.b(0.68, 0.76), pr = r.p([0.12, 0.14]);
+        var p = addP(S, tp - pr, { sh: sh, a: m.pa * 1.05, d: 0.08 });
+        var q = addQ(S, tp, { w: m.w, a: m.a, rr: RR, tA: m.tA });
+        conduct(S, p, q); q.ect = true; p.ect = true;
+        next = tp + RR * r.b(1.04, 1.12);
+      }
+      t = next;
+    }
+    setKey(S, 'interrupted', ['abnormal', 'normal'], ['normal']);
+  },
+  afib: function(S, r){
+    var rvr = r.u() < 0.5, mean = rvr ? r.b(0.40, 0.48) : r.b(0.68, 0.92), cv = r.b(0.18, 0.27);
+    var w = r.p([0.06, 0.08]), a = r.b(0.9, 1.4);
+    for(var tries = 0; tries < 30; tries++){        // irregular enough to see in six seconds
+      S.q = [];
+      for(var t = T0 + r.u() * mean; t < T1; ){
+        addQ(S, t, { w: w, a: a, rr: mean, tA: r.b(0.12, 0.22) });
+        t += clamp(mean * (1 + cv * r.g()), 0.32, mean * 1.8);
+      }
+      var rs = S.q.filter(inWin).map(function(q){ return q.t; }), d = [];
+      for(var i = 1; i < rs.length; i++) d.push(rs[i] - rs[i - 1]);
+      if(d.length > 2 && Math.max.apply(null, d) - Math.min.apply(null, d) >= 0.14) break;
+    }
+    var coarse = r.u() < 0.5;
+    S.bg = { type: 'af', A: coarse ? r.b(0.08, 0.12) : r.b(0.035, 0.06), f: [r.b(4.6, 5.6), r.b(5.8, 7.0), r.b(7.2, 8.6)],
+             ph: [r.u() * 6.28, r.u() * 6.28, r.u() * 6.28], w: [1, r.b(0.5, 0.9), r.b(0.3, 0.6)], ep: r.u() * 6.28 };
+    setKey(S, 'irregular', ['none'], ['none']);
+  },
+  aflut: function(S, r){
+    var ratio = r.p([2, 2, 3, 4, 4, 'v']), Pf = ratio === 3 ? r.p([0.20, 0.24]) : r.p([0.18, 0.20, 0.22, 0.24]);
+    var t0 = T0 - r.u() * Pf, avd = r.b(0.18, 0.24), w = r.p([0.06, 0.08]), a = r.b(0.9, 1.4), tA = r.b(0.1, 0.18);
+    for(var tries = 0; tries < 30; tries++){
+      S.q = [];
+      for(var k = 0; t0 + k * Pf + avd < T1; ){
+        var n = ratio === 'v' ? r.p([2, 4, 2, 4, 3]) : ratio;
+        addQ(S, t0 + k * Pf + avd, { w: w, a: a, rr: n * Pf, tA: tA });
+        k += n;
+      }
+      if(ratio !== 'v') break;
+      var seen = {}, qw = S.q.filter(inWin);          // "variable" has to vary where it can be seen
+      for(var i = 1; i < qw.length; i++) seen[r2(qw[i].t - qw[i - 1].t)] = 1;
+      if(Object.keys(seen).length >= 2) break;
+    }
+    S.bg = { type: 'flutter', Pf: Pf, t0: t0, A: r.b(0.16, 0.24) };
+    S.meta.variant = ratio === 'v' ? 'variable conduction' : ratio + ':1 conduction';
+    S.meta.atrial = Math.round(60 / Pf);
+    setKey(S, ratio === 'v' ? 'irregular' : 'regular', ['none'], ['none']);
+  },
+  svt: function(S, r){
+    var w = r.p([0.06, 0.08]), a = r.b(0.9, 1.4);
+    escTrain(S, r, r.i(7, 9), { w: w, k: 'n', a: a, tA: r.b(0.15, 0.25) });
+    setKey(S, 'regular', ['none'], ['none']);
+  },
+  mat: function(S, r){
+    for(var tries = 0; tries < 40; tries++){
+      S.p = []; S.q = [];
+      var mean = r.b(0.46, 0.54), w = r.p([0.06, 0.08]), a = r.b(0.9, 1.3);
+      var shapes = r.shuffle(['up', 'peak', 'bif', 'notch']), t = T0 + r.u() * mean;
+      while(t < T1){
+        var pr = r.p([0.12, 0.14, 0.16, 0.18, 0.20]);
+        var p = addP(S, t - pr, { sh: r.p(shapes), a: r.b(0.1, 0.18), d: r.p([0.07, 0.08, 0.09]) });
+        var q = addQ(S, t, { w: w, a: a, rr: mean, tA: r.b(0.15, 0.25) });
+        conduct(S, p, q);
+        t += clamp(mean * (1 + r.b(-0.24, 0.24)), 0.38, 0.7);
+      }
+      var inW = S.q.filter(inWin), shp = {}, prs = {};
+      inW.forEach(function(q){ shp[S.p[q.p].sh] = 1; prs[r2(q.t - S.p[q.p].t)] = 1; });
+      if(inW.length >= 11 && Object.keys(shp).length >= 3 && Object.keys(prs).length >= 3) break;
+    }
+    setKey(S, 'irregular', ['abnormal'], ['varies']);
+  },
+  junc: function(S, r){ junctional(S, r, r.i(26, 36)); },
+  ajr: function(S, r){ junctional(S, r, r.i(16, 22)); },
+  pvc: function(S, r){ pvcs(S, r, r.p(['one', 'two', 'couplet']), false); },
+  mfpvc: function(S, r){ pvcs(S, r, r.p(['two', 'couplet']), true); },
+  bigem: function(S, r){
+    var m = morph(r), RR = r.i(18, 23) * BOX, c = r.b(0.55, 0.64), t = T0 + r.u() * 2 * RR;
+    var kv = r.p(['v', 'v2']), wv = r.p([0.14, 0.16]), av = r.b(1.1, 1.45);
+    for(; t < T1; t += 2 * RR){
+      sBeat(S, t, m, RR);
+      addQ(S, t + c * RR, { k: kv, w: wv, a: av, rr: RR, ect: true });
+    }
+    setKey(S, 'patterned', ['normal'], ['normal']);
+  },
+  idio: function(S, r){ escTrain(S, r, r.i(40, 62), wideMorph(r)); setKey(S, 'regular', ['none'], ['none']); },
+  aivr: function(S, r){ escTrain(S, r, r.i(17, 30), wideMorph(r)); setKey(S, 'regular', ['none'], ['none']); },
+  vt: function(S, r){
+    var o = wideMorph(r); o.w = r.p([0.14, 0.16, 0.18]);
+    escTrain(S, r, r.i(7, 10), o);
+    setKey(S, 'regular', ['none'], ['none']);
+  },
+  tdp: function(S, r){
+    S.bg = { type: 'tdp', f: r.b(3.4, 4.3), Pe: r.b(1.5, 2.2), A: r.b(0.95, 1.3), ph: r.u() * 6.28, ep: r.u() * 3.14 };
+    setKey(S, null, ['none'], ['none']);
+  },
+  vf: function(S, r){
+    var coarse = r.u() < 0.6;
+    S.bg = { type: 'vf', A: coarse ? r.b(0.38, 0.6) : r.b(0.1, 0.17),
+             f: [r.b(3.0, 3.8), r.b(4.0, 4.9), r.b(5.1, 6.0), r.b(6.2, 7.4)],
+             ph: [r.u() * 6.28, r.u() * 6.28, r.u() * 6.28, r.u() * 6.28], w: [1, r.b(0.6, 0.95), r.b(0.4, 0.8), r.b(0.3, 0.6)],
+             fe: r.b(0.3, 0.55), ep: r.u() * 6.28 };
+    S.meta.variant = coarse ? 'coarse' : 'fine';
+    setKey(S, null, ['none'], ['none']);
+  },
+  asys: function(S, r){ S.bg = { type: 'asys', ph: r.u() * 6.28 }; setKey(S, null, ['none'], ['none']); },
+  avb1: function(S, r){
+    var m = morph(r); m.pr = r.p([0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36]);
+    regularTrain(S, r, m, r.i(19, 24));
+    setKey(S, 'regular', ['normal'], ['long']);
+  },
+  avb2i: function(S, r){
+    var m = morph(r), PP = r.i(20, 24) * BOX, n = r.p([3, 4, 5]), pr1 = r.p([0.16, 0.18, 0.20]);
+    var inc = [0, 0.10, 0.16, 0.20];               // PR grows by less each beat: +0.10, +0.06, +0.04
+    var off = r.i(0, n - 1), t = T0 + r.u() * PP;
+    for(var k = 0; t < T1 + 1; k++, t += PP){
+      var pos = (k + off) % n;
+      var p = addP(S, t, { d: m.pd, a: m.pa });
+      if(pos < n - 1){
+        var pr = r2(pr1 + inc[pos]);
+        var q = addQ(S, t + pr, { w: m.w, a: m.a, rr: PP, tA: m.tA });
+        conduct(S, p, q);
+      }
+    }
+    S.meta.ratio = n + ':' + (n - 1); S.meta.atrial = Math.round(60 / PP);
+    setKey(S, 'patterned', ['more'], ['progressive']);
+  },
+  avb2ii: function(S, r){
+    var m = morph(r), PP = r.i(18, 24) * BOX, wide = r.u() < 0.7;
+    var pr = r.u() < 0.25 ? r.p([0.24, 0.26]) : r.p([0.14, 0.16, 0.18]);
+    var mode = r.p(['3:2', '4:3', 'single']), n = mode === '3:2' ? 3 : 4;
+    // a single drop lands where the beats on both sides of it are on the strip
+    var off = r.i(0, n - 1), dropAt = r.b(1.2, 3.7), dropped = false, t = T0 + r.u() * PP;
+    for(var k = 0; t < T1 + 1; k++, t += PP){
+      var p = addP(S, t, { d: m.pd, a: m.pa });
+      var drop = mode === 'single' ? (!dropped && t > dropAt && (dropped = true)) : ((k + off) % n === n - 1);
+      if(!drop){
+        var q = addQ(S, t + pr, { w: wide ? 0.14 : m.w, k: wide ? 'bbb' : 'n', a: m.a, rr: PP, tA: wide ? -0.14 : m.tA });
+        conduct(S, p, q);
+      }
+    }
+    S.meta.ratio = mode; S.meta.atrial = Math.round(60 / PP);
+    setKey(S, mode === 'single' ? 'interrupted' : 'patterned', ['more'], [pr > 0.2 ? 'long' : 'normal']);
+  },
+  avb21: function(S, r){
+    var m = morph(r), PP = r.i(17, 20) * BOX, wide = r.u() < 0.5, pr = r.p([0.16, 0.18]);
+    var t = T0 + r.u() * 2 * PP;
+    for(var k = 0; t < T1 + 1; k++, t += PP){
+      var p = addP(S, t, { d: m.pd, a: m.pa });
+      if(k % 2 === 0){
+        var q = addQ(S, t + pr, { w: wide ? 0.14 : m.w, k: wide ? 'bbb' : 'n', a: m.a, rr: 2 * PP, tA: wide ? -0.14 : m.tA });
+        conduct(S, p, q);
+      }
+    }
+    S.meta.atrial = Math.round(60 / PP);
+    setKey(S, 'regular', ['more'], ['normal']);
+  },
+  avb3: function(S, r){
+    var m = morph(r), PP = r.i(15, 21) * BOX, junc = r.u() < 0.5;
+    var tp = T0 + r.u() * PP;
+    for(; tp < T1 + 1; tp += PP) addP(S, tp, { d: m.pd, a: m.pa });
+    // R-R is never a whole multiple of P-P: that would hold the PR steady and
+    // draw something that looks like 2:1 block instead of dissociation
+    var boxes, f;
+    do { boxes = junc ? r.i(27, 35) : r.i(38, 54); f = boxes * BOX / PP; } while(Math.abs(f - Math.round(f)) < 0.15);
+    if(junc) escTrain(S, r, boxes, { w: m.w, k: 'n', a: m.a, tA: m.tA });
+    else escTrain(S, r, boxes, wideMorph(r));
+    S.meta.variant = junc ? 'junctional escape' : 'ventricular escape';
+    S.meta.atrial = Math.round(60 / PP);
+    setKey(S, 'regular', ['more'], ['varies']);
+  },
+  vpace: function(S, r){
+    var RR = r.i(19, 25) * BOX, w = r.p([0.14, 0.16]), a = r.b(1.0, 1.4), t = T0 + r.u() * RR;
+    for(; t < T1; t += RR){ S.spk.push({ t: t, ch: 'V' }); addQ(S, t + 0.012, { k: 'pace', w: w, a: a, rr: RR, paced: true }); }
+    setKey(S, 'regular', ['none'], ['none']);
+  },
+  avpace: function(S, r){
+    var RR = r.i(19, 25) * BOX, w = r.p([0.14, 0.16]), a = r.b(1.0, 1.4), avd = r.p([0.16, 0.18, 0.20]), t = T0 + r.u() * RR;
+    for(; t < T1; t += RR){
+      S.spk.push({ t: t - avd, ch: 'A' });
+      var p = addP(S, t - avd + 0.012, { d: 0.09, a: r.b(0.1, 0.15) });
+      S.spk.push({ t: t, ch: 'V' });
+      var q = addQ(S, t + 0.012, { k: 'pace', w: w, a: a, rr: RR, paced: true });
+      conduct(S, p, q);
+    }
+    setKey(S, 'regular', ['abnormal'], ['normal']);
+  },
+  failcap: function(S, r){
+    for(var tries = 0; tries < 30; tries++){
+      S.q = []; S.spk = [];
+      var RR = r.i(18, 22) * BOX, w = r.p([0.14, 0.16]), a = r.b(1.0, 1.4), t = T0 + r.u() * RR;
+      var lost = 0, run = r.p([1, 2]);
+      for(var k = 0; t < T1; k++, t += RR){
+        S.spk.push({ t: t, ch: 'V' });
+        var fail = t > 0.8 && t < 5.2 && lost < run && (lost > 0 || r.u() < 0.35);
+        if(fail){ lost++; S.spk[S.spk.length - 1].miss = true; continue; }
+        if(lost > 0 && lost < run) lost = run;     // a run, not scattered misses
+        addQ(S, t + 0.012, { k: 'pace', w: w, a: a, rr: RR, paced: true });
+      }
+      // a lost beat has to show inside the six seconds, with captured beats on both sides of it
+      var cap = S.q.filter(inWin), miss = S.spk.filter(function(s){ return s.miss && s.t >= 0 && s.t < DUR; });
+      if(miss.length && cap.length && cap[0].t < miss[0].t && cap[cap.length - 1].t > miss[miss.length - 1].t) break;
+    }
+    setKey(S, 'interrupted', ['none'], ['none']);
+  }
+};
+function wideMorph(r){ return { k: r.p(['v', 'v2']), w: r.p([0.16, 0.18, 0.20]), a: r.b(1.0, 1.4), tA: null }; }
+function junctional(S, r, boxes){
+  var m = morph(r), v = r.p(['before', 'hidden', 'after']), RR = boxes * BOX, t = T0 + r.u() * RR;
+  var pr = r.p([0.06, 0.08, 0.10]);
+  for(; t < T1; t += RR){
+    if(v === 'before'){
+      var p = addP(S, t - pr, { sh: 'inv', d: 0.07, a: r.b(0.1, 0.14) });
+      var q = addQ(S, t, { w: m.w, a: m.a, rr: RR, tA: m.tA }); conduct(S, p, q);
+    } else {
+      var q2 = addQ(S, t, { w: m.w, a: m.a, rr: RR, tA: m.tA });
+      if(v === 'after'){ var p2 = addP(S, t + m.w + 0.05, { sh: 'inv', d: 0.07, a: 0.11 }); p2.retro = q2.i; }
+    }
+  }
+  S.meta.variant = v === 'before' ? 'inverted P before the QRS' : v === 'after' ? 'inverted P after the QRS' : 'P hidden in the QRS';
+  setKey(S, 'regular', v === 'hidden' ? ['none'] : ['abnormal'], v === 'before' ? ['short'] : ['none']);
+}
+function pvcs(S, r, mode, multi){
+  for(var tries = 0; tries < 60; tries++){
+    if(tries === 40 && mode !== 'couplet') mode = multi ? 'couplet' : 'one';
+    S.p = []; S.q = [];
+    var m = morph(r), RR = r.i(17, 22) * BOX, start = T0 + r.u() * RR;
+    var sched = []; for(var t = start; t < T1 + RR; t += RR) sched.push(t);
+    var cand = []; sched.forEach(function(x, i){ if(i > 1 && x > 0.7 && x < 5.0) cand.push(i); });
+    var pick = [], first = r.p(cand);
+    pick.push(first);
+    if(mode === 'couplet') pick.push(first + 1);
+    if(mode === 'two'){
+      var others = cand.filter(function(i){ return Math.abs(i - first) >= 3; });
+      if(!others.length) continue;
+      pick.push(r.p(others));
+    }
+    var kinds = multi ? r.shuffle(['v', 'v2', 'v']) : null, kv = r.p(['v', 'v2']), wv = r.p([0.14, 0.16, 0.18]), av = r.b(1.1, 1.45);
+    var made = 0, last = -1e9;
+    if(multi && mode === 'couplet') kinds = r.shuffle(['v', 'v2']);
+    for(var i = 0; i < sched.length; i++){
+      if(pick.indexOf(i) === -1){ if(sched[i] > last + 0.3) sBeat(S, sched[i], m, RR); continue; }
+      var tv = (pick.indexOf(i - 1) !== -1 && mode === 'couplet') ? last + r.b(0.36, 0.42) : sched[i - 1] + RR * r.b(0.55, 0.68);
+      var k = multi ? kinds[made % kinds.length] : kv;
+      if(multi && made === 1) k = kinds[0] === 'v' ? 'v2' : 'v';
+      addQ(S, tv, { k: k, w: multi ? r.p([0.14, 0.16, 0.18]) : wv, a: multi ? r.b(1.0, 1.5) : av, rr: RR, ect: true });
+      last = tv; made++;
+    }
+    S.q.sort(function(a, b){ return a.t - b.t; }); reindex(S);
+    var inW = S.q.filter(function(q){ return q.ect && inWin(q); });
+    if(inW.length >= (mode === 'one' ? 1 : 2) && (!multi || new Set(inW.map(function(q){ return q.k; })).size >= 2)) break;
+  }
+  S.meta.variant = mode === 'couplet' ? 'a couplet (two in a row)' : mode === 'one' ? 'an isolated PVC' : 'isolated PVCs';
+  setKey(S, 'interrupted', ['normal'], ['normal']);
+}
+function reindex(S){
+  var map = {};
+  S.q.forEach(function(q, i){ map[q.i] = i; });
+  S.q.forEach(function(q, i){ q.i = i; });
+  S.p.forEach(function(p){ if(p.q >= 0) p.q = map[p.q]; if(p.retro >= 0) p.retro = map[p.retro]; });
+}
+function inWin(e){ return e.t >= 0 && e.t < DUR; }
+
+/* ═══ SIGNAL ══════════════════════════════════════════════════════════════
+   Each wave is built from lobes with exact support, so the P, QRS and T
+   begin and end where the event says they do. sin^0.7 gives the QRS a
+   steep take-off, so where it visibly starts is where it starts. */
+function lobe(x){ return (x <= 0 || x >= 1) ? 0 : Math.pow(Math.sin(Math.PI * x), 0.7); }
+function pShape(sh, x){
+  switch(sh){
+    case 'inv': return -lobe(x);
+    case 'peak': return 1.3 * Math.pow(Math.sin(Math.PI * x), 2.2);
+    case 'bif': return x < 0.55 ? lobe(x / 0.55) : -0.55 * lobe((x - 0.55) / 0.45);
+    case 'notch': return 0.8 * lobe(x / 0.6) + 0.75 * lobe((x - 0.42) / 0.58);
+    default: return lobe(x);
+  }
+}
+function qrsShape(k, x){
+  switch(k){
+    case 'bbb': return 0.35 * lobe(x / 0.3) - 0.45 * lobe((x - 0.25) / 0.33) + 0.85 * lobe((x - 0.52) / 0.48);
+    case 'v': return 0.85 * lobe(x / 0.72) + 0.3 * lobe((x - 0.3) / 0.45) - 0.25 * lobe((x - 0.7) / 0.3);
+    case 'v2': return -(0.8 * lobe(x / 0.8) + 0.3 * lobe((x - 0.25) / 0.5)) + 0.22 * lobe((x - 0.78) / 0.22);
+    case 'pace': return -0.9 * lobe(x / 0.85) + 0.18 * lobe((x - 0.8) / 0.2);
+    default: return -0.12 * lobe(x / 0.18) + lobe((x - 0.12) / 0.5) - 0.3 * lobe((x - 0.58) / 0.42);
+  }
+}
+function tShape(x){ return x < 0.62 ? lobe(x / 0.62 * 0.5) : lobe(0.5 + (x - 0.62) / 0.38 * 0.5); }
+function tWave(q){
+  var wide = q.k !== 'n', rr = clamp(q.rr, 0.3, 2.2);
+  var qt = wide ? clamp(0.42 * Math.sqrt(rr) + 0.06, 0.30, 0.56) : clamp(0.40 * Math.sqrt(rr), 0.26, 0.46);
+  qt = Math.max(qt, q.w + 0.14);
+  var rest = qt - q.w, st = (wide ? 0.16 : 0.3) * rest;
+  var a = q.tA;
+  if(a == null) a = (q.k === 'v' ? -1 : q.k === 'bbb' ? -0.4 : 1) * 0.36 * q.a;
+  return { t: q.t + q.w + st, d: rest - st, a: a };
+}
+function addWave(y, t, d, fn){
+  var i0 = Math.max(0, Math.ceil(t * FS)), i1 = Math.min(y.length - 1, Math.floor((t + d) * FS));
+  for(var i = i0; i <= i1; i++) y[i] += fn((i / FS - t) / d);
+}
+function sample(S){
+  var n = DUR * FS + 1, y = new Float32Array(n), r = Rng((S.seed * 7919) ^ 0x5bd1e995);
+  S.p.forEach(function(p){ if(p.t + p.d > 0 && p.t < DUR) addWave(y, p.t, p.d, function(x){ return p.a * pShape(p.sh, x); }); });
+  S.q.forEach(function(q){
+    if(q.t > DUR || q.t + 0.7 < 0) return;
+    addWave(y, q.t, q.w, function(x){ return q.a * qrsShape(q.k, x); });
+    var T = tWave(q);
+    addWave(y, T.t, T.d, function(x){ return T.a * tShape(x); });
+  });
+  S.spk.forEach(function(s){ if(s.t > -0.01 && s.t < DUR) addWave(y, s.t, 0.003, function(x){ return (s.ch === 'A' ? 0.9 : 1.5) * (x < 1 ? 1 : 0); }); });
+  var bg = S.bg, wph = r.u() * 6.28, n1 = 0;
+  for(var i = 0; i < n; i++){
+    var t = i / FS, v = 0;
+    if(bg){
+      if(bg.type === 'af'){
+        var env = 0.72 + 0.28 * Math.sin(2 * Math.PI * 0.33 * t + bg.ep);
+        v = bg.A * env * (bg.w[0] * Math.sin(2 * Math.PI * bg.f[0] * t + bg.ph[0]) + bg.w[1] * Math.sin(2 * Math.PI * bg.f[1] * t + bg.ph[1]) + bg.w[2] * Math.sin(2 * Math.PI * bg.f[2] * t + bg.ph[2])) / 1.6;
+      } else if(bg.type === 'flutter'){
+        var ph = (((t - bg.t0) / bg.Pf) % 1 + 1) % 1;
+        v = bg.A * (ph < 0.72 ? 0.5 - ph / 0.72 : -0.5 + (ph - 0.72) / 0.28);
+      } else if(bg.type === 'vf'){
+        var e = 0.55 + 0.45 * Math.sin(2 * Math.PI * bg.fe * t + bg.ep);
+        for(var k = 0; k < 4; k++) v += bg.w[k] * Math.sin(2 * Math.PI * bg.f[k] * t + bg.ph[k] + 0.6 * Math.sin(2 * Math.PI * 0.21 * t * (k + 1)));
+        v *= bg.A * e / 1.8;
+      } else if(bg.type === 'tdp'){
+        var c = Math.cos(Math.PI * t / bg.Pe + bg.ep), sgn = c < 0 ? -1 : 1, th = 2 * Math.PI * bg.f * t + bg.ph;
+        v = bg.A * sgn * (0.16 + 0.84 * Math.abs(c)) * (Math.sin(th) + 0.3 * Math.sin(2 * th));
+      }
+    }
+    n1 = n1 * 0.85 + r.g() * 0.0045;                       // a little monitor noise
+    var wander = (bg && bg.type === 'asys' ? 0.07 : 0.035) * Math.sin(2 * Math.PI * 0.2 * t + wph) + 0.012 * Math.sin(2 * Math.PI * 0.53 * t + wph * 1.7);
+    y[i] += v + n1 + wander;
+  }
+  return y;
+}
+
+/* ═══ RHYTHMS ═════════════════════════════════════════════════════════════
+   crit: the criteria as they are taught. Practice strips are generated
+   inside these, away from the edges where textbooks and guidelines differ. */
+var F = { sinus: 'Sinus', atrial: 'Atrial', junc: 'Junctional', vent: 'Ventricular', block: 'AV blocks', paced: 'Paced' };
+var RH = [
+  { id: 'nsr', fam: 'sinus', name: 'Normal sinus rhythm', rate: [60, 100],
+    crit: { Rate: '60–100', Rhythm: 'Regular', 'P waves': 'Upright and alike, one before every QRS', PR: '0.12–0.20 s, constant', QRS: 'Narrow, under 0.12 s' },
+    clue: 'Every rule met. This is the strip you compare every other strip to.',
+    pit: 'A normal rhythm is not a normal patient. An organized rhythm with no pulse is PEA, so the pulse check still decides.',
+    conf: ['sbrad', 'stach', 'avb1', 'sarr'] },
+  { id: 'sbrad', fam: 'sinus', name: 'Sinus bradycardia', rate: [0, 59],
+    crit: { Rate: 'Under 60 (the 2018 ACC/AHA/HRS guideline uses under 50; practice strips stay under 50)', Rhythm: 'Regular', 'P waves': 'Normal, one before every QRS', PR: '0.12–0.20 s', QRS: 'Narrow' },
+    clue: 'Normal sinus beats, just slow.',
+    pit: 'Count all six seconds. With so few beats, a rate guessed from two complexes is easy to get wrong.',
+    field: 'Treat the patient, not the number: symptomatic bradycardia is Protocol II-1.',
+    conf: ['nsr', 'junc', 'avb1', 'avb21'] },
+  { id: 'stach', fam: 'sinus', name: 'Sinus tachycardia', rate: [101, 160],
+    crit: { Rate: 'Over 100; the upper limit is about 220 minus the patient\'s age', Rhythm: 'Regular', 'P waves': 'Normal; at faster rates they sit on the tail of the T wave', PR: '0.12–0.20 s', QRS: 'Narrow' },
+    clue: 'A P wave before every QRS, a rate over 100, and usually a reason: pain, fever, fear, bleeding, hypoxia.',
+    pit: 'Above about 150, look hard for P waves before calling it sinus. SVT and 2:1 flutter live there.',
+    field: 'A symptom, not a target. Find and treat the cause.',
+    conf: ['nsr', 'svt', 'aflut', 'mat'] },
+  { id: 'sarr', fam: 'sinus', name: 'Sinus arrhythmia', rate: [60, 100],
+    crit: { Rate: 'Usually 60–100', Rhythm: 'Irregular in a cycle: R-R shortens and lengthens with breathing', 'P waves': 'Normal and identical, one before every QRS', PR: '0.12–0.20 s, constant', QRS: 'Narrow' },
+    clue: 'Every complex is normal; only the spacing breathes in and out.',
+    pit: 'Not AF: every QRS has its own identical P wave, and the spacing changes gradually, not at random.',
+    conf: ['nsr', 'afib', 'pac', 'spause'] },
+  { id: 'spause', fam: 'sinus', name: 'Sinus pause (sinus arrest)', rate: [60, 100],
+    crit: { Rate: 'Underlying sinus rate', Rhythm: 'Regular, interrupted by a pause', 'P waves': 'Normal; none during the pause', PR: '0.12–0.20 s', QRS: 'Narrow' },
+    clue: 'A sudden gap with no P wave and no QRS. The pause is not a whole multiple of the P-P interval.',
+    pit: 'Measure the pause. Long pauses cause dizziness and syncope.',
+    field: 'Report the pause length. Symptomatic pauses go under Protocol II-1.',
+    conf: ['sarr', 'avb2ii', 'pac', 'sbrad'] },
+  { id: 'pac', fam: 'atrial', name: 'Sinus rhythm with PACs', rate: [60, 100],
+    crit: { Rate: 'Underlying sinus rate', Rhythm: 'Regular, interrupted by early beats', 'P waves': 'The early beat has its own P wave, shaped differently', PR: 'Normal; may differ on the early beat', QRS: 'Narrow, same as the other beats' },
+    clue: 'An early beat with a narrow QRS and a different-looking P wave in front of it.',
+    pit: 'The early P often lands on the previous T wave. A T wave that looks different from the others is a clue.',
+    field: 'Usually harmless. Frequent PACs can come before atrial fibrillation.',
+    conf: ['pvc', 'sarr', 'afib', 'mat'] },
+  { id: 'afib', fam: 'atrial', name: 'Atrial fibrillation', rate: [40, 180],
+    crit: { Rate: 'Atria 350–600 (not countable). Ventricles vary: controlled under 100, rapid ventricular response (RVR) over 100', Rhythm: 'Irregularly irregular', 'P waves': 'None: a wavy (fibrillatory) or flat baseline', PR: 'None', QRS: 'Narrow (usually)' },
+    clue: 'Irregularly irregular, with no P waves.',
+    pit: 'At fast rates AF can look regular at a glance. Compare several R-R intervals before deciding.',
+    field: 'AF with RVR is Protocol II-3.',
+    conf: ['aflut', 'mat', 'sarr', 'stach'] },
+  { id: 'aflut', fam: 'atrial', name: 'Atrial flutter', rate: [60, 180],
+    crit: { Rate: 'Atria 250–350. Ventricles depend on conduction: 2:1 is about 150, 4:1 about 75', Rhythm: 'Regular with a fixed ratio; irregular when the ratio varies', 'P waves': 'None: sawtooth flutter waves instead', PR: 'None', QRS: 'Narrow' },
+    clue: 'A sawtooth baseline between the QRS complexes.',
+    pit: 'A regular narrow rhythm at about 150 is 2:1 flutter until you have looked for a second flutter wave hidden in the QRS or T.',
+    conf: ['afib', 'svt', 'stach', 'mat'] },
+  { id: 'svt', fam: 'atrial', name: 'Supraventricular tachycardia (SVT)', rate: [150, 250],
+    crit: { Rate: '150–250', Rhythm: 'Regular', 'P waves': 'Not visible (buried in the QRS or T)', PR: 'None', QRS: 'Narrow' },
+    clue: 'Fast, regular, narrow, and no P waves you can find.',
+    pit: 'Sinus tachycardia speeds up and slows down gradually and usually has a cause you can find. SVT starts and stops suddenly.',
+    field: 'Protocol II-2.',
+    conf: ['stach', 'aflut', 'vt', 'afib'] },
+  { id: 'mat', fam: 'atrial', name: 'Multifocal atrial tachycardia (MAT)', rate: [101, 160],
+    crit: { Rate: 'Over 100', Rhythm: 'Irregularly irregular', 'P waves': 'Present before every QRS, in at least three different shapes', PR: 'Varies', QRS: 'Narrow' },
+    clue: 'Looks like AF until you see that every beat has a P wave, in three or more shapes.',
+    pit: 'Usually a sick-lung rhythm (COPD, respiratory failure). Treat the cause.',
+    conf: ['afib', 'stach', 'pac', 'aflut'] },
+  { id: 'junc', fam: 'junc', name: 'Junctional rhythm', rate: [40, 60],
+    crit: { Rate: '40–60', Rhythm: 'Regular', 'P waves': 'Inverted before the QRS, hidden in it, or inverted after it', PR: 'Under 0.12 s when the P comes first', QRS: 'Narrow' },
+    clue: 'Slow, regular, narrow, and the P wave is missing or upside down.',
+    pit: 'An inverted P wave with a short PR is junctional, not sinus.',
+    conf: ['sbrad', 'idio', 'ajr', 'avb3'] },
+  { id: 'ajr', fam: 'junc', name: 'Accelerated junctional rhythm', rate: [61, 100],
+    crit: { Rate: '61–100', Rhythm: 'Regular', 'P waves': 'Inverted before or after the QRS, or hidden', PR: 'Under 0.12 s when the P comes first', QRS: 'Narrow' },
+    clue: 'Junctional features at a near-normal rate.',
+    pit: 'Think digoxin toxicity, ischemia, or recent heart surgery.',
+    conf: ['nsr', 'junc', 'aivr', 'sbrad'] },
+  { id: 'pvc', fam: 'vent', name: 'Sinus rhythm with PVCs', rate: [60, 110],
+    crit: { Rate: 'Underlying sinus rate', Rhythm: 'Regular, interrupted by early beats', 'P waves': 'Normal on the sinus beats; none in front of the PVC', PR: 'Normal on the sinus beats', QRS: 'Sinus beats narrow; the PVC wide (0.12 s or more) and bizarre, its T wave pointing the other way' },
+    clue: 'An early, wide, bizarre beat with no P wave in front of it, then a pause.',
+    pit: 'A PVC may not make a pulse. Feel the pulse as well as reading the monitor.',
+    field: 'Look for a cause: hypoxia, ischemia, electrolytes, stimulants.',
+    conf: ['pac', 'bigem', 'mfpvc', 'nsr'] },
+  { id: 'bigem', fam: 'vent', name: 'Ventricular bigeminy', rate: [60, 120],
+    crit: { Rate: 'Count every complex', Rhythm: 'Irregular in pairs: normal, PVC, normal, PVC', 'P waves': 'Normal on the sinus beats', PR: 'Normal on the sinus beats', QRS: 'Alternating narrow and wide' },
+    clue: 'Normal, PVC, normal, PVC, all the way across.',
+    pit: 'The pulse may be half the monitor rate if the PVCs do not perfuse.',
+    conf: ['pvc', 'avb2i', 'mfpvc', 'pac'] },
+  { id: 'mfpvc', fam: 'vent', name: 'Sinus rhythm with multifocal PVCs', rate: [60, 110],
+    crit: { Rate: 'Underlying sinus rate', Rhythm: 'Regular, interrupted by early beats', 'P waves': 'Normal on the sinus beats', PR: 'Normal on the sinus beats', QRS: 'PVCs wide, in two or more different shapes' },
+    clue: 'Early wide beats that do not look like each other.',
+    pit: 'More than one irritable spot in the ventricles. Find and treat the cause.',
+    conf: ['pvc', 'bigem', 'pac', 'vt'] },
+  { id: 'idio', fam: 'vent', name: 'Idioventricular rhythm', rate: [20, 40],
+    crit: { Rate: '20–40', Rhythm: 'Regular', 'P waves': 'None', PR: 'None', QRS: 'Wide, 0.12 s or more' },
+    clue: 'Slow and wide with no P waves: the ventricles pacing themselves.',
+    pit: 'Often a dying heart. Check for a pulse; without one this is PEA.',
+    field: 'Never suppress it with an antiarrhythmic. It may be the only rhythm left.',
+    conf: ['junc', 'aivr', 'avb3', 'asys'] },
+  { id: 'aivr', fam: 'vent', name: 'Accelerated idioventricular rhythm', rate: [41, 100],
+    crit: { Rate: '41–100', Rhythm: 'Regular', 'P waves': 'None', PR: 'None', QRS: 'Wide' },
+    clue: 'Wide and regular at a near-normal rate.',
+    pit: 'Common after reperfusion (after STEMI treatment or ROSC). Usually self-limited: do not shock it or suppress it.',
+    conf: ['idio', 'vt', 'ajr', 'vpace'] },
+  { id: 'vt', fam: 'vent', name: 'Ventricular tachycardia (monomorphic)', rate: [101, 250],
+    crit: { Rate: 'Over 100, often 150–250', Rhythm: 'Regular', 'P waves': 'None visible', PR: 'None', QRS: 'Wide, every complex alike' },
+    clue: 'Fast, wide, regular, and every complex the same.',
+    pit: 'Wide and fast is VT until proven otherwise. Check for a pulse first.',
+    field: 'Protocol II-4. Pulseless: defibrillate and CPR. With a pulse but unstable: synchronized cardioversion.',
+    conf: ['svt', 'tdp', 'aivr', 'vf'] },
+  { id: 'tdp', fam: 'vent', name: 'Torsades de pointes (polymorphic VT)', rate: [200, 300],
+    crit: { Rate: '200–250 or more', Rhythm: 'Irregular', 'P waves': 'None', PR: 'None', QRS: 'Wide, growing and shrinking, twisting around the baseline' },
+    clue: 'Spindles: the complexes swell and shrink, and flip direction.',
+    pit: 'Linked to a long QT interval. Magnesium sulfate is the drug for it (III-14, Paramedic).',
+    field: 'Pulseless: defibrillate and CPR.',
+    conf: ['vf', 'vt', 'afib', 'mfpvc'] },
+  { id: 'vf', fam: 'vent', name: 'Ventricular fibrillation', rate: null,
+    crit: { Rate: 'None that can be counted', Rhythm: 'Chaotic', 'P waves': 'None', PR: 'None', QRS: 'None: irregular waves of varying size, coarse or fine' },
+    clue: 'Chaos with no identifiable complexes.',
+    pit: 'Look at the patient and the leads: movement or a loose lead can look like VF. Fine VF can look like asystole.',
+    field: 'Defibrillate and start CPR.',
+    conf: ['tdp', 'asys', 'vt', 'afib'] },
+  { id: 'asys', fam: 'vent', name: 'Asystole', rate: null,
+    crit: { Rate: 'None', Rhythm: 'None', 'P waves': 'None', PR: 'None', QRS: 'None: a flat or slowly drifting line' },
+    clue: 'No electrical activity.',
+    pit: 'Confirm it: leads attached, gain turned up, and a second lead, because fine VF can hide.',
+    field: 'CPR and epinephrine. Not shockable.',
+    conf: ['vf', 'idio', 'sbrad', 'failcap'] },
+  { id: 'avb1', fam: 'block', name: 'First-degree AV block', rate: [60, 100],
+    crit: { Rate: 'That of the underlying rhythm', Rhythm: 'Regular', 'P waves': 'Normal, one for every QRS', PR: 'Over 0.20 s, the same every beat', QRS: 'Usually narrow' },
+    clue: 'Everything sinus, but the PR is longer than one big box.',
+    pit: 'A delay, not a block: every P wave still gets through.',
+    conf: ['nsr', 'avb2i', 'sbrad', 'avb21'] },
+  { id: 'avb2i', fam: 'block', name: 'Second-degree AV block, type I (Wenckebach)', rate: [40, 90],
+    crit: { Rate: 'Atrial regular; ventricular slower', Rhythm: 'Irregular in groups (group beating)', 'P waves': 'Normal; more P waves than QRS complexes', PR: 'Gets longer with each beat until a P wave is not followed by a QRS', QRS: 'Usually narrow' },
+    clue: 'Longer, longer, longer, drop, then the cycle starts over.',
+    pit: 'Compare the PR just before and just after the dropped beat: the longest, then the shortest.',
+    field: 'Usually at the AV node and often benign. Treat if symptomatic (Protocol II-1).',
+    conf: ['avb2ii', 'avb1', 'avb21', 'bigem'] },
+  { id: 'avb2ii', fam: 'block', name: 'Second-degree AV block, type II (Mobitz II)', rate: [30, 90],
+    crit: { Rate: 'Atrial regular; ventricular slower', Rhythm: 'Irregular where beats drop', 'P waves': 'Normal; more P waves than QRS complexes', PR: 'The same on every conducted beat, then a P wave with no QRS', QRS: 'Often wide' },
+    clue: 'A constant PR, then a P wave suddenly not conducted.',
+    pit: 'It can progress to third-degree block without warning. Put pads on.',
+    field: 'Protocol II-1. Be ready to pace.',
+    conf: ['avb2i', 'avb21', 'avb3', 'spause'] },
+  { id: 'avb21', fam: 'block', name: '2:1 AV block', rate: [30, 60],
+    crit: { Rate: 'Ventricular rate half the atrial rate', Rhythm: 'Regular', 'P waves': 'Two for every QRS', PR: 'Constant on the conducted beats', QRS: 'Narrow or wide' },
+    clue: 'Every other P wave is conducted.',
+    pit: 'With only one conducted beat per cycle you cannot watch the PR lengthen, so it cannot be called type I or type II from this strip. A wide QRS makes the dangerous kind (below the AV node) more likely.',
+    field: 'Treat as the more dangerous kind if the patient is symptomatic (Protocol II-1).',
+    conf: ['avb2ii', 'avb2i', 'avb3', 'sbrad'] },
+  { id: 'avb3', fam: 'block', name: 'Third-degree (complete) AV block', rate: [20, 60],
+    crit: { Rate: 'Atria faster than ventricles. Junctional escape 40–60, ventricular escape 20–40', Rhythm: 'P-P regular and R-R regular, separately', 'P waves': 'Normal, marching through with no relationship to the QRS', PR: 'Changes with no pattern', QRS: 'Narrow with a junctional escape, wide with a ventricular one' },
+    clue: 'P waves and QRS complexes each keep their own time, as strangers.',
+    pit: 'March out the P waves with calipers or a paper edge. Some hide inside QRS complexes and T waves.',
+    field: 'Protocol II-1. Pads on and prepare to pace.',
+    conf: ['avb2ii', 'avb21', 'junc', 'idio'] },
+  { id: 'vpace', fam: 'paced', name: 'Ventricular paced rhythm', rate: [55, 85],
+    crit: { Rate: 'The pacemaker rate, often 60–80', Rhythm: 'Regular', 'P waves': 'None, or unrelated', PR: 'None', QRS: 'Wide, with a sharp pacer spike right before each one' },
+    clue: 'A spike before every wide QRS.',
+    pit: 'A paced QRS is wide by design. Do not call it VT; find the spike.',
+    field: 'Check that every spike captures, and that there is a pulse with each beat.',
+    conf: ['avpace', 'idio', 'vt', 'aivr'] },
+  { id: 'avpace', fam: 'paced', name: 'AV sequential (dual-chamber) paced rhythm', rate: [55, 85],
+    crit: { Rate: 'The pacemaker rate', Rhythm: 'Regular', 'P waves': 'Each follows an atrial spike', PR: 'A fixed AV delay', QRS: 'Wide, each after a second spike' },
+    clue: 'Two spikes per beat: one before the P wave, one before the QRS.',
+    pit: 'The spikes can be tiny on some monitors. Look for the same two notches before every beat.',
+    conf: ['vpace', 'avb1', 'nsr', 'failcap'] },
+  { id: 'failcap', fam: 'paced', name: 'Pacemaker failure to capture', rate: [0, 85],
+    crit: { Rate: 'Slower than the pacemaker rate', Rhythm: 'Irregular where capture is lost', 'P waves': 'None', PR: 'None', QRS: 'Wide after the spikes that capture; nothing after the spikes that do not' },
+    clue: 'A spike with no QRS after it.',
+    pit: 'With transcutaneous pacing, confirm mechanical capture with a femoral or brachial pulse, not the monitor (V-16).',
+    field: 'Treat as a bradycardia: Protocol II-1.',
+    conf: ['vpace', 'avb2ii', 'asys', 'idio'] }
+];
+var BY = {}; RH.forEach(function(x){ BY[x.id] = x; });
+var IDS = RH.map(function(x){ return x.id; });
+var NO_GUIDE = { tdp: 1, vf: 1, asys: 1, vpace: 1, avpace: 1, failcap: 1 };
+var SETS = [
+  { id: 'ess', name: 'Essentials', ids: ['nsr', 'sbrad', 'stach', 'afib', 'aflut', 'svt', 'pvc', 'vt', 'vf', 'asys'] },
+  { id: 'blocks', name: 'Heart blocks', ids: ['nsr', 'avb1', 'avb2i', 'avb2ii', 'avb21', 'avb3'] },
+  { id: 'early', name: 'Early beats & junctional', ids: ['pac', 'pvc', 'bigem', 'mfpvc', 'junc', 'ajr', 'sarr', 'spause'] },
+  { id: 'fast', name: 'Fast rhythms', ids: ['stach', 'svt', 'afib', 'aflut', 'mat', 'vt', 'tdp'] },
+  { id: 'slow', name: 'Slow rhythms', ids: ['sbrad', 'junc', 'idio', 'avb1', 'avb2i', 'avb2ii', 'avb21', 'avb3'] },
+  { id: 'arrest', name: 'Arrest & lethal', ids: ['vf', 'vt', 'tdp', 'asys', 'idio'] },
+  { id: 'paced', name: 'Paced & wide', ids: ['vpace', 'avpace', 'failcap', 'idio', 'aivr', 'vt'] },
+  { id: 'all', name: 'Everything', ids: IDS.slice() }
+];
+
+/* ═══ THE KEY ═════════════════════════════════════════════════════════════
+   Computed from the events that were drawn. */
+function make(id, seed){
+  if(seed == null) seed = (Math.random() * 4294967295) >>> 0;
+  var S = newStrip(id, seed), r = Rng(seed);
+  GEN[id](S, r);
+  S.key = keyOf(S);
+  if(id === 'afib') S.key.variant = S.key.rate > 100 ? 'rapid ventricular response (RVR)' : S.key.rate < 60 ? 'slow ventricular response' : 'controlled ventricular rate';
+  return S;
+}
+function keyOf(S){
+  var qs = S.q.filter(inWin), n = qs.length, rrs = [];
+  for(var i = 1; i < n; i++) rrs.push(qs[i].t - qs[i - 1].t);
+  var reg = S.meta.reg, rate = null, how = null, boxes = null;
+  var allEq = rrs.length > 0 && Math.max.apply(null, rrs) - Math.min.apply(null, rrs) < 0.005;
+  if(n >= 2 && reg === 'regular' && allEq){ rate = Math.round(60 / rrs[0]); how = '1500'; boxes = Math.round(rrs[0] / BOX * 10) / 10; }
+  else if(reg){ rate = n * 10; how = 'six'; }
+  var widths = qs.map(function(q){ return q.w; });
+  var narrow = widths.filter(function(w){ return w < 0.12; }).length;
+  var qrs = !n ? null : narrow === n ? 'narrow' : narrow === 0 ? 'wide' : 'mixed';
+  var cond = qs.filter(function(q){ return q.p >= 0 && !q.ect; }), prs = cond.map(function(q){ return r2(q.t - S.p[q.p].t); });
+  var prConst = prs.length > 0 && prs.every(function(x){ return Math.abs(x - prs[0]) < 0.001; });
+  var main = cond.length ? cond[0] : qs.filter(function(q){ return !q.ect; })[0] || qs[0];
+  // Flutter with variable conduction is taught both ways: irregular, or
+  // irregular in a pattern (each R-R a whole number of flutter waves).
+  var regOk = reg ? (S.id === 'aflut' && reg === 'irregular' ? ['irregular', 'patterned'] : [reg]) : [];
+  return { n: n, rate: rate, how: how, boxes: boxes, reg: reg, regOk: regOk, pk: S.meta.pk, prk: S.meta.prk,
+           pr: prConst ? prs[0] : null, prs: prs, qrs: qrs, qrsW: main ? main.w : null,
+           atrial: S.meta.atrial || null, variant: S.meta.variant || null };
+}
+
+/* ═══ QUESTIONS ═══════════════════════════════════════════════════════════ */
+var REG_OPTS = [['regular', 'Regular'], ['interrupted', 'Regular, interrupted by an early beat or a pause'],
+                ['patterned', 'Irregular, with a repeating pattern'], ['irregular', 'Irregularly irregular (no pattern)']];
+var P_OPTS = [['normal', 'Upright and alike, one before each normal beat'], ['more', 'More P waves than QRS complexes'],
+              ['abnormal', 'Abnormal: inverted, early, or changing shape'], ['none', 'None visible (or a wavy or sawtooth baseline)']];
+var PR_OPTS = [['normal', 'Normal: 0.12–0.20 s, constant'], ['long', 'Long: over 0.20 s, constant'], ['short', 'Short: under 0.12 s'],
+               ['progressive', 'Gets longer until a beat drops'], ['varies', 'Changes with no pattern'], ['none', 'None: no P wave before the QRS']];
+var QRS_OPTS = [['narrow', 'Narrow: under 0.12 s'], ['wide', 'Wide: 0.12 s or more'], ['mixed', 'Mixed: narrow, with some wide beats']];
+function label(list, v){ for(var i = 0; i < list.length; i++) if(list[i][0] === v) return list[i][1]; return v; }
+
+function numOpts(correct, step, lo, hi, r, fmt){
+  var span = r.i(0, 3), start = correct - span * step, vals = [];
+  for(var k = 0; k < 4; k++) vals.push(start + k * step);
+  while(vals[0] < lo){ vals = vals.map(function(v){ return v + step; }); }
+  while(vals[3] > hi){ vals = vals.map(function(v){ return v - step; }); }
+  return vals.map(function(v){ v = Math.round(v * 1000) / 1000; return { v: v, t: fmt(v), ok: Math.abs(v - correct) < 1e-6 }; });
+}
+function rateOpts(S, r){
+  var c = S.key.rate, step = c >= 150 ? 40 : 30;
+  return numOpts(c, step, 10, 320, r, function(v){ return v + ' /min'; });
+}
+function prOpts(S, r){ return numOpts(S.key.pr, 0.08, 0.04, 0.48, r, function(v){ return v.toFixed(2) + ' s'; }); }
+function qrsOpts(S, r){ return numOpts(S.key.qrsW, 0.04, 0.04, 0.28, r, function(v){ return v.toFixed(2) + ' s'; }); }
+function nameOpts(S, pool, choices, r){
+  var correct = S.id, others;
+  if(choices === 'all') others = pool.filter(function(x){ return x !== correct; });
+  else {
+    var conf = BY[correct].conf.filter(function(x){ return pool.indexOf(x) !== -1; });
+    var rest = pool.filter(function(x){ return x !== correct && conf.indexOf(x) === -1; });
+    others = r.shuffle(conf).slice(0, 2);
+    others = others.concat(r.shuffle(rest)).slice(0, 3);
+    if(others.length < 3) others = others.concat(r.shuffle(BY[correct].conf.filter(function(x){ return others.indexOf(x) === -1; }))).slice(0, 3);
+  }
+  var list = choices === 'all' ? [correct].concat(others).sort(function(a, b){ return IDS.indexOf(a) - IDS.indexOf(b); })
+                               : r.shuffle([correct].concat(others));
+  return list.map(function(id){ return { v: id, t: BY[id].name, ok: id === correct }; });
+}
+var MEASURE = {
+  rate: { name: 'Heart rate', ok: function(S){ return S.key.rate != null && S.key.n >= 2; } },
+  reg: { name: 'Regularity', ok: function(S){ return !!S.key.reg && S.key.n >= 3 && S.key.regOk.length === 1; } },
+  pr: { name: 'PR interval', ok: function(S){ return S.key.pr != null && S.key.prk[0] !== 'none' && S.id !== 'avpace'; } },
+  qrs: { name: 'QRS width', ok: function(S){ return S.key.qrs === 'narrow' || S.key.qrs === 'wide'; } }
+};
+function measureQ(skill, S, r){
+  if(skill === 'rate') return { q: 'What is the heart rate?', sub: S.key.how === 'six' ? 'Irregular, so count the complexes in six seconds.' : 'Regular, so the 300 or 1500 method works.', opts: rateOpts(S, r), marks: S.key.how === 'six' ? 'count' : 'rr' };
+  if(skill === 'reg') return { q: 'Is the rhythm regular?', sub: 'Compare the R-R intervals across the strip.', opts: REG_OPTS.map(function(o){ return { v: o[0], t: o[1], ok: o[0] === S.key.reg }; }), marks: 'qrs' };
+  if(skill === 'pr') return { q: 'What is the PR interval?', sub: 'From the start of the P wave to the start of the QRS.', opts: prOpts(S, r), marks: 'pr' };
+  return { q: 'How wide is the QRS?', sub: 'From where it leaves the baseline to where it returns.', opts: qrsOpts(S, r), marks: 'qrsw' };
+}
+function guideSteps(S, r){
+  var k = S.key;
+  return [
+    { id: 'rate', q: 'Step 1 · Rate', sub: k.how === 'six' ? 'Irregular: count six seconds and multiply by 10.' : 'Regular: 1500 ÷ small boxes between R waves.', opts: rateOpts(S, r) },
+    { id: 'reg', q: 'Step 2 · Regularity', opts: REG_OPTS.map(function(o){ return { v: o[0], t: o[1], ok: k.regOk.indexOf(o[0]) !== -1 }; }) },
+    { id: 'p', q: 'Step 3 · P waves', opts: P_OPTS.map(function(o){ return { v: o[0], t: o[1], ok: k.pk.indexOf(o[0]) !== -1 }; }) },
+    { id: 'pr', q: 'Step 4 · PR interval', opts: PR_OPTS.map(function(o){ return { v: o[0], t: o[1], ok: k.prk.indexOf(o[0]) !== -1 }; }) },
+    { id: 'qrs', q: 'Step 5 · QRS width', opts: QRS_OPTS.map(function(o){ return { v: o[0], t: o[1], ok: o[0] === k.qrs }; }) }
+  ];
+}
+function facts(S){
+  var k = S.key, out = [];
+  if(S.bg && !S.q.length){
+    if(S.id === 'tdp') return [['Rate', 'About ' + Math.round(S.bg.f * 60) + ' /min'], ['Rhythm', 'Irregular'], ['P waves', 'None'],
+      ['QRS', 'Wide, changing size and direction, twisting around the baseline']];
+    if(S.id === 'vf') return [['Rate', 'Not countable'], ['Rhythm', 'Chaotic'], ['P waves', 'None'], ['QRS', 'None: irregular waves, no complexes'],
+      ['This strip', k.variant === 'fine' ? 'Fine VF (low amplitude: confirm it is not asystole)' : 'Coarse VF']];
+    return [['Rate', 'None'], ['Rhythm', 'None'], ['P waves', 'None'], ['QRS', 'None: a flat, slowly drifting line']];
+  }
+  if(k.rate != null) out.push(['Rate', k.rate + ' /min' + (k.how === '1500' ? ' (1500 ÷ ' + fmtBoxes(k.boxes) + ' small boxes)' : ' (' + k.n + ' complexes in 6 s × 10)') + (k.atrial ? '; atrial ' + k.atrial : '')]);
+  else out.push(['Rate', S.id === 'asys' ? 'None' : 'Not countable']);
+  if(k.reg) out.push(['Rhythm', label(REG_OPTS, k.reg)]);
+  out.push(['P waves', label(P_OPTS, k.pk[0])]);
+  out.push(['PR', k.pr != null && k.prk[0] !== 'none' ? k.pr.toFixed(2) + ' s' + (k.prk[0] === 'long' ? ' (long)' : k.prk[0] === 'short' ? ' (short)' : '') : label(PR_OPTS, k.prk[0])]);
+  out.push(['QRS', k.qrs ? label(QRS_OPTS, k.qrs) + (k.qrs !== 'mixed' && k.qrsW ? ' (' + k.qrsW.toFixed(2) + ' s)' : '') : 'None']);
+  if(k.variant) out.push(['This strip', k.variant.charAt(0).toUpperCase() + k.variant.slice(1)]);
+  return out;
+}
+function fmtBoxes(b){ return Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1); }
+
+window.EKG = { make: make, sample: sample, keyOf: keyOf, RH: RH, BY: BY, IDS: IDS, SETS: SETS, NO_GUIDE: NO_GUIDE,
+  REG_OPTS: REG_OPTS, P_OPTS: P_OPTS, PR_OPTS: PR_OPTS, QRS_OPTS: QRS_OPTS, MEASURE: MEASURE,
+  nameOpts: nameOpts, measureQ: measureQ, guideSteps: guideSteps, facts: facts, tWave: tWave, Rng: Rng, BOX: BOX, DUR: DUR, FS: FS };
+
+/* ═══ DRAWING ═════════════════════════════════════════════════════════════
+   25 mm/s and 10 mm/mV: one small box is 0.04 s wide and 0.1 mV tall, and
+   boxes stay square at any screen size. The strip spans +2.0 to -1.8 mV.
+   Under 560 px wide the six seconds print as two 3-second rows, so the boxes
+   are big enough to count on a phone. Markers sit in a band above the trace;
+   measurement brackets sit in a band below it, with guide lines up to the
+   waves they measure. */
+var MV_TOP = 2.0, MV_BOT = -1.8, BR_H = 24, TOP_H = 16;
+var LEGEND = '<span><i style="background:#1d4ed8"></i>P wave</span><span><i style="background:#c2410c"></i>P wave that did not conduct; pacer spike that did not capture</span><span><i style="background:#047857"></i>Measured interval; pacer spike that captured</span>';
+var C_P = '#1d4ed8', C_DROP = '#c2410c', C_Q = '#7c3aed', C_MEAS = '#047857';
+function drawStrip(cv, S, o){
+  o = o || {};
+  var marks = o.marks ? o.marks.split(' ') : [], has = function(m){ return marks.indexOf(m) !== -1; };
+  var avail = Math.max(240, cv.parentNode.clientWidth), rows = avail < 560 ? 2 : 1;
+  var W = Math.round(avail * (o.zoom || 1)), span = DUR / rows, pxs = W / span, mm = pxs * BOX;
+  var gridH = Math.round((MV_TOP - MV_BOT) * 10 * mm);
+  var qs = S.q.filter(inWin), br = pickBrackets(S, qs, marks, span);
+  var top = marks.length ? TOP_H : 0, GAP = rows > 1 ? 10 : 0, rowHs = [], H = 0, dpr = window.devicePixelRatio || 1;
+  for(var r = 0; r < rows; r++){
+    var mine = br.filter(function(b){ return Math.min(rows - 1, Math.floor((b.t1 + 1e-9) / span)) === r; });
+    var bands = [];                                  // bracket bands are counted per printed row
+    mine.forEach(function(b){ if(bands.indexOf(b.band) === -1) bands.push(b.band); b.row = bands.indexOf(b.band); });
+    rowHs.push(top + gridH + (bands.length ? bands.length * BR_H + 4 : 0));
+    H += rowHs[r] + (r ? GAP : 0);
+  }
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  if(!S.y) S.y = sample(S);
+  for(var ri = 0, oy = 0; ri < rows; oy += rowHs[ri] + GAP, ri++) drawRow(c, S, { r: ri, t0: ri * span, t1: (ri + 1) * span, oy: oy, top: top, gridH: gridH, rowH: rowHs[ri],
+    W: W, pxs: pxs, mm: mm, dpr: dpr, qs: qs, br: br, has: has, rows: rows });
+  cv.setAttribute('data-rows', rows);
+}
+function drawRow(c, S, g){
+  var y0 = g.top + MV_TOP * 10 * g.mm;
+  g.X = function(t){ return (t - g.t0) * g.pxs; };
+  g.Y = function(mv){ return y0 - mv * 10 * g.mm; };
+  c.save(); c.translate(0, g.oy);
+  c.beginPath(); c.rect(0, 0, g.W, g.rowH); c.clip();
+  // paper
+  c.fillStyle = '#fff8f8'; c.fillRect(0, g.top, g.W, g.gridH);
+  var cols = Math.round((g.t1 - g.t0) / BOX), rws = Math.round((MV_TOP - MV_BOT) * 10);
+  c.lineWidth = 1;
+  for(var pass = 0; pass < 2; pass++){
+    c.strokeStyle = pass ? '#e59aa6' : '#f6cdd3'; c.beginPath();
+    for(var i = 0; i <= cols; i++){ if((i % 5 === 0) !== !!pass) continue; var x = Math.min(g.W - 0.5, Math.round(i * g.mm) + 0.5); c.moveTo(x, g.top); c.lineTo(x, g.top + g.gridH); }
+    for(var j = 0; j <= rws; j++){ if((j % 5 === 0) !== !!pass) continue; var yy = Math.round(g.top + j * g.mm) + 0.5; c.moveTo(0, yy); c.lineTo(g.W, yy); }
+    c.stroke();
+  }
+  // 3-second marks along the top edge, as monitors print them
+  c.fillStyle = '#9f1239';
+  [0, 3, 6].forEach(function(s){ if(s < g.t0 - 1e-9 || s > g.t1 + 1e-9) return; var x = Math.min(g.W - 2, Math.max(0, g.X(s) - 1)); c.fillRect(x, g.top, 2, 7); });
+  if(g.rows > 1){
+    c.font = '700 10px ' + fontOf(); c.fillStyle = '#9f1239';
+    var lab = g.r === 0 ? '0–3 s' : '3–6 s', tw = c.measureText(lab).width;
+    c.fillStyle = 'rgba(255,248,248,.9)'; c.fillRect(g.W - tw - 10, g.top + 9, tw + 6, 13);
+    c.fillStyle = '#9f1239'; c.fillText(lab, g.W - tw - 7, g.top + 19);
+  }
+  // measurement guides go under the trace
+  g.br.forEach(function(b){ if(b.t1 < g.t0 || b.t2 > g.t1) return;
+    c.strokeStyle = b.color; c.globalAlpha = 0.5; c.setLineDash([3, 3]); c.lineWidth = 1; c.beginPath();
+    [b.t1, b.t2].forEach(function(t){ var x = Math.round(g.X(t)) + 0.5; c.moveTo(x, g.top); c.lineTo(x, g.top + g.gridH + 4 + b.row * BR_H + 4); });
+    c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  });
+  // trace: min/max per device pixel so narrow spikes survive
+  var y = S.y, i0 = Math.max(0, Math.floor(g.t0 * FS)), i1 = Math.min(y.length - 1, Math.ceil(g.t1 * FS));
+  var step = Math.max(1, Math.floor(FS / (g.pxs * g.dpr)));
+  c.strokeStyle = '#111827'; c.lineWidth = clamp(g.mm * 0.42, 1.3, 2.2); c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+  c.moveTo(g.X(i0 / FS), g.Y(y[i0]));
+  for(var k = i0; k <= i1; k += step){
+    var mx = y[k], mn = y[k], kmx = k, kmn = k;
+    for(var z = 1; z < step && k + z <= i1; z++){ var v = y[k + z]; if(v > mx){ mx = v; kmx = k + z; } if(v < mn){ mn = v; kmn = k + z; } }
+    if(step === 1){ c.lineTo(g.X(k / FS), g.Y(y[k])); continue; }
+    if(kmn < kmx){ c.lineTo(g.X(kmn / FS), g.Y(mn)); c.lineTo(g.X(kmx / FS), g.Y(mx)); }
+    else { c.lineTo(g.X(kmx / FS), g.Y(mx)); if(kmn !== kmx) c.lineTo(g.X(kmn / FS), g.Y(mn)); }
+  }
+  c.stroke();
+  drawMarks(c, S, g);
+  c.restore();
+}
+function fontOf(){ return getComputedStyle(document.body).fontFamily; }
+/* Which brackets to draw, and on which beat: one that sits wholly inside a
+   row, so a bracket never breaks across the 3-second split. */
+function pickBrackets(S, qs, marks, span){
+  var out = [], has = function(m){ return marks.indexOf(m) !== -1; };
+  function fits(a, b){ var r = Math.floor((a + 1e-9) / span); return a >= 0.04 && b <= DUR - 0.04 && b <= (r + 1) * span - 0.04 && a >= r * span + 0.04; }
+  var beat = qs.filter(function(q){ return q.p >= 0 && !q.ect && fits(S.p[q.p].t, q.t + q.w); })[0];
+  var plain = beat || qs.filter(function(q){ return !q.ect && fits(q.t, q.t + q.w); })[0] || qs.filter(function(q){ return fits(q.t, q.t + q.w); })[0];
+  if(has('rr')){
+    for(var i = 0; i + 1 < qs.length; i++) if(!qs[i].ect && !qs[i + 1].ect && fits(qs[i].t, qs[i + 1].t)){
+      var n = Math.round((qs[i + 1].t - qs[i].t) / BOX * 10) / 10;
+      out.push({ t1: qs[i].t, t2: qs[i + 1].t, band: 'rr', color: C_Q, text: fmtBoxes(n) + ' small boxes: 1500 ÷ ' + fmtBoxes(n) + ' = ' + Math.round(1500 / n) });
+      break;
+    }
+  }
+  if(has('pr') && !has('waves') && S.key && S.key.pr == null){
+    // the PR changes (Wenckebach, MAT): bracket every conducted beat so the change shows
+    qs.forEach(function(q){
+      if(q.p < 0 || q.ect || !fits(S.p[q.p].t, q.t)) return;
+      out.push({ t1: S.p[q.p].t, t2: q.t, band: 'pr', color: C_MEAS, text: r2(q.t - S.p[q.p].t).toFixed(2) + ' s' });
+    });
+  } else if((has('pr') || has('waves')) && beat){
+    var p = S.p[beat.p], pr = r2(beat.t - p.t);
+    out.push({ t1: p.t, t2: beat.t, band: 'pr', color: C_MEAS, text: has('waves') ? 'PR interval' : 'PR ' + pr.toFixed(2) + ' s = ' + fmtBoxes(Math.round(pr / BOX * 10) / 10) + ' small boxes' });
+  }
+  if((has('qrsw') || has('waves')) && plain){
+    out.push({ t1: plain.t, t2: plain.t + plain.w, band: 'qrs', color: has('waves') ? C_Q : C_MEAS,
+      text: has('waves') ? 'QRS' : 'QRS ' + plain.w.toFixed(2) + ' s = ' + fmtBoxes(Math.round(plain.w / BOX * 10) / 10) + ' small boxes', wave: plain });
+  }
+  return out;
+}
+function drawMarks(c, S, g){
+  var has = g.has, font = fontOf();
+  if(has('p')){
+    S.p.forEach(function(p){
+      var mid = p.t + p.d / 2; if(mid < 0 || mid > DUR) return;
+      var x = g.X(mid), dropped = p.q < 0 && p.retro < 0;
+      c.fillStyle = dropped ? C_DROP : C_P;
+      c.beginPath(); c.moveTo(x - 5, g.top - 12); c.lineTo(x + 5, g.top - 12); c.lineTo(x, g.top - 3); c.closePath(); c.fill();
+    });
+  }
+  if(has('count')){
+    c.font = '700 11px ' + font; c.fillStyle = C_Q;
+    g.qs.forEach(function(q, i){ var s = String(i + 1), tw = c.measureText(s).width, x = clamp(g.X(q.t + q.w / 2) - tw / 2, 1, g.W - tw - 1); c.fillText(s, x, g.top - 4); });
+  } else if(has('qrs')){
+    c.fillStyle = C_Q;
+    g.qs.forEach(function(q){ var x = g.X(q.t + q.w / 2); c.beginPath(); c.arc(x, g.top - 7, 3.5, 0, 6.3); c.fill(); });
+  }
+  if(has('spk')){
+    S.spk.forEach(function(s){ if(s.t < 0 || s.t > DUR) return; var x = g.X(s.t); c.fillStyle = s.miss ? C_DROP : C_MEAS; c.beginPath(); c.arc(x, g.top - 7, 3.5, 0, 6.3); c.fill(); });
+  }
+  if(has('waves')){
+    var bt = g.br.filter(function(b){ return b.wave; })[0];
+    if(bt && bt.t1 >= g.t0 && bt.t2 <= g.t1){
+      var q = bt.wave, T = tWave(q);
+      c.font = '700 13px ' + font; c.fillStyle = C_P;
+      if(q.p >= 0){ var pp = S.p[q.p]; c.fillText('P', g.X(pp.t + pp.d / 2) - 4, g.Y(pp.a + 0.32)); }
+      c.fillText('QRS', g.X(q.t + q.w / 2) - 13, g.Y(q.a + 0.25));
+      if(T.t + T.d <= g.t1) c.fillText('T', g.X(T.t + T.d * 0.55) - 4, g.Y(Math.abs(T.a) + 0.3));
+    }
+  }
+  var by = g.top + g.gridH + 4;
+  c.font = '700 11px ' + font;
+  g.br.forEach(function(b){
+    if(b.t1 < g.t0 || b.t2 > g.t1) return;
+    var x1 = g.X(b.t1), x2 = g.X(b.t2), y = by + b.row * BR_H + 4;
+    c.strokeStyle = b.color; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x1, y - 3); c.lineTo(x1, y + 3); c.moveTo(x1, y); c.lineTo(x2, y); c.moveTo(x2, y - 3); c.lineTo(x2, y + 3); c.stroke();
+    var tw = c.measureText(b.text).width, tx = clamp((x1 + x2) / 2 - tw / 2, 3, g.W - tw - 3);
+    c.fillStyle = b.color; c.fillText(b.text, tx, y + 15);
+  });
+}
+
+/* ═══ STATE ═══════════════════════════════════════════════════════════════ */
+var KEY = 'ekg_reading_v1';
+function load(){ try{ var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s === 'object' ? s : {}; }catch(e){ return {}; } }
+var st = load();
+['name', 'meas', 'best', 'opt', 'lessons'].forEach(function(k){ if(!st[k] || typeof st[k] !== 'object') st[k] = {}; });
+if(typeof st.streakBest !== 'number') st.streakBest = 0;
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+function opt(k, d){ return st.opt[k] == null ? d : st.opt[k]; }
+function record(kind, id, ok){
+  var b = st[kind][id] || (st[kind][id] = { n: 0, ok: 0 }); b.n++; if(ok) b.ok++; save();
+}
+function totals(){
+  var n = 0, ok = 0;
+  Object.keys(st.name).forEach(function(k){ n += st.name[k].n; ok += st.name[k].ok; });
+  Object.keys(st.meas).forEach(function(k){ n += st.meas[k].n; ok += st.meas[k].ok; });
+  return { n: n, ok: ok };
+}
+var R = Rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+function seed(){ return (R.u() * 4294967295) >>> 0; }
+function weightedPick(pool, last){
+  var adaptive = opt('adaptive', true);
+  var ws = pool.map(function(id){
+    if(id === last && pool.length > 1) return 0;
+    if(!adaptive) return 1;
+    var b = st.name[id] || { n: 0, ok: 0 };
+    return 1 + 4 * (1 - (b.ok + 1) / (b.n + 2));
+  });
+  var sum = ws.reduce(function(a, b){ return a + b; }, 0), x = R.u() * sum;
+  for(var i = 0; i < pool.length; i++){ x -= ws[i]; if(x <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+
+/* ═══ VIEWS ═══════════════════════════════════════════════════════════════ */
+var app = document.getElementById('app'), live = document.getElementById('live');
+var sess = null, timer = null, current = null;
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function say(t){ live.textContent = ''; setTimeout(function(){ live.textContent = t; }, 30); }
+function go(h){ if(location.hash === '#' + h) route(); else location.hash = h; }
+function back(h, t){ return '<a class="back" href="#' + h + '">&larr; ' + t + '</a>'; }
+
+function stripHTML(id, lbl, extra){
+  return '<div class="strip"><div class="strip-top"><span class="strip-lbl">' + (lbl || 'Lead II · 6 s') + '</span>'
+    + (extra || '') + '<button type="button" class="strip-btn" data-zoom="' + id + '" aria-pressed="false">Zoom</button></div>'
+    + '<div class="strip-scroll"><canvas id="' + id + '" role="img" aria-label="Six-second rhythm strip"></canvas></div></div>';
+}
+var drawn = {};
+function paint(id, S, o){
+  var cv = document.getElementById(id); if(!cv) return;
+  drawn[id] = { S: S, o: o || {} };
+  drawStrip(cv, S, drawn[id].o);
+}
+function repaintAll(){ Object.keys(drawn).forEach(function(id){ var d = drawn[id], cv = document.getElementById(id); if(cv) drawStrip(cv, d.S, d.o); else delete drawn[id]; }); }
+var rz; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(repaintAll, 120); });
+
+function route(){
+  clearInterval(timer); timer = null; drawn = {}; app.onclick = null;
+  var h = (location.hash || '#home').slice(1).split('/'), v = h[0];
+  if(v === 'learn' && h[1] != null) viewLesson(+h[1]);
+  else if(v === 'learn') viewLearn();
+  else if(v === 'library') viewLibrary();
+  else if(v === 'rhythm' && BY[h[1]]) viewRhythm(h[1]);
+  else if(v === 'name' && h[1] === 'play') playName();
+  else if(v === 'name') viewNameSetup();
+  else if(v === 'measure' && h[1] === 'play') playMeasure(h[2] || 'mixed');
+  else if(v === 'measure') viewMeasureSetup();
+  else if(v === 'speed' && h[1] === 'play') playSpeed();
+  else if(v === 'speed') viewSpeedSetup();
+  else if(v === 'progress') viewProgress();
+  else viewHome();
+  window.scrollTo(0, 0);
+  var h1 = app.querySelector('h1'); if(h1 && v !== 'home' && v) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+}
+window.addEventListener('hashchange', route);
+
+function topic(href, cls, ico, t, s){
+  return '<a class="topic" href="#' + href + '"><span class="topic-ico ' + cls + '" aria-hidden="true">' + ico + '</span>'
+    + '<span class="topic-b"><span class="topic-q">' + t + '</span><span class="topic-s">' + s + '</span></span><span class="topic-arr" aria-hidden="true">&rsaquo;</span></a>';
+}
+function viewHome(){
+  var t = totals(), acc = t.n ? Math.round(t.ok / t.n * 100) + '%' : '—';
+  var lessonsDone = Object.keys(st.lessons).length;
+  app.innerHTML = '<section class="hero"><div class="hero-k">AMR Kansas City &middot; Field Guide</div>'
+    + '<h1>EKG Rhythm Reading</h1><p>One method, five questions, any strip. Learn it in eight short lessons, then practice on strips drawn fresh every time.</p>'
+    + '<svg class="hero-ecg" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22H40l4-4 4 4h8l3 3 5-23 5 28 3-8h10l6-6 6 6H120l4-4 4 4h8l3 3 5-23 5 28 3-8h10l6-6 6 6H200l4-4 4 4h8l3 3 5-23 5 28 3-8h10l6-6 6 6H300"/></svg></section>'
+    + '<div class="stats"><div class="stat"><div class="stat-n">' + t.n + '</div><div class="stat-l">questions answered</div></div>'
+    + '<div class="stat"><div class="stat-n">' + acc + '</div><div class="stat-l">correct</div></div>'
+    + '<div class="stat"><div class="stat-n">' + st.streakBest + '</div><div class="stat-l">best streak</div></div></div>'
+    + '<div class="sec">Learn</div><div class="grid2">'
+    + topic('learn', 'ti-learn', '1–8', 'The method', lessonsDone ? lessonsDone + ' of ' + LESSONS.length + ' lessons done' : 'Eight short lessons: the paper, the waves, the five steps')
+    + topic('library', 'ti-lib', 'Aa', 'Rhythm library', RH.length + ' rhythms: criteria, clues, pitfalls, live examples') + '</div>'
+    + '<div class="sec">Practice</div><div class="grid2">'
+    + topic('name', 'ti-name', '?', 'Name the rhythm', 'Unlimited strips. Pick a set; walk the five steps if you like')
+    + topic('measure', 'ti-meas', '↔', 'Measure', 'Rate, regularity, PR and QRS drills, one skill at a time')
+    + topic('speed', 'ti-speed', '90', 'Speed round', '90 seconds. ' + (st.best.ess || st.best.all ? 'Best: ' + Math.max(st.best.ess || 0, st.best.all || 0) : 'Set your first score'))
+    + topic('progress', 'ti-prog', '%', 'Your progress', 'Accuracy by rhythm and by skill') + '</div>'
+    + '<div class="blk note" style="margin-top:14px"><p><b>Teaching strips.</b> These are drawn by the page from textbook criteria, so they are cleaner than a real monitor: no artifact, one lead. Practice here, then read real strips with your preceptor. Treat the patient, not the monitor.</p></div>';
+}
+
+/* ── Lessons ──────────────────────────────────────────────────────────── */
+var LESSONS = [
+  { t: 'The paper', s: 'Boxes, seconds and millivolts', b: [
+    ['p', 'Monitors print at <b>25 mm per second</b>. One <b>small box</b> is 1 mm wide: <b>0.04 seconds</b>. One <b>big box</b> is five small boxes: <b>0.20 seconds</b>. Five big boxes make one second, so a <b>6-second strip is 30 big boxes</b>.'],
+    ['p', 'Up and down is voltage. At standard gain, <b>10 mm (two big boxes) is 1 mV</b>.'],
+    ['p', 'Most monitors print a mark every three seconds along the top. Two of those spaces make a 6-second strip, the one you use to count the rate.'],
+    ['strip', 'nsr', ''],
+    ['check', 'How long is one big box?', ['0.04 s', '0.20 s', '0.50 s', '1 s'], 1, 'Five small boxes of 0.04 s each: 0.20 s.'],
+    ['check', 'How many seconds does a strip 30 big boxes long cover?', ['3', '5', '6', '10'], 2, '30 × 0.20 s = 6 seconds.']
+  ]},
+  { t: 'The waves', s: 'P, QRS, T and the intervals between them', b: [
+    ['p', 'The <b>P wave</b> is the atria depolarizing: small, rounded and upright in lead II. The <b>QRS</b> is the ventricles depolarizing: tall and sharp. The <b>T wave</b> is the ventricles recovering.'],
+    ['p', 'The <b>PR interval</b> runs from the start of the P wave to the start of the QRS: the trip from the atria through the AV node. Normal is <b>0.12–0.20 s</b> (3 to 5 small boxes).'],
+    ['p', 'The <b>QRS</b> is measured from where it leaves the baseline to where it returns. Under <b>0.12 s</b> (3 small boxes) is narrow; 0.12 s or more is wide.'],
+    ['strip', 'nsr', 'waves'],
+    ['check', 'Which range is a normal PR interval?', ['0.04–0.10 s', '0.12–0.20 s', '0.20–0.30 s', 'Over 0.30 s'], 1, 'Normal PR: 0.12 to 0.20 seconds, 3 to 5 small boxes.'],
+    ['check', 'A QRS four small boxes wide measures…', ['0.08 s, narrow', '0.12 s, wide', '0.16 s, wide', '0.20 s, wide'], 2, '4 × 0.04 s = 0.16 s. Anything 0.12 s or more is wide.']
+  ]},
+  { t: 'Heart rate, three ways', s: 'Six-second, 300 and 1500 methods', b: [
+    ['p', '<b>Six-second method:</b> count the QRS complexes in six seconds and multiply by 10. It works for every rhythm, and it is the one to use when the rhythm is <b>irregular</b>.'],
+    ['strip', 'afib', 'count'],
+    ['p', '<b>300 method:</b> count the big boxes between two R waves and divide into 300. One box is 300, then 150, 100, 75, 60, 50. Quick, but only for <b>regular</b> rhythms.'],
+    ['p', '<b>1500 method:</b> count the small boxes between two R waves and divide into 1500. The most precise, and also only for <b>regular</b> rhythms.'],
+    ['strip', 'nsr', 'rr'],
+    ['check', 'Regular rhythm, 20 small boxes from R to R. The rate?', ['60', '75', '100', '150'], 1, '1500 ÷ 20 = 75. By the 300 method that is 4 big boxes: 300 ÷ 4 = 75.'],
+    ['check', 'Irregular rhythm, 9 QRS complexes in six seconds. The rate?', ['54', '90', '100', '150'], 1, 'Irregular: use the six-second method. 9 × 10 = 90.']
+  ]},
+  { t: 'Regular or not?', s: 'Four patterns of R-R spacing', b: [
+    ['p', 'Compare the <b>R-R intervals</b> across the strip, with calipers or by marking two R waves on a piece of paper and sliding it along.'],
+    ['p', '<b>Regular:</b> every R-R the same. <b>Regular, interrupted:</b> regular except for an early beat or a pause. <b>Irregular with a pattern:</b> the irregularity repeats, as in bigeminy or Wenckebach group beating. <b>Irregularly irregular:</b> no two the same and no pattern, as in atrial fibrillation.'],
+    ['strip', 'pvc', 'qrs'],
+    ['p', 'Above: regular, interrupted by an early beat. Below: irregularly irregular.'],
+    ['strip', 'afib', 'qrs'],
+    ['check', 'R-R intervals all different, no pattern, and no P waves. What is the regularity, and the likely rhythm?', ['Regular: sinus tachycardia', 'Patterned: Wenckebach', 'Irregularly irregular: atrial fibrillation', 'Interrupted: PVCs'], 2, 'Irregularly irregular with no P waves is atrial fibrillation.']
+  ]},
+  { t: 'P waves and the PR', s: 'The atria, the AV node, and the blocks', b: [
+    ['p', 'Ask four questions. Are there P waves? Are they upright and alike? Is there one P for every QRS? Is there a QRS for every P?'],
+    ['p', 'Then the PR. <b>Over 0.20 s, the same every beat:</b> first-degree AV block. <b>Getting longer until a beat drops:</b> second-degree type I (Wenckebach). <b>The same every beat, then a beat drops:</b> second-degree type II. <b>No relationship at all:</b> third-degree (complete) block. <b>Inverted P with a short PR:</b> junctional.'],
+    ['strip', 'avb1', 'pr'],
+    ['p', 'Above: first-degree block. Below: Wenckebach. The orange marker is the P wave that did not conduct.'],
+    ['strip', 'avb2i', 'p'],
+    ['check', 'The PR lengthens 0.18, 0.28, 0.34, then a P wave has no QRS. This is…', ['First-degree AV block', 'Second-degree type I (Wenckebach)', 'Second-degree type II', 'Third-degree AV block'], 1, 'Progressive lengthening until a dropped beat is Wenckebach.'],
+    ['check', 'P waves regular, QRS complexes regular and slower, PR different every beat with no pattern. This is…', ['Wenckebach', '2:1 AV block', 'Third-degree AV block', 'Sinus arrhythmia'], 2, 'Two independent rhythms: complete (third-degree) AV block.']
+  ]},
+  { t: 'The QRS: narrow or wide', s: 'Where the beat started', b: [
+    ['p', 'A <b>narrow QRS (under 0.12 s)</b> means the impulse came down the normal pathway, so it started above the ventricles: sinus, atrial or junctional.'],
+    ['p', 'A <b>wide QRS (0.12 s or more)</b> started in the ventricles, or travelled an abnormal path: a bundle branch block, a pacemaker, or aberrant conduction.'],
+    ['strip', 'svt', 'qrsw'],
+    ['p', 'Above: narrow and fast (SVT). Below: wide and fast (VT).'],
+    ['strip', 'vt', 'qrsw'],
+    ['p', '<b>Wide and fast: treat as VT until proven otherwise</b> (Protocol II-4). Check for a pulse first.'],
+    ['check', 'Regular rhythm at 180, QRS 0.16 s, no P waves. Treat it as…', ['Sinus tachycardia', 'SVT', 'Ventricular tachycardia', 'Atrial flutter'], 2, 'Wide-complex tachycardia is VT until proven otherwise.']
+  ]},
+  { t: 'Put it together: five steps', s: 'Rate, rhythm, P, PR, QRS, then name it', b: [
+    ['p', 'Read every strip in the same order, every time: <b>1 Rate. 2 Regularity. 3 P waves. 4 PR interval. 5 QRS width.</b> Then name it. Then look at the patient.'],
+    ['walk', 'ess'],
+    ['p', 'Ready? <a href="#name">Name the rhythm</a> has a <b>guided</b> option that walks you through the five steps on every strip.']
+  ]},
+  { t: 'Rhythms that cannot wait', s: 'Shockable, not shockable, and pads-on rhythms', b: [
+    ['p', '<b>Shockable:</b> ventricular fibrillation and pulseless VT, polymorphic VT (torsades) included. Defibrillate and do CPR.'],
+    ['strip', 'vf', ''],
+    ['p', '<b>Not shockable:</b> asystole, and PEA, which is any organized rhythm without a pulse. The monitor cannot tell you there is a pulse; your hands can.'],
+    ['p', 'Confirm asystole: leads attached, gain up, and a second lead, because fine VF can hide.'],
+    ['strip', 'asys', ''],
+    ['p', '<b>Pads on and ready to pace:</b> symptomatic bradycardia, Mobitz II and third-degree block (Protocol II-1). <b>Fast and unstable with a pulse:</b> synchronized cardioversion under Protocols II-2 to II-4.'],
+    ['p', 'Reading the rhythm is every level\'s job (V-14). The drugs, synchronized cardioversion (V-15) and pacing (V-16) are Paramedic scope; an AEMT identifies the rhythm and reports it to the Paramedic.'],
+    ['check', 'An organized rhythm on the monitor, and no pulse. What is it, and what do you do?', ['VF: defibrillate', 'PEA: CPR, not a shock', 'Sinus rhythm: monitor', 'Asystole: pace'], 1, 'Any organized rhythm without a pulse is PEA. Start CPR; PEA is not shockable.'],
+    ['p', '<a href="protocols.html?p=17&amp;y=549">Open Protocols II-1 to II-4</a> &middot; <a href="protocols.html?p=100&amp;y=89">V-14 Cardiac monitoring</a> &middot; <a href="protocols.html?p=101&amp;y=191">V-15 Synchronized cardioversion</a> &middot; <a href="protocols.html?p=102&amp;y=302">V-16 Transcutaneous pacing</a>']
+  ]}
+];
+function viewLearn(){
+  var h = back('home', 'Home') + '<div class="t-kick">Learn</div><h1 class="t-title">The method</h1>';
+  LESSONS.forEach(function(L, i){
+    var done = st.lessons[i] ? ' · done' : '';
+    h += topic('learn/' + i, 'ti-learn', String(i + 1), esc(L.t), esc(L.s) + done);
+  });
+  h += '<div class="blk" style="margin-top:12px"><h2>Sources</h2><ul class="refs">'
+    + '<li>Panchal AR, et al. Part 3: Adult Basic and Advanced Life Support. 2020 AHA Guidelines for CPR and ECC. <i>Circulation</i> 2020;142:S366–S468.</li>'
+    + '<li>Kusumoto FM, et al. 2018 ACC/AHA/HRS Guideline on the Evaluation and Management of Patients With Bradycardia and Cardiac Conduction Delay. <i>Circulation</i> 2019;140:e382–e482.</li>'
+    + '<li>Page RL, et al. 2015 ACC/AHA/HRS Guideline for the Management of Adult Patients With Supraventricular Tachycardia. <i>Circulation</i> 2016;133:e506–e574.</li>'
+    + '<li>Surawicz B, et al. AHA/ACCF/HRS Recommendations for the Standardization and Interpretation of the ECG, Part III: Intraventricular Conduction Disturbances. <i>Circulation</i> 2009;119:e235–e240.</li>'
+    + '<li>AMR Kansas City Medical Protocols 2026: II-1 to II-4, V-14 to V-16.</li></ul></div>';
+  app.innerHTML = h;
+}
+function viewLesson(i){
+  var L = LESSONS[i]; if(!L){ go('learn'); return; }
+  var h = back('learn', 'Lessons') + '<div class="t-kick">Lesson ' + (i + 1) + ' of ' + LESSONS.length + '</div><h1 class="t-title">' + esc(L.t) + '</h1>';
+  var strips = [], checks = 0;
+  L.b.forEach(function(b, j){
+    if(b[0] === 'p') h += '<div class="blk"><p>' + b[1] + '</p></div>';
+    else if(b[0] === 'strip'){
+      var id = 'ls' + j;
+      h += stripHTML(id, null, '<button type="button" class="strip-btn" data-again="' + j + '">New example</button>');
+      strips.push([id, b[1], b[2], j]);
+    } else if(b[0] === 'check'){
+      checks++;
+      h += '<div class="blk" data-check="' + j + '"><h2>Check</h2><p class="q" style="font-size:15px">' + esc(b[1]) + '</p><div class="opts">'
+        + b[2].map(function(o, k){ return '<button type="button" class="opt" data-ck="' + j + '" data-k="' + k + '">' + esc(o) + '</button>'; }).join('')
+        + '</div><div class="fb-slot"></div></div>';
+    } else if(b[0] === 'walk'){
+      h += '<div class="blk" id="walk"></div>';
+    }
+  });
+  h += '<div class="btn-row">' + (i > 0 ? '<a class="btn alt" href="#learn/' + (i - 1) + '">&larr; Previous</a>' : '')
+    + (i < LESSONS.length - 1 ? '<a class="btn" href="#learn/' + (i + 1) + '" data-done="' + i + '">Next lesson &rarr;</a>' : '<a class="btn rose" href="#name" data-done="' + i + '">Start practicing &rarr;</a>') + '</div>';
+  app.innerHTML = h;
+  strips.forEach(function(s){ paint(s[0], make(s[1], seed()), { marks: s[2] || null }); });
+  app.onclick = function(e){
+    var ag = e.target.closest('[data-again]');
+    if(ag){ var s = strips.filter(function(x){ return x[3] === +ag.dataset.again; })[0]; paint(s[0], make(s[1], seed()), { marks: s[2] || null, zoom: zoomOf(s[0]) }); return; }
+    var ck = e.target.closest('[data-ck]');
+    if(ck){
+      var b = L.b[+ck.dataset.ck], k = +ck.dataset.k, wrap = ck.closest('[data-check]');
+      wrap.querySelectorAll('.opt').forEach(function(o, x){ o.disabled = true; if(x === b[3]) o.classList.add('ok'); else if(x === k) o.classList.add('no'); else o.classList.add('dim'); });
+      wrap.querySelector('.fb-slot').innerHTML = '<div class="fb ' + (k === b[3] ? 'ok' : 'no') + '"><div class="fb-h">' + (k === b[3] ? 'Correct' : 'Not quite') + '</div><p>' + esc(b[4]) + '</p></div>';
+      say(k === b[3] ? 'Correct' : 'Not quite. ' + b[4]);
+      return;
+    }
+    var dn = e.target.closest('[data-done]');
+    if(dn){ st.lessons[dn.dataset.done] = 1; save(); }
+    if(zoomClick(e)) return;
+  };
+  if(document.getElementById('walk')) walkThrough();
+}
+function walkThrough(){
+  var box = document.getElementById('walk'), id = weightedPick(SETS[0].ids.filter(function(x){ return !NO_GUIDE[x]; }), null), S = make(id, seed());
+  var steps = guideSteps(S, R), shown = 0;
+  function draw(){
+    var h = '<h2>Worked example</h2>' + stripHTML('wk', null, '<button type="button" class="strip-btn" data-walk-new>New strip</button>') + '<div class="done-steps">';
+    for(var k = 0; k < shown && k < steps.length; k++){
+      var okv = steps[k].opts.filter(function(o){ return o.ok; })[0];
+      h += '<div><b>' + esc(steps[k].q) + ':</b> ' + esc(okv ? okv.t : '') + '</div>';
+    }
+    if(shown > steps.length - 1) h += '<div><b>Name it:</b> ' + esc(BY[id].name) + '</div>';
+    h += '</div>' + (shown <= steps.length - 1 ? '<button type="button" class="btn" data-walk-next>Show step ' + (shown + 1) + '</button>' : '<button type="button" class="btn alt" data-walk-new>Try another</button>');
+    box.innerHTML = h;
+    paint('wk', S, { marks: ['', 'count', 'qrs', 'p', 'p pr', 'p pr qrsw spk'][Math.min(shown, 5)] || null });
+  }
+  box.onclick = function(e){
+    if(e.target.closest('[data-walk-next]')){ shown++; draw(); e.stopPropagation(); }
+    else if(e.target.closest('[data-walk-new]')){ walkThrough(); e.stopPropagation(); }
+  };
+  draw();
+}
+
+/* ── Library ──────────────────────────────────────────────────────────── */
+function accTxt(id){ var b = st.name[id]; return b && b.n ? Math.round(b.ok / b.n * 100) + '% of ' + b.n : ''; }
+function viewLibrary(){
+  var h = back('home', 'Home') + '<div class="t-kick">Learn</div><h1 class="t-title">Rhythm library</h1>';
+  Object.keys(F).forEach(function(f){
+    h += '<div class="sec">' + F[f] + '</div>';
+    RH.filter(function(x){ return x.fam === f; }).forEach(function(x){
+      h += '<a class="lib-row" href="#rhythm/' + x.id + '"><span class="lib-n">' + esc(x.name) + '<span class="lib-s">' + esc(x.clue) + '</span></span><span class="acc">' + accTxt(x.id) + '</span><span class="topic-arr" aria-hidden="true">&rsaquo;</span></a>';
+    });
+  });
+  app.innerHTML = h;
+}
+function viewRhythm(id){
+  var x = BY[id], S = make(id, seed());
+  var h = back('library', 'Library') + '<div class="t-kick">' + F[x.fam] + '</div><h1 class="t-title">' + esc(x.name) + '</h1>'
+    + stripHTML('rs', null, '<button type="button" class="strip-btn" data-mk aria-pressed="false">Markers</button><button type="button" class="strip-btn" data-new>New example</button>')
+    + '<div class="legend" id="lg" hidden>' + LEGEND + '</div>'
+    + '<div class="blk"><dl class="crit">' + Object.keys(x.crit).map(function(k){ return '<dt>' + esc(k) + '</dt><dd>' + esc(x.crit[k]) + '</dd>'; }).join('') + '</dl></div>'
+    + '<div class="blk"><h2>The clue</h2><p>' + esc(x.clue) + '</p></div>'
+    + '<div class="blk note"><h2>Watch out</h2><p>' + esc(x.pit) + '</p></div>'
+    + (x.field ? '<div class="blk"><h2>In the field</h2><p>' + esc(x.field) + '</p>' + protoLinks(x.field + ' ' + x.pit) + '</div>' : (protoLinks(x.pit) ? '<div class="blk">' + protoLinks(x.pit) + '</div>' : ''))
+    + '<div class="blk"><h2>Often confused with</h2><p>' + x.conf.map(function(c){ return '<a href="#rhythm/' + c + '">' + esc(BY[c].name) + '</a>'; }).join(' &middot; ') + '</p></div>'
+    + '<div class="btn-row"><button type="button" class="btn rose" data-drill>Practice this one against its look-alikes</button></div>';
+  app.innerHTML = h;
+  var mk = false;
+  function draw(){ paint('rs', S, { marks: mk ? 'p qrsw pr spk' : null, zoom: zoomOf('rs') }); }
+  draw();
+  app.onclick = function(e){
+    if(e.target.closest('[data-new]')){ S = make(id, seed()); draw(); return; }
+    var m = e.target.closest('[data-mk]');
+    if(m){ mk = !mk; m.setAttribute('aria-pressed', String(mk)); document.getElementById('lg').hidden = !mk; draw(); return; }
+    if(e.target.closest('[data-drill]')){ sess = newNameSess({ pool: [id].concat(x.conf), label: x.name + ' & look-alikes' }); go('name/play'); return; }
+    zoomClick(e);
+  };
+}
+var PROTO = [[/II-[1-4]/, 'protocols.html?p=17&amp;y=549', 'Protocols II-1 to II-4'], [/III-14/, 'protocols.html?p=66&amp;y=389', 'III-14 Magnesium sulfate'],
+  [/V-16/, 'protocols.html?p=102&amp;y=302', 'V-16 Transcutaneous pacing']];
+function protoLinks(text){
+  var l = PROTO.filter(function(x){ return x[0].test(text); });
+  return l.length ? '<p class="cap">' + l.map(function(x){ return '<a href="' + x[1] + '">Open ' + x[2] + '</a>'; }).join(' &middot; ') + '</p>' : '';
+}
+function zoomOf(id){ var b = document.querySelector('[data-zoom="' + id + '"]'); return b && b.getAttribute('aria-pressed') === 'true' ? 2 : 1; }
+function zoomClick(e){
+  var z = e.target.closest('[data-zoom]'); if(!z) return false;
+  var on = z.getAttribute('aria-pressed') !== 'true', id = z.dataset.zoom; z.setAttribute('aria-pressed', String(on));
+  var d = drawn[id]; if(d){ d.o.zoom = on ? 2 : 1; drawStrip(document.getElementById(id), d.S, d.o); }
+  return true;
+}
+
+/* ── Name the rhythm ──────────────────────────────────────────────────── */
+function setById(id){ return SETS.filter(function(s){ return s.id === id; })[0] || SETS[0]; }
+function newNameSess(o){
+  return { mode: 'name', pool: o.pool, label: o.label, choices: opt('choices', '4'), guided: opt('guided', false), n: 0, ok: 0, streak: 0, last: null };
+}
+function viewNameSetup(){
+  var set = opt('set', 'ess'), ch = opt('choices', '4'), gd = opt('guided', false), ad = opt('adaptive', true);
+  var h = back('home', 'Home') + '<div class="t-kick">Practice</div><h1 class="t-title">Name the rhythm</h1>'
+    + '<div class="blk"><span class="lbl" id="l-set">Rhythm set</span><div class="chips" role="group" aria-labelledby="l-set">'
+    + SETS.map(function(s){ return '<button type="button" class="chip" data-set="' + s.id + '" aria-pressed="' + (s.id === set) + '">' + esc(s.name) + ' <span class="acc">' + s.ids.length + '</span></button>'; }).join('')
+    + '</div><span class="lbl" id="l-ch">Answer from</span><div class="chips" role="group" aria-labelledby="l-ch">'
+    + '<button type="button" class="chip" data-ch="4" aria-pressed="' + (ch === '4') + '">Four choices</button><button type="button" class="chip" data-ch="all" aria-pressed="' + (ch === 'all') + '">The whole set</button></div>'
+    + '<button type="button" class="toggle" data-tg="guided" aria-pressed="' + gd + '"><span class="sw" aria-hidden="true"></span><span><span class="toggle-t">Guided: five steps first</span><span class="toggle-s">Rate, regularity, P waves, PR and QRS before you name it</span></span></button>'
+    + '<button type="button" class="toggle" data-tg="adaptive" aria-pressed="' + ad + '"><span class="sw" aria-hidden="true"></span><span><span class="toggle-t">Show my weak rhythms more often</span><span class="toggle-s">Rhythms you miss come back sooner</span></span></button>'
+    + '<div class="btn-row"><button type="button" class="btn rose" data-start>Start</button></div></div>'
+    + '<p class="cap">Every strip is new. There is no end; stop whenever you like.</p>';
+  app.innerHTML = h;
+  app.onclick = function(e){
+    var b;
+    if((b = e.target.closest('[data-set]'))){ st.opt.set = b.dataset.set; save(); viewNameSetup(); focusSel('[data-set="' + b.dataset.set + '"]'); }
+    else if((b = e.target.closest('[data-ch]'))){ st.opt.choices = b.dataset.ch; save(); viewNameSetup(); focusSel('[data-ch="' + b.dataset.ch + '"]'); }
+    else if((b = e.target.closest('[data-tg]'))){ st.opt[b.dataset.tg] = b.getAttribute('aria-pressed') !== 'true'; save(); viewNameSetup(); focusSel('[data-tg="' + b.dataset.tg + '"]'); }
+    else if(e.target.closest('[data-start]')){ var s = setById(opt('set', 'ess')); sess = newNameSess({ pool: s.ids.slice(), label: s.name }); go('name/play'); }
+  };
+}
+function focusSel(sel){ var el = app.querySelector(sel); if(el) el.focus(); }
+function playName(){
+  if(!sess || sess.mode !== 'name'){ var s = setById(opt('set', 'ess')); sess = newNameSess({ pool: s.ids.slice(), label: s.name }); }
+  var id = weightedPick(sess.pool, sess.last); sess.last = id;
+  var S = make(id, seed()), steps = sess.guided && !NO_GUIDE[id] ? guideSteps(S, R) : [], si = 0, stepRes = [];
+  var nameQ = { q: 'Name the rhythm', opts: nameOpts(S, sess.pool, sess.choices, R) };
+  current = { S: S, steps: steps, nameQ: nameQ };
+  function header(){
+    return back('name', 'Settings') + '<div class="bar"><span class="bar-t">' + esc(sess.label) + '</span>'
+      + pills() + '</div>'
+      + '<h1 class="sr">Name the rhythm</h1>' + stripHTML('ps');
+  }
+  function renderQ(){
+    var q = si < steps.length ? steps[si] : nameQ, many = q.opts.length > 4;
+    var h = header();
+    if(steps.length){
+      h += '<div class="steps" aria-hidden="true">' + steps.map(function(s, k){ return '<span class="' + (k < si ? (stepRes[k] ? 'ok' : 'no') : k === si ? 'on' : '') + '"></span>'; }).join('') + '<span class="' + (si >= steps.length ? 'on' : '') + '"></span></div>';
+      if(si > 0) h += '<div class="done-steps">' + steps.slice(0, si).map(function(s){ var okv = s.opts.filter(function(o){ return o.ok; })[0]; return '<div><b>' + esc(s.q.replace(/^Step \d · /, '')) + ':</b> ' + esc(okv.t) + '</div>'; }).join('') + '</div>';
+    }
+    h += '<div class="q" id="qq">' + esc(q.q) + (q.sub ? '<small>' + esc(q.sub) + '</small>' : '') + '</div>'
+      + '<div class="opts' + (many ? ' many' : '') + '" role="group" aria-labelledby="qq">' + q.opts.map(function(o, k){ return '<button type="button" class="opt" data-o="' + k + '">' + esc(o.t) + '</button>'; }).join('') + '</div><div id="fb"></div>';
+    app.innerHTML = h;
+    paint('ps', S, { zoom: sess.zoom || 1, marks: si >= 1 && steps.length ? (si >= 4 ? 'p pr' : si >= 3 ? 'p' : 'qrs') : null });
+    if(sess.zoom === 2){ var zb = app.querySelector('[data-zoom="ps"]'); if(zb) zb.setAttribute('aria-pressed', 'true'); }
+  }
+  function answer(k){
+    var q = si < steps.length ? steps[si] : nameQ, o = q.opts[k], ok = o.ok;
+    var btns = app.querySelectorAll('.opt');
+    btns.forEach(function(b, x){ b.disabled = true; if(q.opts[x].ok) b.classList.add('ok'); else if(x === k) b.classList.add('no'); else b.classList.add('dim'); });
+    if(si < steps.length){
+      stepRes[si] = ok; record('meas', 'g_' + q.id, ok);
+      var okv = q.opts.filter(function(x){ return x.ok; }).map(function(x){ return x.t; }).join(' or ');
+      document.getElementById('fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><div class="fb-h">' + (ok ? 'Right' : 'Not quite: ' + esc(okv)) + '</div></div>'
+        + '<div class="next-row"><button type="button" class="btn" data-step>Next step &rarr;</button></div>';
+      say(ok ? 'Right' : 'Not quite. ' + okv);
+      app.querySelector('[data-step]').focus();
+      return;
+    }
+    sess.n++; if(ok){ sess.ok++; sess.streak++; } else sess.streak = 0;
+    if(sess.streak > st.streakBest){ st.streakBest = sess.streak; }
+    record('name', id, ok);
+    updatePills();
+    var x = BY[id], picked = BY[o.v];
+    var h = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><div class="fb-h">' + (ok ? 'Correct: ' : 'It is ') + esc(x.name) + '</div>'
+      + '<dl class="facts">' + facts(S).map(function(f){ return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>'
+      + '<p><b>The clue:</b> ' + esc(x.clue) + '</p>'
+      + (!ok ? '<p><b>' + esc(picked.name) + '</b> would need: ' + esc(picked.clue) + '</p>' : '')
+      + '<p><a href="#rhythm/' + x.id + '">Read about ' + esc(x.name) + '</a></p></div>'
+      + '<div class="legend">' + LEGEND + '</div>'
+      + '<div class="next-row"><button type="button" class="btn rose" data-next>Next strip &rarr;</button></div>';
+    document.getElementById('fb').innerHTML = h;
+    paint('ps', S, { zoom: sess.zoom || 1, marks: 'p pr qrsw spk' });
+    var cv = document.getElementById('ps'); if(cv) cv.setAttribute('aria-label', 'Six-second rhythm strip: ' + x.name);
+    save();
+    say((ok ? 'Correct. ' : 'It is ') + x.name);
+    app.querySelector('[data-next]').focus();
+  }
+  app.onclick = function(e){
+    var b = e.target.closest('[data-o]');
+    if(b && !b.disabled){ answer(+b.dataset.o); return; }
+    if(e.target.closest('[data-step]')){ si++; renderQ(); var f = app.querySelector('.opt'); if(f) f.focus(); return; }
+    if(e.target.closest('[data-next]')){ playName(); var f2 = app.querySelector('.opt'); if(f2) f2.focus(); return; }
+    var z = e.target.closest('[data-zoom]'); if(z){ zoomClick(e); sess.zoom = z.getAttribute('aria-pressed') === 'true' ? 2 : 1; }
+  };
+  renderQ();
+}
+
+/* ── Measure ──────────────────────────────────────────────────────────── */
+var M_SKILLS = [['mixed', 'Mixed'], ['rate', 'Heart rate'], ['reg', 'Regularity'], ['pr', 'PR interval'], ['qrs', 'QRS width']];
+function pills(){
+  return '<span class="pill" id="p-score">' + sess.ok + ' / ' + sess.n + '</span><span class="pill' + (sess.streak >= 5 ? ' hot' : '') + '" id="p-streak">streak ' + sess.streak + '</span>';
+}
+function updatePills(){
+  var a = document.getElementById('p-score'), b = document.getElementById('p-streak');
+  if(a) a.textContent = sess.ok + ' / ' + sess.n;
+  if(b){ b.textContent = 'streak ' + sess.streak; b.classList.toggle('hot', sess.streak >= 5); }
+}
+function viewMeasureSetup(){
+  var h = back('home', 'Home') + '<div class="t-kick">Practice</div><h1 class="t-title">Measure</h1>'
+    + '<div class="blk"><p>One measurement at a time, on strips from every rhythm family. After each answer the measurement is drawn onto the strip.</p></div>';
+  M_SKILLS.forEach(function(s){
+    var b = s[0] === 'mixed' ? null : st.meas[s[0]];
+    h += topic('measure/play/' + s[0], 'ti-meas', s[0] === 'mixed' ? '∗' : s[0] === 'rate' ? '#' : s[0] === 'reg' ? '≈' : s[0] === 'pr' ? 'PR' : 'Q', s[1],
+      s[0] === 'mixed' ? 'All four, at random' : (b && b.n ? Math.round(b.ok / b.n * 100) + '% of ' + b.n : 'Not started'));
+  });
+  app.innerHTML = h;
+}
+function playMeasure(skill){
+  if(!sess || sess.mode !== 'measure' || sess.skill !== skill) sess = { mode: 'measure', skill: skill, n: 0, ok: 0, streak: 0, last: null };
+  var sk, S, tries = 0;
+  do {
+    sk = skill === 'mixed' ? R.p(['rate', 'reg', 'pr', 'qrs']) : skill;
+    var id = weightedPick(IDS.filter(function(x){ return x !== sess.last; }), null);
+    S = make(id, seed());
+  } while(!MEASURE[sk].ok(S) && ++tries < 200);
+  sess.last = S.id;
+  var Q = measureQ(sk, S, R);
+  current = { S: S, Q: Q, skill: sk };
+  var name = M_SKILLS.filter(function(s){ return s[0] === skill; })[0][1];
+  var h = back('measure', 'Measure') + '<div class="bar"><span class="bar-t">' + esc(name) + '</span>' + pills() + '</div>'
+    + '<h1 class="sr">Measure: ' + esc(name) + '</h1>' + stripHTML('ms')
+    + '<div class="q" id="qq">' + esc(Q.q) + '<small>' + esc(Q.sub) + '</small></div>'
+    + '<div class="opts' + (Q.opts.length === 4 && sk !== 'reg' ? ' two' : '') + '" role="group" aria-labelledby="qq">' + Q.opts.map(function(o, k){ return '<button type="button" class="opt" data-o="' + k + '">' + esc(o.t) + '</button>'; }).join('') + '</div><div id="fb"></div>';
+  app.innerHTML = h;
+  paint('ms', S, { zoom: sess.zoom || 1 });
+  if(sess.zoom === 2){ var zb = app.querySelector('[data-zoom="ms"]'); if(zb) zb.setAttribute('aria-pressed', 'true'); }
+  app.onclick = function(e){
+    var b = e.target.closest('[data-o]');
+    if(b && !b.disabled){
+      var k = +b.dataset.o, ok = Q.opts[k].ok;
+      app.querySelectorAll('.opt').forEach(function(x, i){ x.disabled = true; if(Q.opts[i].ok) x.classList.add('ok'); else if(i === k) x.classList.add('no'); else x.classList.add('dim'); });
+      sess.n++; if(ok){ sess.ok++; sess.streak++; } else sess.streak = 0;
+      if(sess.streak > st.streakBest) st.streakBest = sess.streak;
+      record('meas', sk, ok);
+      updatePills();
+      var right = Q.opts.filter(function(o){ return o.ok; })[0].t;
+      document.getElementById('fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><div class="fb-h">' + (ok ? 'Correct: ' : 'The answer: ') + esc(right) + '</div>'
+        + '<p>' + esc(explain(sk, S)) + '</p><p>This strip: <a href="#rhythm/' + S.id + '">' + esc(BY[S.id].name) + '</a></p></div>'
+        + '<div class="next-row"><button type="button" class="btn" data-next>Next strip &rarr;</button></div>';
+      paint('ms', S, { zoom: sess.zoom || 1, marks: Q.marks });
+      say((ok ? 'Correct. ' : 'The answer is ') + right);
+      app.querySelector('[data-next]').focus();
+      return;
+    }
+    if(e.target.closest('[data-next]')){ playMeasure(skill); var f = app.querySelector('.opt'); if(f) f.focus(); return; }
+    var z = e.target.closest('[data-zoom]'); if(z){ zoomClick(e); sess.zoom = z.getAttribute('aria-pressed') === 'true' ? 2 : 1; }
+  };
+}
+function explain(sk, S){
+  var k = S.key;
+  if(sk === 'rate') return k.how === '1500' ? 'Regular, so 1500 ÷ ' + fmtBoxes(k.boxes) + ' small boxes between R waves = ' + k.rate + '. The six-second count (' + k.n + ' × 10 = ' + k.n * 10 + ') is the quick check.'
+                                           : 'Not regular, so count the complexes in six seconds: ' + k.n + ' × 10 = ' + k.rate + '.';
+  if(sk === 'reg') return {
+    regular: 'Every R-R interval is the same.',
+    interrupted: 'The R-R intervals are the same except where an early beat or a pause breaks in.',
+    patterned: 'The R-R intervals change, but the change repeats: grouped beats, pairs, or a breathing cycle.',
+    irregular: 'No two R-R intervals alike and no pattern: irregularly irregular.' }[k.reg];
+  if(sk === 'pr') return 'From the start of the P wave to the start of the QRS: ' + fmtBoxes(Math.round(k.pr / BOX * 10) / 10) + ' small boxes × 0.04 s = ' + k.pr.toFixed(2) + ' s. ' + (k.pr > 0.2 ? 'Over 0.20 s is prolonged.' : k.pr < 0.12 ? 'Under 0.12 s is short.' : 'Normal is 0.12–0.20 s.');
+  return 'From where the QRS leaves the baseline to where it returns: ' + fmtBoxes(Math.round(k.qrsW / BOX * 10) / 10) + ' small boxes × 0.04 s = ' + k.qrsW.toFixed(2) + ' s, ' + (k.qrsW >= 0.12 ? 'wide (0.12 s or more).' : 'narrow (under 0.12 s).');
+}
+
+/* ── Speed round ──────────────────────────────────────────────────────── */
+var SPEED_S = 90;
+function viewSpeedSetup(){
+  var h = back('home', 'Home') + '<div class="t-kick">Practice</div><h1 class="t-title">Speed round</h1>'
+    + '<div class="blk"><p>Ninety seconds. Name as many strips as you can from four choices. A wrong answer shows the right one for a moment, then the next strip comes up.</p></div>';
+  [['ess', 'Essentials', SETS[0].ids.length + ' rhythms every provider should know'], ['all', 'Everything', 'All ' + RH.length + ' rhythms']].forEach(function(s){
+    h += '<button type="button" class="topic" data-sp="' + s[0] + '"><span class="topic-ico ti-speed" aria-hidden="true">90</span><span class="topic-b"><span class="topic-q">' + s[1] + '</span><span class="topic-s">' + s[2] + (st.best[s[0]] ? ' · best ' + st.best[s[0]] : '') + '</span></span><span class="topic-arr" aria-hidden="true">&rsaquo;</span></button>';
+  });
+  app.innerHTML = h;
+  app.onclick = function(e){ var b = e.target.closest('[data-sp]'); if(b){ sess = { mode: 'speed', set: b.dataset.sp, n: 0, ok: 0, misses: [], end: 0, last: null }; go('speed/play'); } };
+}
+function playSpeed(){
+  if(!sess || sess.mode !== 'speed'){ go('speed'); return; }
+  var pool = setById(sess.set).ids;
+  sess.end = Date.now() + SPEED_S * 1000;
+  var lock = false, S, opts;
+  function left(){ return Math.max(0, Math.ceil((sess.end - Date.now()) / 1000)); }
+  function next(){
+    var id = weightedPick(pool, sess.last); sess.last = id;
+    S = make(id, seed()); opts = nameOpts(S, pool, '4', R); current = { S: S, opts: opts };
+    app.innerHTML = back('speed', 'Stop') + '<div class="bar"><span class="timer" id="tm">' + left() + '</span><span class="bar-t">seconds left</span><span class="pill">' + sess.ok + ' right</span></div>'
+      + '<h1 class="sr">Speed round</h1>' + stripHTML('sp')
+      + '<div class="opts" role="group" aria-label="Name the rhythm">' + opts.map(function(o, k){ return '<button type="button" class="opt" data-o="' + k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>';
+    paint('sp', S, {});
+    lock = false;
+    if(sess.n){ var f = app.querySelector('.opt'); if(f) f.focus(); }
+  }
+  function finish(){
+    clearInterval(timer); timer = null;
+    var key = sess.set, best = st.best[key] || 0, isBest = sess.ok > best;
+    if(isBest){ st.best[key] = sess.ok; save(); }
+    var h = back('speed', 'Speed round') + '<div class="t-kick">Speed round · ' + esc(setById(key).name) + '</div><h1 class="t-title">' + sess.ok + ' right' + (isBest ? ', a new best' : '') + '</h1>'
+      + '<div class="stats"><div class="stat"><div class="stat-n">' + sess.n + '</div><div class="stat-l">answered</div></div><div class="stat"><div class="stat-n">' + (sess.n ? Math.round(sess.ok / sess.n * 100) + '%' : '—') + '</div><div class="stat-l">accuracy</div></div><div class="stat"><div class="stat-n">' + Math.max(best, sess.ok) + '</div><div class="stat-l">best</div></div></div>';
+    if(sess.misses.length){
+      h += '<div class="sec">Review your misses</div>';
+      sess.misses.forEach(function(m, i){ h += stripHTML('mv' + i, 'You said ' + esc(BY[m.said].name) + ' · it was ' + esc(BY[m.S.id].name)); });
+    }
+    h += '<div class="btn-row"><button type="button" class="btn rose" data-again>Go again</button><a class="btn alt" href="#home">Home</a></div>';
+    app.innerHTML = h;
+    sess.misses.forEach(function(m, i){ paint('mv' + i, m.S, { marks: 'p pr qrsw spk' }); });
+    app.onclick = function(e){ if(e.target.closest('[data-again]')){ sess = { mode: 'speed', set: key, n: 0, ok: 0, misses: [], end: 0, last: null }; playSpeed(); } else zoomClick(e); };
+    say(sess.ok + ' right');
+  }
+  app.onclick = function(e){
+    var b = e.target.closest('[data-o]');
+    if(!b || lock) { zoomClick(e); return; }
+    lock = true;
+    var k = +b.dataset.o, ok = opts[k].ok;
+    sess.n++; if(ok) sess.ok++; else sess.misses.push({ S: S, said: opts[k].v });
+    record('name', S.id, ok);
+    app.querySelectorAll('.opt').forEach(function(x, i){ x.disabled = true; if(opts[i].ok) x.classList.add('ok'); else if(i === k) x.classList.add('no'); });
+    setTimeout(function(){ if(sess && sess.mode === 'speed' && timer) next(); }, ok ? 250 : 900);
+  };
+  timer = setInterval(function(){
+    var el = document.getElementById('tm'), l = left();
+    if(el){ el.textContent = l; el.classList.toggle('low', l <= 10); }
+    if(l <= 0) finish();
+  }, 250);
+  next();
+}
+
+/* ── Progress ─────────────────────────────────────────────────────────── */
+function viewProgress(){
+  var h = back('home', 'Home') + '<div class="t-kick">Practice</div><h1 class="t-title">Your progress</h1>';
+  var rows = RH.map(function(x){ var b = st.name[x.id] || { n: 0, ok: 0 }; return { x: x, n: b.n, p: b.n ? b.ok / b.n : -1 }; });
+  var seen = rows.filter(function(r){ return r.n; }).sort(function(a, b){ return a.p - b.p; });
+  h += '<div class="blk"><h2>Rhythms' + (seen.length ? ', weakest first' : '') + '</h2>';
+  if(!seen.length) h += '<p>Nothing yet. <a href="#name">Name a few rhythms</a> and they will show up here.</p>';
+  seen.forEach(function(r){
+    var pc = Math.round(r.p * 100);
+    h += '<div class="prow"><a href="#rhythm/' + r.x.id + '">' + esc(r.x.name) + '</a><span class="pbar" role="img" aria-label="' + pc + ' percent"><i class="' + (pc < 60 ? 'low' : pc < 85 ? 'mid' : '') + '" style="width:' + pc + '%"></i></span><span class="acc">' + pc + '% · ' + r.n + '</span></div>';
+  });
+  h += '</div><div class="blk"><h2>Measuring</h2>';
+  [['rate', 'Heart rate'], ['reg', 'Regularity'], ['pr', 'PR interval'], ['qrs', 'QRS width'], ['g_p', 'P waves (guided)']].forEach(function(s){
+    var b = st.meas[s[0]] || { n: 0, ok: 0 }, pc = b.n ? Math.round(b.ok / b.n * 100) : 0;
+    h += '<div class="prow"><span>' + s[1] + '</span><span class="pbar" role="img" aria-label="' + (b.n ? pc + ' percent' : 'not started') + '"><i class="' + (pc < 60 ? 'low' : pc < 85 ? 'mid' : '') + '" style="width:' + pc + '%"></i></span><span class="acc">' + (b.n ? pc + '% · ' + b.n : '—') + '</span></div>';
+  });
+  h += '</div><div class="btn-row"><button type="button" class="btn alt" data-reset>Reset my progress</button></div>';
+  app.innerHTML = h;
+  app.onclick = function(e){
+    if(e.target.closest('[data-reset]') && window.confirm('Clear all EKG practice progress on this device?')){
+      st = { name: {}, meas: {}, best: {}, opt: st.opt, lessons: {}, streakBest: 0 }; save(); viewProgress();
+    }
+  };
+}
+
+window.EKG.draw = drawStrip;
+window.EKG.state = function(){ return st; };
+window.EKG.current = function(){ return current; };
+window.EKG.lessons = LESSONS;
+route();
+})();
+</script>
+</body>
+</html>
