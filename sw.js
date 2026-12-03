@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v103';
+const CACHE = 'amrkc-2026-v104';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -7,6 +7,9 @@ const ASSETS = [
   './educator.jpg', './protocols-2026.pdf',
   // Protocol viewer — opens the PDF at the right page on every phone, offline
   './protocols.html', './protocols-index.js',
+  // Skills Videos list — the videos stream from YouTube, but the list of what
+  // to watch, and the protocol each one supports, should open with no signal
+  './skills-videos.js',
   './pdfjs/pdf.min.mjs', './pdfjs/pdf.worker.min.mjs',
   // Protocol Quiz and Daily 5 — one shared question bank and engine
   './quiz.html', './quiz-daily5.html', './quiz-bank.js', './quiz-kit.js', './quiz-kit.css',
