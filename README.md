@@ -58,6 +58,16 @@ Short YouTube demonstrations of the Section V procedures, grouped by the quarter
 - Nothing loads from YouTube until a video is tapped, and then it opens in YouTube rather than in a frame. The list itself is precached, so it opens offline; the videos need a signal.
 - The protocol is the standard. The tab's footer says so: where a video differs from our protocol, equipment or scope, follow the protocol.
 
+## AEMT Check
+A quick answer for an AEMT crew when Dispatch asks whether they can take a patient: look up the drip, device or patient the caller names and see its level (BLS, AEMT, Paramedic, specialty team, or hold first), with any condition, such as "only if not intubated and not sedated" for opioid drips. It lives at `index.html#aemt` and opens from the first tile under **On shift** on Home, the banner at the top of **Hosp Meds**, the first entry under **More → On shift**, and the header search, which shows the level for a drug it knows.
+
+- **The source is the dispatch guide,** Determining Level of Care — Kansas City (Nov 2026): Figure 3's medication lists by brand and generic name, Figure 2's devices and conditions, Figure 1's specialty teams and Figure 4's behavioral rows. The lists are in `aemt-check.js`; `chart-rx/aemt-scope.json` (the AEMT Scope Check quiz) teaches the same guide. When the guide changes, change both, and bump the cache version in `sw.js`.
+- **The caller's list.** Add each thing the caller names; one item on the Paramedic list, or on neither list, makes the call Paramedic, and every AEMT condition is listed to confirm.
+- **Antibiotics by class.** The guide lists antibiotics as a class with five examples. Common IV antibiotics are listed by that class and marked so. A name the app doesn't know that looks like an antibiotic says to confirm it first, since some chemotherapy drugs also end in -mycin; the common ones are listed as chemotherapy (Paramedic).
+- **Left out:** rows the guide still marks for confirmation (maternal and pediatric team transports, bariatric) and the NICU team, which Figure 1 and Figure 2 place differently.
+- **Protocol flags.** The guide cites the 2027 protocols. Where the 2026 protocols in this app read differently (midazolam drips and behavioral sedation: III-11, IV-B, II-23), the guide's level is shown with a note saying what to confirm with Clinical Education.
+- **Hosp Meds** cards wear each drug's level (`*` means only under a condition), and each drug's page shows the level, the condition and the figure.
+
 ## EKG Rhythm Reading
 `ekg-reading.html` teaches lead II rhythm strips. It is the featured training on Home and is listed under **More → Training**. It has three parts:
 

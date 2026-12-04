@@ -114,6 +114,14 @@ These suites live here:
   the entries from Home and More, the layout from a 320 px phone to a
   Toughbook, and axe-core. Needs `axe-core` from `npm install`.
 
+- **`aemtcheck.test.mjs`** — the AEMT Check tab ([`index.html#aemt`](../index.html),
+  lists in [`aemt-check.js`](../aemt-check.js)). Checks every drug the dispatch
+  guide names against the guide's level, the opioid, benzodiazepine, TPN,
+  potassium and newborn Rocephin conditions, the caller's list, that every
+  Hospital Meds drug has a level, the ways in from Home, Hosp Meds, More and the
+  header search, the layout from a 320 px phone to a Toughbook, and axe-core.
+  Needs `axe-core` from `npm install`.
+
 - **`lifepak.test.mjs`** — the LIFEPAK 15 station
   ([`lifepak-15.html`](../lifepak-15.html)) in headless Chromium: the whole
   item bank played correctly, every wrong answer it is meant to catch, pacing
@@ -408,6 +416,22 @@ Grouped by the property being defended:
 | V9 | The header search finds a procedure's videos by name or protocol number |
 | V10 | Every card opens its own protocol in the viewer at the right page |
 | V11 | axe-core finds no violation on the tab, unfiltered and filtered, on a phone and a Toughbook |
+
+## What's covered (`aemtcheck.test.mjs`)
+
+| # | Scenario |
+|---|----------|
+| A1 | The lists are well formed: unique ids, a known level and kind, Figures 1–4 cited, the guide's title and dates, and nothing the guide marks unconfirmed |
+| A2 | Every ILS, BLS and ALS name in Figure 3 (brand or generic) is found first, at the guide's level; the opioid, Versed/Ativan, TPN, potassium, newborn Rocephin and fixed-rate NS/LR conditions; Figure 2 vent rows, chest tube and art line; Figure 1 teams; Figure 4 rows; the midazolam and behavioral sedation protocol flags, without changing the level |
+| A3 | A drug on neither list is Paramedic; a likely antibiotic says to confirm it; chemotherapy look-alikes are Paramedic; close spellings are offered, never ranked as matches |
+| A4 | The caller's list: BLS, AEMT, AEMT with conditions, Paramedic with the reason named, an unknown drug, team and hold |
+| A5 | Every Hospital Meds drug is mapped to a level, and no mapping is stale |
+| A6 | `aemt-check.js` is loaded and precached |
+| A7 | The tab: title and dates, labelled search, the rules, eight browse sections, search results and status line, Try chips, a misspelling, an unknown drug, a likely antibiotic, Show all, clearing the search |
+| A8 | The caller's list on the page: add, remove, clear, the verdict and its reason, and focus kept for keyboard users |
+| A9 | The ways in: the first full-width tile under On shift on Home, the Hosp Meds banner, badges (read out with the card) and drug page, More → On shift, the header search; Hosp Meds stays lit; Back returns; the address keeps `#aemt` |
+| A10 | 320, 390, 820 and 1366 px with every list open, results and a caller's list: no sideways scroll, nothing cut off, tap targets 32 px or more, no errors |
+| A11 | axe-core finds no violation on the tab (lists open; results and list; a close spelling) or on Hosp Meds |
 
 ## What's covered (`ekg.test.mjs`)
 
