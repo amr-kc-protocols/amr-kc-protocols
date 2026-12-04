@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v105';
+const CACHE = 'amrkc-2026-v107';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -36,6 +36,8 @@ const ASSETS = [
   // Kansas license renewal guide — read on a phone, often far from signal
   './kansas-relicensure.html',
   './chart-rx.html', './chart-rx/questions.json', './chart-rx/aemt-scope.json',
+  // AEMT Check — the dispatch level of care lists, for index.html#aemt
+  './aemt-check.js',
   // Certificates are made on the device, so the PDF library has to be here offline too
   './pdf-lib.min.js',
   // AEMT series — a study block is opened on a post-run window in a bay, and

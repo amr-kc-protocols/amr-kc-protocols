@@ -39,9 +39,9 @@
  *   D7  the lightning round: 60 seconds, score, personal best, misses explained
  *   D8  the weak-spot drill, which never replaces the round used for credit
  *   D9  nothing is ever taken away: no XP, rank or badge is lost for a miss
- *   E1  the AEMT bank: all from the KC medication list, readable, balanced
+ *   E1  the AEMT bank: all from the KC level of care guide (Nov 2026), readable, balanced
  *   E2  the two tracks keep separate progress; links and the switch pick one
- *   E3  the final tests: 30 charting (3 a habit) and 15 AEMT, spread evenly
+ *   E3  the final tests: 30 charting (3 a habit) and every AEMT question, spread evenly
  *   E4  taking a test: no answers shown until the end, pass and fail paths
  *   E5  the AEMT pass mark is 90%
  *
@@ -1032,7 +1032,8 @@ console.log('\nE1 AEMT scope bank');
   ok('E1 #aemt opens the AEMT track', b.track === 'aemt');
   ok(`E1 every AEMT question passes the schema (${AQ.length})`, b.errors.length === 0 && b.n === AQ.length && AQ.length >= 60, b.errors.join(' | '));
   await p.context().close(); }
-ok('E1 every AEMT question cites its protocol source', AQ.every(q => typeof q.source === 'string' && /Protocol|Procedure 401\.4-KC/.test(q.source)), AQ.filter(q => !q.source).map(q => q.id).join(','));
+const GUIDE = /^Determining Level of Care — Kansas City \(Nov 2026\), Figure [1-4]: /;
+ok('E1 every AEMT question cites a figure of the Nov 2026 level of care guide', AQ.every(q => typeof q.source === 'string' && GUIDE.test(q.source)), AQ.filter(q => !GUIDE.test(q.source || '')).map(q => q.id).join(','));
 ok('E1 prompts and statements are 12 words or fewer', AQ.every(q => q.prompt.split(/\s+/).length <= 12), AQ.filter(q => q.prompt.split(/\s+/).length > 12).map(q => q.id).join(','));
 ok('E1 explanations are two sentences or fewer', AQ.every(q => q.explain.trim().split(/(?<=[.!?])\s+/).filter(Boolean).length <= 2));
 ok('E1 every "tap the drip" chart has exactly one answer', AQ.filter(q => q.type === 'spot').every(q => q.answer.length === 1));
@@ -1047,13 +1048,33 @@ ok('E1 every "tap the drip" chart has exactly one answer', AQ.filter(q => q.type
 ok('E1 every AEMT question with choices has exactly two, so a third can\'t give it away', AQ.filter(q => q.options).every(q => q.options.length === 2),
    AQ.filter(q => q.options && q.options.length !== 2).map(q => q.id).join(','));
 { const v = AQ.find(q => /Versed drip; the patient is sedated but not intubated/.test(q.context || ''));
-  ok('E1 Clinical Education ruling: a sedated, non-intubated patient on a Versed drip is AEMT',
+  ok('E1 Figure 3: a sedated, non-intubated patient on a Versed drip is AEMT',
      !!v && /^An AEMT crew/.test(v.options.find(o => o.id === v.answer).text));
-  ok('E1 no explanation says sedation alone makes an opioid or benzo drip Paramedic', !AQ.some(q => /sedated/i.test(q.explain))); }
+  const f = AQ.find(q => /fentanyl\) drip\. Sedated, not intubated/.test(q.context || ''));
+  ok('E1 Figure 3: an opioid drip in a sedated, non-intubated patient is Paramedic',
+     !!f && /^No — needs a Paramedic crew/.test(f.options.find(o => o.id === f.answer).text));
+  const pca = AQ.find(q => q.type === 'swipe' && /Dilaudid PCA/.test(q.prompt));
+  ok('E1 and the PCA statement says sedated is not AEMT', !!pca && /sedated/.test(pca.prompt) && pca.answer === false);
+  ok('E1 no explanation still says opioid drips are AEMT whenever the patient is not intubated',
+     !AQ.some(q => /opioid[^.]*unless the patient is intubated/i.test(q.explain) || /^Opioid and benzo/i.test(q.explain)));
+  ok('E1 the bank notes record the change from the October ruling', AEMT.writing_guide.some(w => /neither intubated nor sedated/.test(w) && /Oct 2026/.test(w))); }
 ok('E1 items with no ruling yet are left out (glucagon)', !/glucagon/i.test(JSON.stringify(AQ)));
+ok('E1 questions whose answer changed have new ids, so old mastery does not carry over', !AQ.some(q => q.id === 'aemt-fl-11' || q.id === 'aemt-cf-15'));
+ok('E1 every figure of the guide is drilled', [1, 2, 3, 4].every(n => AQ.some(q => new RegExp('Figure ' + n + ':').test(q.source))));
 { const drip = (re) => AQ.find(q => q.type === 'mc' && re.test(q.context || ''));
   const yes = (q) => q && /^(Yes — AEMT crew can take it|An AEMT crew)/.test(q.options.find(o => o.id === q.answer).text);
-  ok('E1 every AEMT question comes from the Kansas City Medication List', AQ.every(q => /Procedure 401\.4-KC/.test(q.source)));
+  ok('E1 every medication question cites Figure 3, the Kansas City Medication List', AQ.filter(q => /^aemt-(fl|cf|als)-/.test(q.id)).every(q => /Figure 3: Kansas City Medication List by Level/.test(q.source)));
+  ok('E1 TPN on a pump is AEMT now (KSBEMS Board, Oct 2026)', yes(drip(/^TPN running on a pump/)));
+  ok('E1 but TPN with an insulin drip is Paramedic', drip(/TPN\) on a pump, plus an insulin drip/) && !yes(drip(/TPN\) on a pump, plus an insulin drip/)));
+  ok('E1 no question still puts TPN on its own on the Paramedic list',
+     AQ.filter(q => /TPN/.test((q.context || '') + ' ' + q.prompt) && !/insulin/i.test(q.context || '')).every(q => q.type === 'swipe' ? q.answer === true : yes(q))
+     && !/TPN, with or without lipids/.test(JSON.stringify(AQ)) && !/TPN/.test(AEMT.modules.fluids.tip.split('.')[1] || ''));
+  ok('E1 Figure 2: a chest tube, a home vent with no drips, a 4-day trach and an LVAD alarm are AEMT',
+     [/^Chest tube/, /^Home ventilator/, /^Trach placed 4 days/, /^LVAD patient\. Low-flow alarm/].every(re => yes(drip(re))));
+  ok('E1 and a vent with a fentanyl drip, a vent just changed, BiPAP, heparin for a STEMI and recent ROSC are Paramedic',
+     [/^On a ventilator, with a fentanyl drip/, /^Vent settings changed/, /^BiPAP/, /^STEMI transfer\. Heparin/, /^ROSC/].every(re => drip(re) && !yes(drip(re))));
+  ok('E1 Figure 4: Ativan on a hold is AEMT; a ketamine drip is Paramedic', yes(drip(/Ativan given at the facility/)) && !yes(drip(/Ketamine drip/)));
+  ok('E1 items the guide still marks for confirmation are left out (maternal and pediatric teams, bariatric)', !/maternal|bariatric/i.test(JSON.stringify(AQ)));
   ok('E1 the list holds: a Dilaudid PCA, Infumorph, Cyklokapron, Normosol and adult Rocephin are AEMT',
      [/^Dilaudid PCA/, /^Infumorph/, /^Cyklokapron/, /^Normosol/, /Rocephin.*adult/].every(re => yes(drip(re))));
   ok('E1 and Ofirmev, Protonix, Keppra, Pitocin, newborn Rocephin and recent tPA are Paramedic',
@@ -1142,14 +1163,16 @@ async function takeTest(p, wrongCount) {
   await p.context().close(); }
 
 console.log('\nE5 AEMT pass mark');
-for (const [wrong, passes] of [[7, false], [6, true]]) {
+// The line moves with the bank: 90% of every question, rounded up (82 of 91).
+const ANEED = Math.ceil(0.9 * AQ.length), AMISS = AQ.length - ANEED;
+for (const [wrong, passes] of [[AMISS + 1, false], [AMISS, true]]) {
   const p = await open({ clock: new Date(DAY) }); await p.goto(ORIGIN + '/blank'); await p.goto(PAGE + '#aemt');
   await p.waitForSelector('#v-home:not([hidden])');
   const t = await takeTest(p, wrong);
   ok(`E5 AEMT: ${t.n - wrong} of ${t.n} ${passes ? 'passes' : 'does not pass'} (90% needed)`, t.n === AQ.length && /Passed/.test(await p.textContent('#v-sum')) === passes);
   if (passes) { await p.click('#btn-cert'); await p.fill('#cr-name', 'Test Medic'); await p.fill('#cr-id', 'E10293');
     await p.click('#credit-form button[type=submit]'); await p.waitForSelector('#cr-code');
-    ok('E5 the AEMT certificate code uses the AEMT track', (await p.textContent('#cr-code')) === certExpected('E10293', '2026-10-06', AQ.length - 6, AQ.length, 'aemt'));
+    ok('E5 the AEMT certificate code uses the AEMT track', (await p.textContent('#cr-code')) === certExpected('E10293', '2026-10-06', ANEED, AQ.length, 'aemt'));
     ok('E5 and names the AEMT test', /AEMT Scope of Practice Test/.test(await p.textContent('.cert'))); }
   await p.context().close();
 }
