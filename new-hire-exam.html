@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<!--
+  New Hire Exit Exam · AMR KC Field Guide
+  A learning exam taken at the end of orientation, at the EMT, AEMT or
+  Paramedic level. Every answer is explained, with the SOG or protocol it comes
+  from. Score 80% or better to get a completion certificate (PDF, made on the
+  device) to send to the Clinical Educator.
+
+  Questions live in new-hire-exam-bank.js: edit that file, not this one.
+  SOG questions use only the KC Metro, Cass County and all-Kansas SOGs.
+
+  Stored on the device (localStorage "amrkc_nhx_v1"): the level picked, a run
+  in progress, and the best and passing scores per level. The name and
+  employee ID typed for the certificate are not stored or sent anywhere; they
+  go only into the certificate the new hire chooses to send.
+
+  The Clinical Educator checks a certificate's code at new-hire-exam.html#verify.
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Exit Exam">
+<meta name="theme-color" content="#0056a2">
+<meta name="description" content="New Hire Exit Exam for AMR Kansas City: EMT, AEMT and Paramedic levels on the KC Metro and Cass County SOGs and the 2026 medical protocols, with a completion certificate.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>New Hire Exit Exam · AMR KC 2026</title>
+<link rel="stylesheet" href="quiz-kit.css">
+<style>
+  .nhx-list{margin:0;padding-left:20px;font-size:14.5px}
+  .nhx-list li{margin:5px 0}
+  .nhx-small{font-size:13.5px;color:var(--qk-muted);margin:10px 0 0}
+  .nhx-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .nhx-src{font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;background:var(--qk-surface2);border:1px solid var(--qk-line);color:var(--qk-muted)}
+  .nhx-open{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-weight:700;font-size:14.5px;color:var(--qk-accent);text-decoration:none}
+  .nhx-open:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px;border-radius:6px}
+  .nhx-verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:700;font-size:15px}
+  .nhx-verdict.pass{background:var(--qk-ok-bg);color:var(--qk-ok)}
+  .nhx-verdict.fail{background:var(--qk-no-bg);color:var(--qk-no)}
+  .nhx-field{margin-bottom:12px}
+  .nhx-field label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+  .nhx-field input,.nhx-field select{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--qk-line);
+    font:inherit;font-size:16px;background:var(--qk-surface);color:var(--qk-ink)}
+  .nhx-field input:focus,.nhx-field select:focus{outline:3px solid var(--qk-accent);outline-offset:1px}
+  .nhx-cert{border:2px solid var(--qk-ok);border-radius:12px;padding:16px;background:var(--qk-ok-bg);margin-top:12px}
+  .nhx-cert h3{margin:0;text-align:center;font-size:18px;color:var(--qk-ok)}
+  .nhx-tick{width:44px;height:44px;margin:0 auto 6px;border-radius:50%;background:var(--qk-ok);color:#fff;font-size:24px;font-weight:800;
+    display:flex;align-items:center;justify-content:center}
+  .nhx-cert dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0}
+  .nhx-cert dt{color:var(--qk-muted);font-size:13.5px}
+  .nhx-cert dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+  .nhx-code{font-family:var(--qk-mono);letter-spacing:.08em}
+  .nhx-btns{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .nhx-to{overflow-wrap:anywhere}
+  .nhx-msg{min-height:1.4em;font-size:14px;margin:10px 0 0;font-weight:600}
+  .nhx-h{font-size:22px;margin:0 0 4px}
+  .nhx-out{margin-top:12px;font-size:15px}
+  .nhx-out b{font-family:var(--qk-mono);font-size:22px;letter-spacing:.08em}
+  @media (min-width:560px){ .nhx-btns{grid-template-columns:1fr 1fr} }
+  /* "Paramedic" has to fit a third of a phone screen */
+  @media (max-width:440px){ .qk-level{padding:10px 8px} .qk-level-name{font-size:15px} }
+</style>
+</head>
+<body>
+<header class="qk-bar">
+  <a class="qk-back" href="index.html" aria-label="Back to the Field Guide">&#x2190; Field Guide</a>
+  <div class="qk-bar-title"><span>AMR Kansas City</span>New Hire Exit Exam</div>
+  <div class="qk-bar-sp"></div>
+</header>
+<main class="qk-main" id="main"></main>
+<div class="qk-sr" aria-live="polite" id="live"></div>
+<script src="new-hire-exam-bank.js"></script>
+<script>
+(function(){
+'use strict';
+
+var CONFIG = {
+  // Where "Send certificate" addresses the email. Change it here.
+  educatorEmail: 'jordan.jones@gmr.net',
+  // Part of the verification code. Changing it changes every code.
+  salt: 'amrkc-nhx-2026',
+  storageKey: 'amrkc_nhx_v1'
+};
+var SOG_BANKS = { ops: true, pmops: true };
+var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+var main = document.getElementById('main');
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(d){ d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function longDate(s){ var p = String(s).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d) ? s : d.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }); }
+function live(t){ var l = $('live'); l.textContent = ''; setTimeout(function(){ l.textContent = t; }, 30); }
+
+if(typeof NHX_BANK === 'undefined' || typeof NHX_LEVELS === 'undefined'){
+  main.innerHTML = '<section class="qk-card"><b>The exam did not load.</b><p class="nhx-small">Check your connection and reload the page.</p></section>';
+  return;
+}
+
+/* ── Questions ─────────────────────────────────────────────────────── */
+var BYUID = {};
+Object.keys(NHX_BANK).forEach(function(b){
+  NHX_BANK[b].forEach(function(q){ BYUID[b + ':' + q.id] = Object.assign({ uid:b + ':' + q.id, bank:b, sog:!!SOG_BANKS[b] }, q); });
+});
+function levelObj(id){ return NHX_LEVELS.filter(function(l){ return l.id === id; })[0]; }
+function pool(id){
+  var out = [];
+  levelObj(id).banks.forEach(function(b){ (NHX_BANK[b] || []).forEach(function(q){ out.push(BYUID[b + ':' + q.id]); }); });
+  return out;
+}
+function passMark(n){ return Math.ceil(n * NHX_PASS - 1e-9); }
+function examName(id){ return 'New Hire Exit Exam: ' + levelObj(id).label; }
+
+/* ── Saved state ───────────────────────────────────────────────────── */
+var ST = (function(){ try{ return JSON.parse(localStorage.getItem(CONFIG.storageKey)) || {}; }catch(e){ return {}; } })();
+ST.runs = ST.runs || {}; ST.results = ST.results || {};
+function save(){ try{ localStorage.setItem(CONFIG.storageKey, JSON.stringify(ST)); }catch(e){} }
+
+var S = { level: levelObj(ST.level) ? ST.level : NHX_LEVELS[0].id, view: 'setup', done: null, certFor: null, cert: null };
+
+// A run in progress, or null if there is none or the bank changed under it.
+function runFor(id){
+  var R = ST.runs[id];
+  if(!R) return null;
+  var ok = R.items && R.items.length === pool(id).length && Array.isArray(R.answers) && R.i >= 0 && R.i < R.items.length &&
+    R.items.every(function(it){ var q = BYUID[it.uid]; return q && it.order && it.order.length === q.opts.length; });
+  if(!ok){ delete ST.runs[id]; save(); return null; }
+  return R;
+}
+// SOG questions first, then protocol questions; each part and every
+// question's options in a new order each time.
+function newRun(id){
+  var p = pool(id);
+  var items = shuffle(p.filter(function(q){ return q.sog; })).concat(shuffle(p.filter(function(q){ return !q.sog; })))
+    .map(function(q){ return { uid:q.uid, order:shuffle(q.opts.map(function(_, k){ return k; })) }; });
+  return { items:items, answers:[], i:0 };
+}
+
+/* ── Start screen ──────────────────────────────────────────────────── */
+function renderSetup(){
+  S.view = 'setup';
+  var lv = levelObj(S.level), n = pool(S.level).length, need = passMark(n), R = runFor(S.level), res = ST.results[S.level] || {};
+  var h = '<section class="qk-hero"><div class="qk-eyebrow">New hire orientation &middot; 2026</div>'
+    + '<h1>New Hire Exit Exam</h1>'
+    + '<p>A learning exam on the KC Metro and Cass County SOGs and the 2026 medical protocols. After every answer you see why, and where to look it up.</p>'
+    + '<div class="qk-stats"><div><b>' + n + '</b><span>Questions</span></div>'
+    + '<div><b>' + need + '</b><span>Correct to pass</span></div>'
+    + '<div><b>' + (res.pass ? '&#10003;' : res.best != null ? res.best + '%' : '&mdash;') + '</b><span>' + (res.pass ? 'Passed' : 'Your best') + '</span></div></div>'
+    + '</section>';
+
+  h += '<section class="qk-card"><div class="qk-label" id="lv-h">Your level</div><div class="qk-levels" role="radiogroup" aria-labelledby="lv-h">';
+  NHX_LEVELS.forEach(function(l){
+    var on = S.level === l.id, r = ST.results[l.id] || {};
+    h += '<button type="button" role="radio" aria-checked="' + on + '" class="qk-level lv-' + esc(l.id) + (on ? ' on' : '') + '" data-level="' + esc(l.id) + '">'
+      + '<span class="qk-level-name">' + esc(l.label) + '</span>'
+      + '<span class="qk-level-sub">' + pool(l.id).length + ' questions' + (r.pass ? ' &middot; passed' : runFor(l.id) ? ' &middot; in progress' : '') + '</span></button>';
+  });
+  h += '</div><div class="qk-level-blurb">' + esc(lv.blurb) + '</div></section>';
+
+  h += '<section class="qk-card"><div class="qk-label">How it works</div><ul class="nhx-list">'
+    + '<li>Each question has one best answer. Some of the wrong ones are close, so read every option.</li>'
+    + '<li>After you answer, you see whether you were right, why, and the SOG or protocol it comes from.</li>'
+    + '<li>Get ' + need + ' of ' + n + ' right (' + Math.round(NHX_PASS * 100) + '%) to earn your completion certificate, then send it to your Clinical Educator.</li>'
+    + '<li>It isn&rsquo;t timed. Your place is saved on this device, so you can stop and come back.</li>'
+    + '</ul><p class="nhx-small">The SOG questions come only from the KC Metro, Cass County and all-Kansas SOGs.</p></section>';
+
+  h += '<div class="qk-actions">';
+  if(R){
+    h += '<button type="button" class="qk-btn primary" data-act="resume">Resume: question ' + (R.i + 1) + ' of ' + R.items.length + '</button>'
+       + '<button type="button" class="qk-btn" data-act="start">Start over</button>';
+  } else {
+    h += '<button type="button" class="qk-btn primary" data-act="start">Start the ' + esc(lv.label) + ' exam</button>';
+  }
+  if(res.pass) h += '<button type="button" class="qk-btn" data-act="cert">Your certificate</button>';
+  h += '</div>';
+  main.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
+/* ── Questions ─────────────────────────────────────────────────────── */
+function renderQuestion(){
+  S.view = 'question';
+  var R = ST.runs[S.level], it = R.items[R.i], q = BYUID[it.uid], n = R.items.length;
+  var h = '<div class="qk-progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + R.i + '"><i style="width:' + (R.i / n * 100) + '%"></i></div>'
+    + '<div class="qk-qmeta"><span>Question ' + (R.i + 1) + ' of ' + n + '</span>'
+    + '<span class="nhx-tags"><span class="nhx-src">' + (q.sog ? 'SOG' : 'Protocol') + '</span><span class="qk-cat">' + esc(q.cat) + '</span></span></div>'
+    + '<h2 class="qk-q" tabindex="-1" id="qk-q">' + esc(q.q) + '</h2>'
+    + '<div class="qk-opts" role="group" aria-labelledby="qk-q">';
+  it.order.forEach(function(k, pos){
+    h += '<button type="button" class="qk-opt" data-k="' + k + '"><span class="qk-key">' + LETTERS[pos] + '</span><span class="qk-opt-t">' + esc(q.opts[k]) + '</span></button>';
+  });
+  h += '</div><div id="qk-feedback"></div>';
+  main.innerHTML = h;
+  window.scrollTo(0, 0);
+  if(R.answers[R.i] != null) paintAnswer(false);
+  else { var qh = $('qk-q'); if(qh) qh.focus({ preventScroll:true }); }
+}
+
+function openLink(q){
+  return q.page ? '<a class="nhx-open" href="protocols.html?p=' + q.page + '" target="_blank" rel="noopener">Open the protocol at page ' + q.page + ' &#x203A;</a>' : '';
+}
+
+function answer(k){
+  var R = ST.runs[S.level];
+  if(!R || R.answers[R.i] != null) return;
+  R.answers[R.i] = k;
+  save();
+  paintAnswer(true);
+}
+
+function paintAnswer(fresh){
+  var R = ST.runs[S.level], q = BYUID[R.items[R.i].uid], k = R.answers[R.i], ok = k === q.ans, last = R.i === R.items.length - 1;
+  main.querySelectorAll('.qk-opt').forEach(function(b){
+    var bk = +b.getAttribute('data-k');
+    b.disabled = true;
+    b.classList.add(bk === q.ans ? 'correct' : bk === k ? 'wrong' : 'dim');
+  });
+  $('qk-feedback').innerHTML = '<div class="qk-fb ' + (ok ? 'ok' : 'no') + '"><div class="qk-fb-h">' + (ok ? 'Correct' : 'Not quite') + '</div>'
+    + (ok ? '' : '<div class="qk-fb-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>')
+    + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div>' + openLink(q) + '</div>'
+    + '<div class="qk-next"><button type="button" class="qk-btn primary" data-act="next">' + (last ? 'See your results' : 'Next question') + ' &#x2192;</button></div>';
+  var nb = main.querySelector('[data-act="next"]');
+  if(fresh){
+    live((ok ? 'Correct. ' : 'Not quite. The answer is ' + q.opts[q.ans] + '. ') + q.exp);
+    var fb = main.querySelector('.qk-fb'); if(fb && fb.scrollIntoView) fb.scrollIntoView({ block:'nearest' });
+  }
+  if(nb) nb.focus({ preventScroll:true });
+}
+
+function next(){
+  var R = ST.runs[S.level];
+  if(!R || R.answers[R.i] == null) return;
+  if(R.i >= R.items.length - 1) return finish();
+  R.i++;
+  save();
+  renderQuestion();
+}
+
+/* ── Results ───────────────────────────────────────────────────────── */
+function finish(){
+  var R = ST.runs[S.level], score = 0, answers = [];
+  R.items.forEach(function(it, i){
+    var q = BYUID[it.uid], ok = R.answers[i] === q.ans;
+    if(ok) score++;
+    answers.push({ q:q, picked:R.answers[i], ok:ok });
+  });
+  var total = R.items.length, need = passMark(total), passed = score >= need, date = ymd(), pct = Math.round(score / total * 100);
+  var res = ST.results[S.level] || {};
+  res.best = Math.max(res.best || 0, pct);
+  res.last = { score:score, total:total, date:date, passed:passed };
+  if(passed && (!res.pass || score >= res.pass.score)) res.pass = { score:score, total:total, date:date };
+  ST.results[S.level] = res;
+  delete ST.runs[S.level];
+  save();
+  S.done = { level:S.level, answers:answers, score:score, total:total, need:need, passed:passed, date:date };
+  renderResults();
+}
+
+function catRow(label, ok, n){
+  var p = n ? Math.round(ok / n * 100) : 0;
+  return '<div class="qk-cat-row"><span>' + esc(label) + '</span><div class="qk-cat-bar"><i class="' + (p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo') + '" style="width:' + p + '%"></i></div><b>' + ok + '/' + n + '</b></div>';
+}
+
+function renderResults(){
+  S.view = 'results';
+  var D = S.done, lv = levelObj(D.level), pct = Math.round(D.score / D.total * 100), C = 2 * Math.PI * 52;
+  var h = '<section class="qk-result tone-' + (D.passed ? 'great' : 'low') + '">'
+    + '<svg class="qk-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/>'
+    + '<circle cx="60" cy="60" r="52" class="fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct / 100)).toFixed(1) + '"/></svg>'
+    + '<div class="qk-pct"><b>' + pct + '%</b><span>' + D.score + ' of ' + D.total + '</span></div>'
+    + '<div class="qk-result-msg">' + esc(examName(D.level)) + '</div>'
+    + '<div class="nhx-verdict ' + (D.passed ? 'pass' : 'fail') + '" id="verdict">'
+    + (D.passed ? 'Passed. You needed ' + D.need + ' of ' + D.total + '. Make your certificate below.'
+                : 'Not passed yet. You need ' + D.need + ' of ' + D.total + '. Go over what you missed below, then take it again.')
+    + '</div></section>';
+
+  if(D.passed) h += certSection(D.level, { score:D.score, total:D.total, date:D.date });
+
+  var src = { sog:{ ok:0, n:0 }, pr:{ ok:0, n:0 } }, byCat = {}, order = [];
+  D.answers.forEach(function(a){
+    var s = a.q.sog ? src.sog : src.pr; s.n++; if(a.ok) s.ok++;
+    if(!byCat[a.q.cat]){ byCat[a.q.cat] = { ok:0, n:0 }; order.push(a.q.cat); }
+    byCat[a.q.cat].n++; if(a.ok) byCat[a.q.cat].ok++;
+  });
+  h += '<section class="qk-card"><div class="qk-label">By source</div>'
+    + catRow('SOGs: operations and policy', src.sog.ok, src.sog.n) + catRow('Medical protocols', src.pr.ok, src.pr.n)
+    + '<div class="qk-label" style="margin-top:14px">By topic</div>';
+  order.forEach(function(c){ h += catRow(c, byCat[c].ok, byCat[c].n); });
+  h += '</section>';
+
+  var wrong = D.answers.filter(function(a){ return !a.ok; });
+  if(wrong.length){
+    h += '<section class="qk-card"><div class="qk-label">Review what you missed (' + wrong.length + ')</div>';
+    wrong.forEach(function(a){
+      var q = a.q;
+      h += '<div class="qk-miss"><div class="qk-miss-q">' + esc(q.q) + '</div>'
+        + '<div class="qk-miss-you">You chose: ' + esc(q.opts[a.picked]) + '</div>'
+        + '<div class="qk-miss-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>'
+        + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div>' + openLink(q) + '</div>';
+    });
+    h += '</section>';
+  }
+  h += '<div class="qk-actions"><button type="button" class="qk-btn' + (D.passed ? '' : ' primary') + '" data-act="retake">Take it again</button>'
+    + '<button type="button" class="qk-btn ghost" data-act="home">Back to the start</button></div>';
+  main.innerHTML = h;
+  window.scrollTo(0, 0);
+  live(D.passed ? 'Passed, ' + D.score + ' of ' + D.total + '.' : 'Not passed yet, ' + D.score + ' of ' + D.total + '. You need ' + D.need + '.');
+}
+
+/* ── Certificate ───────────────────────────────────────────────────── */
+function certSection(levelId, att){
+  S.certFor = { level:levelId, score:att.score, total:att.total, date:att.date };
+  S.cert = null;
+  return '<section class="qk-card" id="cert-sec"><div class="qk-label">Your completion certificate</div>'
+    + '<p class="nhx-small" style="margin-top:0">Type your name as it should appear, and your employee ID. They go on the certificate only; this page doesn&rsquo;t keep them or send them anywhere.</p>'
+    + '<form id="cf" novalidate style="margin-top:12px">'
+    + '<div class="nhx-field"><label for="cf-name">Full name</label><input id="cf-name" autocomplete="name" maxlength="60" required></div>'
+    + '<div class="nhx-field"><label for="cf-id">Employee ID</label><input id="cf-id" autocomplete="off" maxlength="20" required></div>'
+    + '<button class="qk-btn primary" type="submit" style="width:100%">Make my certificate</button>'
+    + '<p class="nhx-msg" id="cf-msg" role="alert"></p></form>'
+    + '<div id="cert"></div></section>';
+}
+
+function renderCertOnly(){
+  S.view = 'cert';
+  var res = ST.results[S.level] || {};
+  if(!res.pass) return renderSetup();
+  main.innerHTML = '<section class="qk-hero"><div class="qk-eyebrow">Passed ' + esc(longDate(res.pass.date)) + '</div>'
+    + '<h1>' + esc(examName(S.level)) + '</h1><p>Score ' + res.pass.score + ' of ' + res.pass.total + '. Make your certificate and send it to your Clinical Educator.</p></section>'
+    + certSection(S.level, res.pass)
+    + '<div class="qk-actions"><button type="button" class="qk-btn ghost" data-act="home">Back to the start</button></div>';
+  window.scrollTo(0, 0);
+}
+
+// Verification code: first 8 hex of SHA-256 of
+//   employeeID|YYYY-MM-DD|score/total|level|salt
+// The level keeps an EMT code from passing for the Paramedic exam. It shows
+// the certificate wasn't typed up by hand; the salt is in this public file,
+// so it is a check, not security.
+function codeInput(id, date, score, total, level){ return String(id).trim() + '|' + date + '|' + score + '/' + total + '|' + level + '|' + CONFIG.salt; }
+function hex(buf){ var b = new Uint8Array(buf), s = ''; for(var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16); return s; }
+function sha256js(str){
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,
+    0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,
+    0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,
+    0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,
+    0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var bytes = new TextEncoder().encode(str), n = bytes.length;
+  var len = ((n + 9 + 63) >> 6) << 6, m = new Uint8Array(len);
+  m.set(bytes); m[n] = 0x80;
+  var bits = n * 8; for(var i = 0; i < 8; i++) m[len - 1 - i] = (i < 4) ? (bits >>> (8 * i)) & 0xff : Math.floor(bits / Math.pow(2, 8 * i)) & 0xff;
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19], W = new Array(64);
+  function r(x, c){ return (x >>> c) | (x << (32 - c)); }
+  for(var off = 0; off < len; off += 64){
+    var t;
+    for(t = 0; t < 16; t++) W[t] = (m[off + 4 * t] << 24) | (m[off + 4 * t + 1] << 16) | (m[off + 4 * t + 2] << 8) | m[off + 4 * t + 3];
+    for(t = 16; t < 64; t++){
+      var s0 = r(W[t - 15], 7) ^ r(W[t - 15], 18) ^ (W[t - 15] >>> 3), s1 = r(W[t - 2], 17) ^ r(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for(t = 0; t < 64; t++){
+      var S1 = r(e, 6) ^ r(e, 11) ^ r(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+      var S0 = r(a, 2) ^ r(a, 13) ^ r(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(function(x){ return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+}
+function certCode(id, date, score, total, level){
+  var s = codeInput(id, date, score, total, level);
+  try{
+    if(window.crypto && crypto.subtle && window.isSecureContext !== false)
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){ return hex(b).slice(0, 8); })
+        .catch(function(){ return sha256js(s).slice(0, 8); });
+  }catch(e){}
+  return Promise.resolve(sha256js(s).slice(0, 8));
+}
+function verifyUrl(){ return location.origin + location.pathname + '#verify'; }
+
+function makeCert(){
+  var name = $('cf-name').value.trim().replace(/\s+/g, ' '), id = $('cf-id').value.trim(), msg = $('cf-msg');
+  if(!name){ msg.textContent = 'Type your full name.'; $('cf-name').focus(); return; }
+  if(!id){ msg.textContent = 'Type your employee ID.'; $('cf-id').focus(); return; }
+  msg.textContent = '';
+  var F = S.certFor;
+  certCode(id, F.date, F.score, F.total, F.level).then(function(code){
+    S.cert = { level:F.level, score:F.score, total:F.total, date:F.date, name:name, id:id, code:code };
+    showCert();
+  });
+}
+
+function shareText(C){
+  return examName(C.level) + ', passed. Name: ' + C.name + '. Employee ID: ' + C.id + '. Date: ' + longDate(C.date)
+    + '. Score: ' + C.score + ' of ' + C.total + ' (' + Math.round(C.score / C.total * 100) + '%). Verification code: ' + C.code + '.';
+}
+function mailHref(C, attached){
+  var subject = examName(C.level) + ' certificate: ' + C.name;
+  var body = 'Hello,\n\nI passed the ' + examName(C.level) + '.\n\n'
+    + 'Name: ' + C.name + '\nEmployee ID: ' + C.id + '\nDate: ' + longDate(C.date) + '\n'
+    + 'Score: ' + C.score + ' of ' + C.total + ' (' + Math.round(C.score / C.total * 100) + '%)\n'
+    + 'Verification code: ' + C.code + '\n\n'
+    + (attached ? 'My certificate PDF is attached.\n\n' : '')
+    + 'Check the code at ' + verifyUrl() + '\n';
+  return 'mailto:' + CONFIG.educatorEmail + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
+
+function showCert(){
+  var C = S.cert;
+  $('cf').hidden = true;
+  $('cert').innerHTML = '<div class="nhx-cert"><div class="nhx-tick" aria-hidden="true">&#10003;</div><h3>' + esc(examName(C.level)) + '</h3>'
+    + '<dl><dt>Name</dt><dd>' + esc(C.name) + '</dd><dt>Employee ID</dt><dd>' + esc(C.id) + '</dd>'
+    + '<dt>Date</dt><dd>' + esc(longDate(C.date)) + '</dd><dt>Score</dt><dd>' + C.score + ' of ' + C.total + ' (' + Math.round(C.score / C.total * 100) + '%)</dd>'
+    + '<dt>Code</dt><dd class="nhx-code" id="cert-code">' + esc(C.code) + '</dd></dl></div>'
+    + '<p class="nhx-small">Send it to your Clinical Educator: <b class="nhx-to">' + esc(CONFIG.educatorEmail) + '</b></p>'
+    + '<div class="nhx-btns">'
+    + '<button type="button" class="qk-btn primary" data-act="send">Send certificate</button>'
+    + '<a class="qk-btn" id="cert-mail" href="' + esc(mailHref(C, false)) + '">Email the details</a>'
+    + '<button type="button" class="qk-btn" data-act="pdf">Save the PDF</button>'
+    + '<button type="button" class="qk-btn" data-act="copy">Copy the details</button>'
+    + '</div><p class="nhx-msg" id="cert-msg" aria-live="polite"></p>'
+    + '<button type="button" class="qk-btn ghost" data-act="edit" style="width:100%;margin-top:4px">Change name or ID</button>';
+  var b = main.querySelector('[data-act="send"]'); if(b) b.focus({ preventScroll:true });
+  live('Certificate ready. Verification code ' + C.code.split('').join(' ') + '.');
+}
+
+function loadPdfLib(){
+  if(window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise(function(ok, bad){
+    var sc = document.createElement('script'); sc.src = 'pdf-lib.min.js';
+    sc.onload = function(){ window.PDFLib ? ok(window.PDFLib) : bad(new Error('pdf-lib missing')); };
+    sc.onerror = function(){ bad(new Error('pdf-lib did not load')); };
+    document.head.appendChild(sc);
+  });
+}
+// A one-page landscape certificate, made on the device. Nothing is uploaded.
+function certBytes(C){
+  return loadPdfLib().then(function(P){
+    return P.PDFDocument.create().then(function(doc){
+      doc.setTitle(examName(C.level) + ' certificate');
+      return Promise.all([doc.embedFont(P.StandardFonts.Helvetica), doc.embedFont(P.StandardFonts.HelveticaBold),
+        fetch('amr-logo.png').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).catch(function(){ return null; })])
+      .then(function(a){
+        var reg = a[0], bold = a[1], W = 792, H = 612, pg = doc.addPage([W, H]);
+        var navy = P.rgb(0.09, 0.23, 0.41), blue = P.rgb(0.11, 0.39, 0.77), ink = P.rgb(0.08, 0.13, 0.22), grey = P.rgb(0.36, 0.40, 0.46);
+        // Keep only characters the standard fonts can draw.
+        function safe(t, f){ var set = f.getCharacterSet(); return Array.from(String(t)).map(function(c){ return set.indexOf(c.codePointAt(0)) >= 0 ? c : '?'; }).join(''); }
+        function centre(t, y, size, f, color){ t = safe(t, f); var w = f.widthOfTextAtSize(t, size);
+          while(w > W - 120 && size > 8){ size -= 1; w = f.widthOfTextAtSize(t, size); }
+          pg.drawText(t, { x:(W - w) / 2, y:y, size:size, font:f, color:color }); }
+        pg.drawRectangle({ x:24, y:24, width:W - 48, height:H - 48, borderColor:navy, borderWidth:3 });
+        pg.drawRectangle({ x:34, y:34, width:W - 68, height:H - 68, borderColor:blue, borderWidth:0.75 });
+        var top = H - 110;
+        if(a[2]){ return doc.embedPng(a[2]).then(function(img){ var s = 56 / img.height; pg.drawImage(img, { x:(W - img.width * s) / 2, y:H - 120, width:img.width * s, height:56 }); top = H - 160; return draw(); }).catch(draw); }
+        return draw();
+        function draw(){
+          var pct = Math.round(C.score / C.total * 100);
+          centre('CERTIFICATE OF COMPLETION', top, 28, bold, navy);
+          centre('AMR Kansas City  |  New Hire Orientation', top - 30, 13, reg, grey);
+          centre('This certifies that', top - 76, 14, reg, ink);
+          centre(C.name, top - 116, 32, bold, ink);
+          centre('Employee ID ' + C.id, top - 142, 12, reg, grey);
+          centre('has passed the', top - 178, 14, reg, ink);
+          centre(examName(C.level), top - 208, 22, bold, blue);
+          centre('Score ' + C.score + ' of ' + C.total + ' (' + pct + '%)   Pass mark ' + Math.round(NHX_PASS * 100) + '%   ' + longDate(C.date), top - 242, 13, reg, ink);
+          centre('KC Metro and Cass County SOGs  |  2026 AMR Kansas City Medical Protocols', top - 264, 11, reg, grey);
+          centre('Verification code  ' + C.code, 92, 15, bold, navy);
+          centre('Clinical Educator: check this code at ' + verifyUrl(), 70, 10, reg, grey);
+          return doc.save();
+        }
+      });
+    });
+  });
+}
+function certFileName(C){
+  return 'New-Hire-Exit-Exam-' + levelObj(C.level).label + '-' + String(C.name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
+}
+function download(blob, fname){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 30000);
+}
+function openMail(href){ var a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.click(); a.remove(); }
+
+// how: 'send' shares the PDF where the device can (phones), otherwise saves
+// it and opens an email to the educator; 'pdf' only saves it.
+function deliver(how){
+  var C = S.cert, msg = $('cert-msg');
+  if(!C) return;
+  msg.textContent = 'Making your certificate…';
+  certBytes(C).then(function(bytes){
+    window.__lastCert = bytes;                 // for tests
+    var blob = new Blob([bytes], { type:'application/pdf' }), fname = certFileName(C), file = null;
+    try{ file = new File([blob], fname, { type:'application/pdf' }); }catch(e){}
+    if(how === 'send' && file && navigator.canShare && navigator.canShare({ files:[file] })){
+      msg.textContent = 'Choose Mail or Outlook and send it to ' + CONFIG.educatorEmail + '.';
+      return navigator.share({ files:[file], title:examName(C.level) + ' certificate', text:shareText(C) + ' Send to ' + CONFIG.educatorEmail + '.' })
+        .catch(function(){});
+    }
+    download(blob, fname);
+    if(how === 'send'){
+      msg.textContent = 'Saved ' + fname + '. Attach it to the email that opens, and send it.';
+      openMail(mailHref(C, true));
+    } else {
+      msg.textContent = 'Saved ' + fname + '.';
+    }
+  }).catch(function(){
+    msg.textContent = 'The PDF couldn’t be made on this device. Use “Email the details” instead. The code is enough for your Clinical Educator to check it.';
+  });
+}
+function copyDetails(){
+  var C = S.cert, msg = $('cert-msg'), t = shareText(C) + ' Check it at ' + verifyUrl();
+  var done = function(){ msg.textContent = 'Copied. Paste it into an email or message to ' + CONFIG.educatorEmail + '.'; };
+  var fail = function(){ msg.textContent = 'Copying didn’t work here. Use “Email the details” instead.'; };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
+  else fail();
+}
+
+/* ── Educator check (new-hire-exam.html#verify) ────────────────────── */
+function renderVerify(){
+  S.view = 'verify';
+  var opts = NHX_LEVELS.map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.label) + ' (' + pool(l.id).length + ' questions)</option>'; }).join('');
+  main.innerHTML = '<section class="qk-card"><h1 class="nhx-h" id="verify-h">Check a certificate</h1>'
+    + '<p class="nhx-small" style="margin-top:0">Enter what is on the new hire&rsquo;s certificate. The code is worked out again here and should match theirs.</p>'
+    + '<form id="vf" style="margin-top:12px">'
+    + '<div class="nhx-field"><label for="vf-level">Exam level</label><select id="vf-level">' + opts + '</select></div>'
+    + '<div class="nhx-field"><label for="vf-id">Employee ID</label><input id="vf-id" autocomplete="off" required></div>'
+    + '<div class="nhx-field"><label for="vf-date">Date passed</label><input id="vf-date" type="date" value="' + ymd() + '" required></div>'
+    + '<div class="nhx-field"><label for="vf-score">Score (number right)</label><input id="vf-score" type="number" inputmode="numeric" min="0" max="99" required></div>'
+    + '<div class="nhx-field"><label for="vf-total">Out of</label><input id="vf-total" type="number" inputmode="numeric" min="1" max="99" value="' + pool(NHX_LEVELS[0].id).length + '" required></div>'
+    + '<button class="qk-btn primary" type="submit" style="width:100%">Show the expected code</button></form>'
+    + '<div class="nhx-out" id="vf-code" aria-live="polite"></div></section>'
+    + '<div class="qk-actions"><button type="button" class="qk-btn ghost" data-act="home">Exam home</button></div>';
+  $('vf-level').addEventListener('change', function(){ $('vf-total').value = pool($('vf-level').value).length; });
+  window.scrollTo(0, 0);
+}
+function checkCode(){
+  var lvId = $('vf-level').value, id = $('vf-id').value.trim(), score = parseInt($('vf-score').value, 10), total = parseInt($('vf-total').value, 10);
+  var out = $('vf-code');
+  if(!id || isNaN(score) || isNaN(total) || !$('vf-date').value){ out.textContent = 'Fill in every field.'; return; }
+  var note = score < passMark(total) ? ' That score is below the pass mark (' + passMark(total) + ' of ' + total + '), so no certificate should exist for it.' : '';
+  certCode(id, $('vf-date').value, score, total, lvId).then(function(c){
+    out.innerHTML = 'Expected code: <b id="vf-result">' + esc(c) + '</b>' + (note ? '<p class="nhx-small">' + esc(note) + '</p>' : '');
+  });
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+function goHome(){
+  if(location.hash) history.replaceState(null, '', location.pathname + location.search);
+  renderSetup();
+}
+main.addEventListener('click', function(e){
+  var t = e.target.closest('.qk-opt, [data-level], [data-act]');
+  if(!t || !main.contains(t)) return;
+  if(t.classList.contains('qk-opt')){ answer(+t.getAttribute('data-k')); return; }
+  if(t.hasAttribute('data-level')){
+    S.level = ST.level = t.getAttribute('data-level'); save(); renderSetup();
+    var b = main.querySelector('[data-level="' + S.level + '"]'); if(b) b.focus({ preventScroll:true });
+    return;
+  }
+  switch(t.getAttribute('data-act')){
+    case 'start': case 'retake': ST.level = S.level; ST.runs[S.level] = newRun(S.level); save(); renderQuestion(); break;
+    case 'resume': if(runFor(S.level)) renderQuestion(); else renderSetup(); break;
+    case 'next': next(); break;
+    case 'home': goHome(); break;
+    case 'cert': renderCertOnly(); break;
+    case 'send': deliver('send'); break;
+    case 'pdf': deliver('pdf'); break;
+    case 'copy': copyDetails(); break;
+    case 'edit': S.cert = null; $('cert').innerHTML = ''; $('cf').hidden = false; $('cf-name').focus(); break;
+  }
+});
+main.addEventListener('submit', function(e){
+  e.preventDefault();
+  if(e.target.id === 'cf') makeCert();
+  if(e.target.id === 'vf') checkCode();
+});
+// A–D or 1–4 picks an option. After answering, focus is on Next, so Enter moves on.
+document.addEventListener('keydown', function(e){
+  if(S.view !== 'question' || e.ctrlKey || e.metaKey || e.altKey) return;
+  var tag = (e.target.tagName || '').toLowerCase();
+  if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  var k = String(e.key || '').toLowerCase(), pos = 'abcd'.indexOf(k);
+  if(pos < 0) pos = '1234'.indexOf(k);
+  if(pos < 0 || k.length !== 1) return;
+  var b = main.querySelectorAll('.qk-opt')[pos];
+  if(b && !b.disabled){ e.preventDefault(); b.click(); }
+});
+window.addEventListener('hashchange', function(){ if(location.hash === '#verify') renderVerify(); else if(S.view === 'verify') renderSetup(); });
+
+if(location.hash === '#verify') renderVerify(); else renderSetup();
+})();
+</script>
+</body>
+</html>
