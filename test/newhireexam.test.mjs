@@ -14,7 +14,10 @@
  *       protocol link after each answer, results, a certificate PDF, and a
  *       verification code the educator's check screen agrees with;
  *   N7. a run survives a reload, and a failing run gets no certificate;
- *   N8. it is linked from More, cached offline, and behind the crew login.
+ *   N8. it is linked from More, cached offline, and behind the crew login;
+ *   N9. every protocol answer is backed by a sentence on the page the
+ *       question links to, read from protocols-2026.pdf itself
+ *       (newhireexam.evidence.mjs holds the sentences).
  *
  * Run:  cd test && npm install && node newhireexam.test.mjs
  */
@@ -24,7 +27,7 @@ import vm from 'vm';
 import crypto from 'crypto';
 import { readFile } from 'fs/promises';
 import { extname, join, dirname, resolve } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,6 +76,11 @@ const all = Object.entries(BANK).flatMap(([b, qs]) => qs.map(q => ({ ...q, bank:
   ok('N2 no Linn County or Topeka/Wabaunsee content', hits.length === 0, [...new Set(hits)].join());
   const refs = all.map(q => q.ref).join(' ');
   ok('N2 no Linn-only SOG (404, 416, 432) cited', !/SOG (404|416|432)\b/.test(refs));
+  // Every SOG cited was checked by hand against the 4/1/2026 SOGs; these all
+  // apply to KC Metro, Cass County or all of Kansas.
+  const allowed = new Set(['108', '112', '116', '122', '402', '405', '406', '412', '415', '417', '425', '426', '431', '601']);
+  const cited = [...new Set(all.filter(q => SOG.has(q.bank)).flatMap(q => q.ref.match(/\b\d{3}\b/g) || []))];
+  ok('N2 SOG questions cite only the SOGs that were checked', cited.every(n => allowed.has(n)), cited.filter(n => !allowed.has(n)).join());
 }
 
 /* N3 — levels */
@@ -96,6 +104,41 @@ const all = Object.entries(BANK).flatMap(([b, qs]) => qs.map(q => ({ ...q, bank:
   ok('N4 …and isn\'t never the longest either', longest >= all.length / 10, `${longest} of ${all.length}`);
   const pos = [0, 0, 0, 0]; all.forEach(q => pos[q.ans]++);
   ok('N4 answers are spread across positions in the bank', pos.every(n => n >= all.length / 8), pos.join());
+}
+
+/* N9 — every protocol answer is on the page it links to */
+{
+  const { EVIDENCE } = await import('./newhireexam.evidence.mjs');
+  const uid = q => q.bank + ':' + q.id;
+  const proto = all.filter(q => !SOG.has(q.bank));
+  const missing = proto.filter(q => !EVIDENCE[uid(q)]);
+  ok('N9 every protocol question has source evidence', missing.length === 0, missing.map(uid).join());
+  ok('N9 no evidence left over for a question that is gone', Object.keys(EVIDENCE).every(k => proto.some(q => uid(q) === k)));
+  const drift = proto.filter(q => EVIDENCE[uid(q)] && EVIDENCE[uid(q)][0][0] !== q.page);
+  ok('N9 each question links to the page its answer is on', drift.length === 0,
+    drift.map(q => `${uid(q)} links p${q.page}, answer on p${EVIDENCE[uid(q)][0][0]}`).join('; '));
+
+  // Read the signed PDF with the app's own pdf.js. In Node it warns that it
+  // can't draw (no canvas); text extraction doesn't need to.
+  const log = console.log;
+  console.log = (...a) => { if (!/^Warning:/.test(String(a[0]))) log(...a); };
+  try {
+    const pdfjs = await import(pathToFileURL(join(ROOT, 'pdfjs/pdf.min.mjs')).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(join(ROOT, 'pdfjs/pdf.worker.min.mjs')).href;
+    const data = new Uint8Array(await readFile(join(ROOT, 'protocols-2026.pdf')));
+    const doc = await pdfjs.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise;
+    // pdf.js splits some hyphens with spaces ("III - 8"), so compare without them.
+    const norm = t => t.replace(/\s+/g, ' ').replace(/\s*-\s*/g, '-');
+    const pages = {};
+    const text = async n => (pages[n] ??= norm((await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ')));
+    const notFound = [];
+    for (const [k, ev] of Object.entries(EVIDENCE))
+      for (const [p, t] of ev) if (p < 1 || p > doc.numPages || !(await text(p)).includes(norm(t))) notFound.push(`${k} p${p}: "${t}"`);
+    console.log = log;
+    ok('N9 every answer\'s source sentence is on its page in protocols-2026.pdf', notFound.length === 0, notFound.join(' | '));
+    ok(`N9 checked ${Object.values(EVIDENCE).flat().length} sentences across ${Object.keys(pages).length} pages`, Object.keys(pages).length > 30);
+    await doc.destroy();
+  } finally { console.log = log; }
 }
 
 /* ── Browser ──────────────────────────────────────────────────────── */
