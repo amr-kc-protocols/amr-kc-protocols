@@ -132,6 +132,26 @@ All 292 were compared with the midterm text again. Five new questions shared a s
 - neuro-15 (TIA) had said not to take aspirin at home because a bleed must be ruled out first. NICE advises aspirin right away for a suspected TIA, so the explanation now says only that aspirin and waiting are no substitute for urgent evaluation.
 - legal-10’s answer now says the DNR “applies only if he arrests,” matching TP03 (“Provide comfort care as appropriate”).
 
+**Second accuracy pass.** Before the pull request, all 165 new questions were read again: stem, every option, explanation and source. Seven were tightened:
+
+| Question | Problem | Fix |
+|---|---|---|
+| wellness-13, vaccines | The stem called syphilis a “bloodborne disease” | Asks which infection has a vaccine |
+| ap-8, drive to breathe | Leaned on the “hypoxic drive” idea for COPD | Matches resp-1: extra oxygen raises CO2 mainly through ventilation-perfusion changes |
+| airway-12, bagging too fast | A wrong option (“oxygen saturation falls”) could be argued as a real effect | Replaced with a clearly wrong one (oxygen toxicity within minutes) |
+| airway-14, CPAP | Assumed every device has an adjustable starting pressure | “If your device allows” |
+| pharm-13, expired naloxone | The stem didn’t say whether another vial was available, so using the expired one could be argued | The stem says there is another vial |
+| shock-10, sepsis | Stated the antibiotic-timing link without its evidence level | Says it comes from large observational studies |
+| cardio-15, 12-lead | Cited the AHA generally | Cites the 2025 ACC/AHA ACS guideline: a 12-lead within 10 minutes of first contact, and early cath lab activation by EMS |
+
+Citations written from memory were checked against published sources:
+- [GRIEV_ING (Hobgood et al., Acad Emerg Med 2005)](https://pure.psu.edu/en/publications/the-educational-intervention-grieving-improves-the-death-notifica/).
+- [The 2018 EMS fatigue guidelines](https://www.pittwire.pitt.edu/pittwire/features-articles/new-national-guidelines-aim-to-combat-fatigue-emergency-shift-workers): napping on duty, caffeine, shifts under 24 hours, fatigue surveys and training, all on weak evidence.
+- [The Cochrane review of analgesia in acute abdominal pain](https://www.cochrane.org/CD005660/ANAESTH_analgesia-patients-acute-abdominal-pain): eight trials, no rise in diagnostic error.
+- [NICE NG128’s aspirin for suspected TIA](https://www.nice.org.uk/guidance/ng128/resources/stroke-and-transient-ischaemic-attack-in-over-16s-diagnosis-andinitial-management-pdf-66141665603269).
+- [The orthostatic hypotension consensus definition](https://pubmed.ncbi.nlm.nih.gov/21431947/): 20 systolic or 10 diastolic within 3 minutes.
+- [The 2025 ACC/AHA ACS guideline](https://www.ahajournals.org/doi/10.1161/CIR.0000000000001309).
+
 **AMR KC protocols.** Eighteen questions now cite the protocol. All of these new ones agree with it:
 
 | Question | Protocol point |

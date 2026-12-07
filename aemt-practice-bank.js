@@ -159,7 +159,7 @@ var AXP_BANK = [
   ref:'OSHA Bloodborne Pathogens Standard (29 CFR 1910.1030)' },
 
 { id:'wellness-13', sec:'wellness',
-  q:'Which bloodborne disease can you be vaccinated against?',
+  q:'Which of these infections can you be vaccinated against?',
   opts:['HIV','Hepatitis C','Syphilis','Hepatitis B'],
   ans:3,
   exp:'The hepatitis B vaccine is very effective, and OSHA requires employers to offer it free to workers exposed to blood. There is no vaccine for hepatitis C or HIV. After an exposure, HIV can be prevented with medicines started as soon as possible, and hepatitis C is followed with testing and can now be cured. Report every exposure right away.',
@@ -699,7 +699,7 @@ var AXP_BANK = [
   q:'In a healthy adult, what mainly triggers the urge to breathe?',
   opts:['A drop in blood oxygen','A drop in blood pressure','Rising carbon dioxide levels','Stretch receptors in the stomach'],
   ans:2,
-  exp:'Chemoreceptors in the brainstem respond mostly to carbon dioxide, through the pH of the fluid around the brain: when CO2 rises, you breathe faster and deeper. Low oxygen is a backup drive, sensed mainly in the carotid and aortic bodies, and matters only when oxygen falls quite low or in some patients with chronic lung disease.',
+  exp:'Chemoreceptors in the brainstem respond mostly to carbon dioxide, through the pH of the fluid around the brain: when CO2 rises, you breathe faster and deeper. Low oxygen is a backup drive, sensed mainly in the carotid bodies, that matters only when oxygen falls quite low. In COPD, too much oxygen raises CO2 mainly through ventilation-perfusion changes; the old “hypoxic drive” idea explains only a small part of it.',
   ref:'Anatomy and physiology: control of breathing' },
 
 { id:'ap-9', sec:'ap',
@@ -1147,9 +1147,9 @@ var AXP_BANK = [
 
 { id:'airway-12', sec:'airway',
   q:'What is the main danger of bag-mask breaths that are too big or too rapid?',
-  opts:['The bag will run out of oxygen','The patient’s CO2 rises to dangerous levels','Air fills the stomach and causes vomiting','The patient’s oxygen saturation falls'],
+  opts:['The bag will run out of oxygen','The patient’s CO2 rises to dangerous levels','Air fills the stomach and causes vomiting','Oxygen toxicity harms the lungs within minutes'],
   ans:2,
-  exp:'Too much volume or too fast a rate pushes air into the stomach. Gastric distention raises the risk of vomiting and aspiration and pushes on the diaphragm, making ventilation harder. In cardiac arrest, high pressure in the chest also reduces blood return to the heart. Give each breath over about 1 second, just enough to see the chest rise. Overventilation lowers CO2; it doesn’t raise it.',
+  exp:'Too much volume or too fast a rate pushes air into the stomach. Gastric distention raises the risk of vomiting and aspiration and pushes on the diaphragm, making ventilation harder. In cardiac arrest, high pressure in the chest also reduces blood return to the heart. Give each breath over about 1 second, just enough to see the chest rise. Overventilation lowers CO2; it doesn’t raise it, and oxygen toxicity takes many hours, not minutes.',
   ref:'AHA BLS; airway management' },
 
 { id:'airway-13', sec:'airway',
@@ -1163,7 +1163,7 @@ var AXP_BANK = [
   q:'A patient starting CPAP feels smothered and keeps pulling at the mask. What helps most?',
   opts:['Tighten the straps right away so it stays on','Turn the pressure up so it starts working faster','Remove CPAP and give up on it','Coach him and let him hold the mask at first'],
   ans:3,
-  exp:'Many patients feel smothered at first. Explain what CPAP will do, let him hold the mask against his face before you strap it on, and coach slow breaths; start at a low pressure and adjust per protocol. Most patients settle as their breathing eases. Stop CPAP if he gets worse, can’t protect his airway or becomes hypotensive.',
+  exp:'Many patients feel smothered at first. Explain what CPAP will do, let him hold the mask against his face before you strap it on, and coach slow breaths; start at a low pressure if your device allows, and adjust per protocol. Most patients settle as their breathing eases. Stop CPAP if he gets worse, can’t protect his airway or becomes hypotensive.',
   ref:'Airway management: CPAP; AMR KC CPAP protocol' },
 
 { id:'airway-15', sec:'airway',
@@ -1259,7 +1259,7 @@ var AXP_BANK = [
   ref:'Principles of pharmacology: routes and absorption' },
 
 { id:'pharm-13', sec:'pharm',
-  q:'You pull a vial of naloxone for a patient. The label is right, but it is past its expiration date. What should you do?',
+  q:'You pull a vial of naloxone for a patient. The label is right, but it is past its expiration date. There is another vial in your kit. What should you do?',
   opts:['Use it, but give double the dose','Don’t use it; get an in-date vial','Use it if the liquid looks clear','Use it and note the date in the PCR'],
   ans:1,
   exp:'Checking the expiration date, and that the liquid is clear and the container intact, is part of the “right drug” check. Use an in-date supply and report the expired one per your agency’s policy. Doubling a dose to make up for possible lost potency is guesswork. If no other supply exists in a life threat, follow your protocol and medical control.',
@@ -1467,7 +1467,7 @@ var AXP_BANK = [
   q:'A nursing home resident has a fever, new confusion, a heart rate of 122, a respiratory rate of 26 and a BP of 84/50. What is most likely?',
   opts:['Septic shock','Cardiogenic shock','Neurogenic shock','Anaphylactic shock'],
   ans:0,
-  exp:'Fever, confusion, fast breathing and low blood pressure in an older adult suggest sepsis with shock. The qSOFA screen in AMR KC protocol (altered mentation, fast breathing, SBP of 100 or less) is positive on all three. Give oxygen as needed and fluids per protocol, and pre-alert the hospital: each hour of delay in antibiotics is linked to higher mortality.',
+  exp:'Fever, confusion, fast breathing and low blood pressure in an older adult suggest sepsis with shock. The qSOFA screen in AMR KC protocol (altered mentation, fast breathing, SBP of 100 or less) is positive on all three. Give oxygen as needed and fluids per protocol, and pre-alert the hospital: in large observational studies, each hour of delay in antibiotics was linked to higher mortality.',
   ref:'AMR KC sepsis protocol (qSOFA); Surviving Sepsis Campaign 2021' },
 
 { id:'shock-11', sec:'shock',
@@ -1915,8 +1915,8 @@ var AXP_BANK = [
   q:'Why get and send a 12-lead ECG early for a patient with chest pain?',
   opts:['To find a STEMI and alert the hospital early','To decide whether he should get aspirin or not','So you can skip the other vital signs','A normal 12-lead rules out a heart attack'],
   ans:0,
-  exp:'A prehospital 12-lead that shows a STEMI lets the hospital ready its cath lab before you arrive, which shortens the time to reopen the artery; the AHA recommends it for suspected ACS. In AMR KC protocol, AEMTs acquire it and transmit a STEMI. A normal ECG doesn’t rule out a heart attack, and aspirin is given for suspected ACS whatever it shows, unless contraindicated.',
-  ref:'ACC/AHA STEMI guideline; AMR KC 12-lead ECG protocol' },
+  exp:'A prehospital 12-lead that shows a STEMI lets the hospital ready its cath lab before you arrive, which shortens the time to reopen the artery. The 2025 ACC/AHA guideline calls for a 12-lead within 10 minutes of first contact and early activation of the cath lab by EMS. In AMR KC protocol, AEMTs acquire it and transmit a STEMI. A normal ECG doesn’t rule out a heart attack, and aspirin is given for suspected ACS whatever it shows, unless contraindicated.',
+  ref:'2025 ACC/AHA/ACEP/NAEMSP/SCAI acute coronary syndromes guideline; AMR KC 12-lead ECG protocol' },
 
 /* ── Neurologic emergencies ──────────────────────────────────────────── */
 { id:'neuro-1', sec:'neuro',
