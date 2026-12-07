@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<!--
+  AEMT Midterm Practice · AMR KC Field Guide
+  A practice exam for the AEMT course midterm. It covers the same 20 chapters
+  (preparatory through endocrine and hematologic emergencies) with original
+  questions; it isn't a copy of the midterm. Every answer is explained, and
+  guidelines and trials are named where they decide the answer.
+
+  Questions live in aemt-practice-bank.js: edit that file, not this one.
+
+  Three ways to practice: the full bank, a mixed set of 50 weighted like the
+  midterm, or one chapter. "Practice what I missed" reruns only the misses.
+
+  Stored on the device (localStorage "amrkc_axp_v1"): the mode and chapter
+  picked, a run in progress, and the last and best score for each. Nothing is
+  sent anywhere.
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AEMT Practice">
+<meta name="theme-color" content="#0056a2">
+<meta name="description" content="AEMT midterm practice exam: 123 original questions across 20 chapters, with the answer and the reasoning for every one.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>AEMT Midterm Practice · AMR KC</title>
+<link rel="stylesheet" href="quiz-kit.css">
+<style>
+  .axp-list{margin:0;padding-left:20px;font-size:14.5px}
+  .axp-list li{margin:5px 0}
+  .axp-small{font-size:13.5px;color:var(--qk-muted);margin:10px 0 0}
+  .qk-qmeta > span:first-child{white-space:nowrap}
+  .axp-sec{font-size:12px;font-weight:600;line-height:1.3;padding:3px 8px;border-radius:6px;
+    background:var(--qk-surface2);border:1px solid var(--qk-line);color:var(--qk-muted);text-align:right}
+  .axp-field{margin-top:12px}
+  .axp-field label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+  .axp-field select{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--qk-line);
+    font:inherit;font-size:16px;background:var(--qk-surface);color:var(--qk-ink)}
+  .axp-field select:focus{outline:3px solid var(--qk-accent);outline-offset:1px}
+  .axp-note{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14.5px;background:var(--qk-surface2);border:1px solid var(--qk-line)}
+  .qk-level.lv-full{--lv:#0056a2}
+  .qk-level.lv-mixed{--lv:#0f766e}
+  .qk-level.lv-section{--lv:#7c3aed}
+  @media (max-width:440px){ .qk-level{padding:10px 8px} .qk-level-name{font-size:15px} }
+</style>
+</head>
+<body>
+<header class="qk-bar">
+  <a class="qk-back" href="index.html" aria-label="Back to the Field Guide">&#x2190; Field Guide</a>
+  <div class="qk-bar-title"><span>AEMT course</span>Midterm Practice</div>
+  <div class="qk-bar-sp"></div>
+</header>
+<main class="qk-main" id="main"></main>
+<div class="qk-sr" aria-live="polite" id="live"></div>
+<script src="aemt-practice-bank.js"></script>
+<script>
+(function(){
+'use strict';
+
+var STORAGE_KEY = 'amrkc_axp_v1';
+var MIXED_N = 50;
+var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+var main = document.getElementById('main');
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function live(t){ var l = $('live'); l.textContent = ''; setTimeout(function(){ l.textContent = t; }, 30); }
+
+if(typeof AXP_BANK === 'undefined' || typeof AXP_SECTIONS === 'undefined'){
+  main.innerHTML = '<section class="qk-card"><b>The practice exam did not load.</b><p class="axp-small">Check your connection and reload the page.</p></section>';
+  return;
+}
+
+/* ── Questions ─────────────────────────────────────────────────────── */
+var BYID = {}, BYSEC = {}, SECLABEL = {};
+AXP_SECTIONS.forEach(function(s){ BYSEC[s.id] = []; SECLABEL[s.id] = s.label; });
+AXP_BANK.forEach(function(q){ BYID[q.id] = q; if(BYSEC[q.sec]) BYSEC[q.sec].push(q); });
+
+var MODES = [
+  { id:'full',    name:'Full exam',  sub:function(){ return AXP_BANK.length + ' questions'; },
+    blurb:'Every question in the bank, all 20 chapters, in a new order each time.' },
+  { id:'mixed',   name:'Mixed ' + MIXED_N, sub:function(){ return 'from every chapter'; },
+    blurb:'A fresh set of ' + MIXED_N + ', drawn from each chapter in proportion to its share of the bank, like the midterm.' },
+  { id:'section', name:'One chapter', sub:function(){ return AXP_SECTIONS.length + ' to choose from'; },
+    blurb:'Drill one chapter at a time.' }
+];
+function modeObj(id){ return MODES.filter(function(m){ return m.id === id; })[0]; }
+
+// Mixed set: each chapter's share of n, by largest remainder.
+function mixedPick(n){
+  var total = AXP_BANK.length, quota = [], taken = 0;
+  AXP_SECTIONS.forEach(function(s){
+    var exact = BYSEC[s.id].length * n / total, f = Math.floor(exact);
+    quota.push({ id:s.id, n:f, rem:exact - f }); taken += f;
+  });
+  quota.slice().sort(function(a, b){ return b.rem - a.rem; }).slice(0, n - taken).forEach(function(q){ q.n++; });
+  var out = [];
+  quota.forEach(function(q){ out = out.concat(shuffle(BYSEC[q.id]).slice(0, q.n)); });
+  return out;
+}
+function poolFor(mode, sec){
+  if(mode === 'mixed') return mixedPick(MIXED_N);
+  if(mode === 'section') return (BYSEC[sec] || []).slice();
+  return AXP_BANK.slice();
+}
+function runLabel(mode, sec, retry){
+  var base = mode === 'section' ? SECLABEL[sec] : mode === 'mixed' ? 'Mixed ' + MIXED_N : 'Full practice exam';
+  return retry ? base + ': the ones you missed' : base;
+}
+function histKey(mode, sec){ return mode === 'section' ? 'section:' + sec : mode; }
+
+/* ── Saved state ───────────────────────────────────────────────────── */
+var ST = (function(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }catch(e){ return {}; } })();
+ST.hist = ST.hist || {};
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(ST)); }catch(e){} }
+
+var S = {
+  mode: modeObj(ST.mode) ? ST.mode : 'full',
+  sec: SECLABEL[ST.sec] ? ST.sec : AXP_SECTIONS[0].id,
+  view: 'setup', done: null
+};
+
+// The run in progress, or null if there is none or the bank changed under it.
+function currentRun(){
+  var R = ST.run;
+  if(!R) return null;
+  var ok = Array.isArray(R.items) && R.items.length > 0 && Array.isArray(R.answers) && R.i >= 0 && R.i < R.items.length &&
+    R.items.every(function(it){ var q = BYID[it.id]; return q && it.order && it.order.length === q.opts.length; });
+  if(!ok){ delete ST.run; save(); return null; }
+  return R;
+}
+function newRun(qs, mode, sec, retry){
+  return {
+    mode:mode, sec:sec, retry:!!retry, label:runLabel(mode, sec, retry),
+    items:shuffle(qs).map(function(q){ return { id:q.id, order:shuffle(q.opts.map(function(_, k){ return k; })) }; }),
+    answers:[], i:0
+  };
+}
+function startRun(qs, mode, sec, retry){
+  ST.run = newRun(qs, mode, sec, retry); save(); renderQuestion();
+}
+
+/* ── Start screen ──────────────────────────────────────────────────── */
+function renderSetup(){
+  S.view = 'setup';
+  var R = currentRun(), m = modeObj(S.mode), h = ST.hist[histKey(S.mode, S.sec)] || {};
+  var html = '<section class="qk-hero"><div class="qk-eyebrow">AEMT course &middot; Midterm review</div>'
+    + '<h1>AEMT Midterm Practice</h1>'
+    + '<p>Practice questions on the same 20 chapters as the midterm. After every answer you see the right one and why.</p>'
+    + '<div class="qk-stats"><div><b>' + AXP_BANK.length + '</b><span>Questions</span></div>'
+    + '<div><b>' + AXP_SECTIONS.length + '</b><span>Chapters</span></div>'
+    + '<div><b>' + (h.best != null ? h.best + '%' : '&mdash;') + '</b><span>Your best here</span></div></div>'
+    + '</section>';
+
+  html += '<section class="qk-card"><div class="qk-label" id="md-h">How to practice</div><div class="qk-levels" role="radiogroup" aria-labelledby="md-h">';
+  MODES.forEach(function(x){
+    var on = S.mode === x.id;
+    html += '<button type="button" role="radio" aria-checked="' + on + '" class="qk-level lv-' + x.id + (on ? ' on' : '') + '" data-mode="' + x.id + '">'
+      + '<span class="qk-level-name">' + esc(x.name) + '</span><span class="qk-level-sub">' + esc(x.sub()) + '</span></button>';
+  });
+  html += '</div><div class="qk-level-blurb">' + esc(m.blurb) + '</div>';
+  if(S.mode === 'section'){
+    html += '<div class="axp-field"><label for="sec-pick">Chapter</label><select id="sec-pick">';
+    AXP_SECTIONS.forEach(function(s){
+      html += '<option value="' + esc(s.id) + '"' + (s.id === S.sec ? ' selected' : '') + '>' + esc(s.label) + ' (' + BYSEC[s.id].length + ')</option>';
+    });
+    html += '</select></div>';
+  }
+  if(h.last) html += '<p class="axp-small">Last time: ' + h.last.score + ' of ' + h.last.total + ' (' + Math.round(h.last.score / h.last.total * 100) + '%).</p>';
+  html += '</section>';
+
+  html += '<section class="qk-card"><div class="qk-label">How it works</div><ul class="axp-list">'
+    + '<li>Each question has one best answer. The wrong ones are close, so read every option.</li>'
+    + '<li>After you answer, you see whether you were right and why, and where it comes from.</li>'
+    + '<li>At the end you get your score by chapter and can practice just the ones you missed.</li>'
+    + '<li>It isn&rsquo;t timed. Your place is saved on this device, so you can stop and come back.</li>'
+    + '</ul><p class="axp-small">These are practice questions written for this app, not the midterm itself. Answers follow the national AEMT curriculum and current guidelines; where a textbook may still teach older guidance, the explanation says so. On the truck, follow AMR KC protocols.</p></section>';
+
+  html += '<div class="qk-actions">';
+  if(R){
+    html += '<button type="button" class="qk-btn primary" data-act="resume">Resume ' + esc(R.label) + ': question ' + (R.i + 1) + ' of ' + R.items.length + '</button>'
+         + '<button type="button" class="qk-btn" data-act="start">Start a new one</button>';
+  } else {
+    html += '<button type="button" class="qk-btn primary" data-act="start">Start ' + esc(S.mode === 'section' ? SECLABEL[S.sec] : m.name) + '</button>';
+  }
+  html += '</div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+/* ── Questions ─────────────────────────────────────────────────────── */
+function renderQuestion(){
+  S.view = 'question';
+  var R = ST.run, it = R.items[R.i], q = BYID[it.id], n = R.items.length;
+  var html = '<div class="qk-progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + R.i + '"><i style="width:' + (R.i / n * 100) + '%"></i></div>'
+    + '<div class="qk-qmeta"><span>Question ' + (R.i + 1) + ' of ' + n + '</span><span class="axp-sec">' + esc(SECLABEL[q.sec]) + '</span></div>'
+    + '<h2 class="qk-q" tabindex="-1" id="qk-q">' + esc(q.q) + '</h2>'
+    + '<div class="qk-opts" role="group" aria-labelledby="qk-q">';
+  it.order.forEach(function(k, pos){
+    html += '<button type="button" class="qk-opt" data-k="' + k + '"><span class="qk-key">' + LETTERS[pos] + '</span><span class="qk-opt-t">' + esc(q.opts[k]) + '</span></button>';
+  });
+  html += '</div><div id="qk-feedback"></div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+  if(R.answers[R.i] != null) paintAnswer(false);
+  else { var qh = $('qk-q'); if(qh) qh.focus({ preventScroll:true }); }
+}
+
+function answer(k){
+  var R = ST.run;
+  if(!R || R.answers[R.i] != null) return;
+  R.answers[R.i] = k;
+  save();
+  paintAnswer(true);
+}
+
+function paintAnswer(fresh){
+  var R = ST.run, q = BYID[R.items[R.i].id], k = R.answers[R.i], ok = k === q.ans, last = R.i === R.items.length - 1;
+  main.querySelectorAll('.qk-opt').forEach(function(b){
+    var bk = +b.getAttribute('data-k');
+    b.disabled = true;
+    b.classList.add(bk === q.ans ? 'correct' : bk === k ? 'wrong' : 'dim');
+  });
+  $('qk-feedback').innerHTML = '<div class="qk-fb ' + (ok ? 'ok' : 'no') + '"><div class="qk-fb-h">' + (ok ? 'Correct' : 'Not quite') + '</div>'
+    + (ok ? '' : '<div class="qk-fb-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>')
+    + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div></div>'
+    + '<div class="qk-next"><button type="button" class="qk-btn primary" data-act="next">' + (last ? 'See your results' : 'Next question') + ' &#x2192;</button></div>';
+  var nb = main.querySelector('[data-act="next"]');
+  if(fresh){
+    live((ok ? 'Correct. ' : 'Not quite. The answer is ' + q.opts[q.ans] + '. ') + q.exp);
+    var fb = main.querySelector('.qk-fb'); if(fb && fb.scrollIntoView) fb.scrollIntoView({ block:'nearest' });
+  }
+  if(nb) nb.focus({ preventScroll:true });
+}
+
+function next(){
+  var R = ST.run;
+  if(!R || R.answers[R.i] == null) return;
+  if(R.i >= R.items.length - 1) return finish();
+  R.i++;
+  save();
+  renderQuestion();
+}
+
+/* ── Results ───────────────────────────────────────────────────────── */
+function finish(){
+  var R = ST.run, score = 0, answers = [];
+  R.items.forEach(function(it, i){
+    var q = BYID[it.id], ok = R.answers[i] === q.ans;
+    if(ok) score++;
+    answers.push({ q:q, picked:R.answers[i], ok:ok });
+  });
+  var total = R.items.length, pct = Math.round(score / total * 100);
+  // A retry of missed questions doesn't count toward the score for its mode.
+  if(!R.retry){
+    var key = histKey(R.mode, R.sec), h = ST.hist[key] || {};
+    h.best = Math.max(h.best || 0, pct);
+    h.last = { score:score, total:total };
+    ST.hist[key] = h;
+  }
+  S.done = { mode:R.mode, sec:R.sec, retry:R.retry, label:R.label, answers:answers, score:score, total:total, pct:pct };
+  delete ST.run;
+  save();
+  renderResults();
+}
+
+function catRow(label, ok, n){
+  var p = n ? Math.round(ok / n * 100) : 0;
+  return '<div class="qk-cat-row"><span>' + esc(label) + '</span><div class="qk-cat-bar"><i class="' + (p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo') + '" style="width:' + p + '%"></i></div><b>' + ok + '/' + n + '</b></div>';
+}
+
+function verdict(p){
+  if(p >= 90) return 'Excellent. You know this material.';
+  if(p >= 80) return 'Strong. Go over the few you missed below.';
+  if(p >= 70) return 'Close. Review the chapters with the shortest bars, then try again.';
+  return 'Keep going. Read the explanations for what you missed, then practice those chapters.';
+}
+
+function renderResults(){
+  S.view = 'results';
+  var D = S.done, C = 2 * Math.PI * 52, tone = D.pct >= 90 ? 'great' : D.pct >= 80 ? 'good' : D.pct >= 70 ? 'fair' : 'low';
+  var html = '<section class="qk-result tone-' + tone + '">'
+    + '<svg class="qk-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/>'
+    + '<circle cx="60" cy="60" r="52" class="fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - D.pct / 100)).toFixed(1) + '"/></svg>'
+    + '<div class="qk-pct"><b>' + D.pct + '%</b><span>' + D.score + ' of ' + D.total + '</span></div>'
+    + '<div class="qk-result-msg">' + esc(D.label) + '</div>'
+    + '<div class="axp-note" id="verdict">' + esc(verdict(D.pct)) + '</div></section>';
+
+  var byCat = {}, order = [];
+  D.answers.forEach(function(a){
+    if(!byCat[a.q.sec]){ byCat[a.q.sec] = { ok:0, n:0 }; }
+    byCat[a.q.sec].n++; if(a.ok) byCat[a.q.sec].ok++;
+  });
+  AXP_SECTIONS.forEach(function(s){ if(byCat[s.id]) order.push(s.id); });
+  if(order.length > 1){
+    html += '<section class="qk-card"><div class="qk-label">By chapter</div>';
+    order.forEach(function(id){ html += catRow(SECLABEL[id], byCat[id].ok, byCat[id].n); });
+    html += '</section>';
+  }
+
+  var wrong = D.answers.filter(function(a){ return !a.ok; });
+  if(wrong.length){
+    html += '<section class="qk-card"><div class="qk-label">Review what you missed (' + wrong.length + ')</div>';
+    wrong.forEach(function(a){
+      var q = a.q;
+      html += '<div class="qk-miss"><div class="qk-miss-q">' + esc(q.q) + '</div>'
+        + '<div class="qk-miss-you">You chose: ' + esc(q.opts[a.picked]) + '</div>'
+        + '<div class="qk-miss-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>'
+        + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div></div>';
+    });
+    html += '</section>';
+  }
+  html += '<div class="qk-actions">'
+    + (wrong.length ? '<button type="button" class="qk-btn primary" data-act="missed">Practice the ' + wrong.length + ' I missed</button>' : '')
+    + '<button type="button" class="qk-btn' + (wrong.length ? '' : ' primary') + '" data-act="again">' + (D.mode === 'mixed' && !D.retry ? 'New mixed set' : 'Take it again') + '</button>'
+    + '<button type="button" class="qk-btn ghost" data-act="home">Back to the start</button></div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+  live(D.score + ' of ' + D.total + ', ' + D.pct + ' percent. ' + verdict(D.pct));
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+main.addEventListener('click', function(e){
+  var t = e.target.closest('.qk-opt, [data-mode], [data-act]');
+  if(!t || !main.contains(t)) return;
+  if(t.classList.contains('qk-opt')){ answer(+t.getAttribute('data-k')); return; }
+  if(t.hasAttribute('data-mode')){
+    S.mode = ST.mode = t.getAttribute('data-mode'); save(); renderSetup();
+    var b = main.querySelector('[data-mode="' + S.mode + '"]'); if(b) b.focus({ preventScroll:true });
+    return;
+  }
+  switch(t.getAttribute('data-act')){
+    case 'start': startRun(poolFor(S.mode, S.sec), S.mode, S.sec, false); break;
+    case 'resume': if(currentRun()) renderQuestion(); else renderSetup(); break;
+    case 'next': next(); break;
+    case 'missed':
+      startRun(S.done.answers.filter(function(a){ return !a.ok; }).map(function(a){ return a.q; }), S.done.mode, S.done.sec, true);
+      break;
+    case 'again':
+      if(S.done.retry) startRun(S.done.answers.map(function(a){ return a.q; }), S.done.mode, S.done.sec, true);
+      else startRun(poolFor(S.done.mode, S.done.sec), S.done.mode, S.done.sec, false);
+      break;
+    case 'home': renderSetup(); break;
+  }
+});
+main.addEventListener('change', function(e){
+  if(e.target.id === 'sec-pick'){ S.sec = ST.sec = e.target.value; save(); renderSetup(); var s = $('sec-pick'); if(s) s.focus(); }
+});
+// A–D or 1–4 picks an option. After answering, focus is on Next, so Enter moves on.
+document.addEventListener('keydown', function(e){
+  if(S.view !== 'question' || e.ctrlKey || e.metaKey || e.altKey) return;
+  var tag = (e.target.tagName || '').toLowerCase();
+  if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  var k = String(e.key || '').toLowerCase(), pos = 'abcd'.indexOf(k);
+  if(pos < 0) pos = '1234'.indexOf(k);
+  if(pos < 0 || k.length !== 1) return;
+  var b = main.querySelectorAll('.qk-opt')[pos];
+  if(b && !b.disabled){ e.preventDefault(); b.click(); }
+});
+
+renderSetup();
+})();
+</script>
+</body>
+</html>
