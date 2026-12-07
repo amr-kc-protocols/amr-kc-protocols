@@ -60,6 +60,16 @@ Answer choices are shuffled each time. The questions were reviewed against the 2
 - **Accuracy is tested against the signed PDF.** `test/newhireexam.evidence.mjs` holds, for every protocol question, the sentence in `protocols-2026.pdf` that makes its answer right and the page it is on. The test reads the PDF with the app's own pdf.js and fails if a sentence is no longer on its page, or if a question's "Open the protocol" link points anywhere else. **A protocol update or re-assembled PDF will fail this test until the questions are rechecked**, which is the point. A new protocol question needs an evidence entry.
 - The SOG PDF isn't in the repo, so the SOG questions can't be tested that way. They were checked by hand against the AMR Kansas SOGs updated 4/1/2026 ([`NEW-HIRE-EXAM-REVIEW.md`](NEW-HIRE-EXAM-REVIEW.md)). Recheck them when the SOGs change.
 
+## AEMT Midterm Practice
+`aemt-practice.html` (More → Quizzes) is a practice exam for the AEMT course midterm. It covers the same 20 chapters, from workforce safety through endocrine and hematologic emergencies, with 127 questions. Every answer shows whether it was right, why, and where it comes from.
+
+- **Original questions, not the midterm.** The midterm comes from the publisher's test bank, and this repository is public, so these questions were written for the app. They test the same chapters with different scenarios. They were checked for six-word runs shared with the midterm; none remain. See [`AEMT-PRACTICE-REVIEW.md`](AEMT-PRACTICE-REVIEW.md) for the accuracy and validity review.
+- **Current guidance.** Answers follow the national AEMT curriculum and current guidelines (AHA 2025 CPR, AHA/ASA stroke, ILAE status epilepticus, ACC/AHA nitrates with PDE-5 inhibitors and others). Where a textbook may still teach older guidance, the explanation says so. Where a trial or guideline decides the answer, `ref` names it.
+- **Three ways to practice:** the full bank, a mixed set of 50 drawn to the midterm's chapter weights (`mid` on each chapter in `AXP_SECTIONS`), or one chapter. Results show the score by chapter, every miss with its explanation, and **Practice the ones I missed**.
+- Questions live in `aemt-practice-bank.js` (`AXP_SECTIONS`, `AXP_BANK`). Edit that file, not the page.
+- Stored on the device only (`amrkc_axp_v1`): the mode and chapter picked, a run in progress, and the last and best score for each mode. Retries of missed questions don't change the best score.
+- `test/aemtpractice.test.mjs` guards the bank (four options, one answer, an explanation, all 20 chapters, the right answer not given away by length) and pins the guideline-dependent answers, so an edit can't quietly bring back older guidance. It also runs a mixed set, a chapter and a resume in a browser.
+
 ## Medical Control (DMO)
 The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / "Direct Medical Oversight" in rendered text open a medical control algorithm instead of dialing:
 
