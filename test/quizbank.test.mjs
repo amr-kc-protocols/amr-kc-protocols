@@ -34,7 +34,11 @@ for (const [b, qs] of Object.entries(BANK)) {
 
 // Corrections from the 2026 review that must not regress
 const find = (b, id) => BANK[b].find(q => q.id === id);
-ok('EMT epinephrine IM is all levels (III-8)', /autoinjector or IM/i.test(find('emt', 3).opts[find('emt', 3).ans]));
+// III-8: EMTs give epinephrine 1:1,000 by auto-injector only; drawn-up IM is AEMT+.
+const epiAns = find('emt', 3).opts[find('emt', 3).ans];
+ok('EMT epinephrine 1:1,000 is auto-injector only (III-8)', /auto-?injector/i.test(epiAns) && !/\bor IM\b/i.test(epiAns), epiAns);
+ok('EMT anaphylaxis answer is the auto-injector', /auto-injector/.test(find('emt', 19).opts[find('emt', 19).ans]));
+ok('no question teaches EMT drawn-up IM epinephrine', !Object.values(BANK).flat().some(q => /auto-?injector or IM|or IM injection/i.test(q.q + q.exp + q.opts.join(' '))));
 ok('ARDS tidal volume is 6 mL/kg strict (V-6)', /420 mL \(6 mL\/kg/.test(find('vent', 1).opts[find('vent', 1).ans]));
 ok('no 25–30 hyperventilation target anywhere', !Object.values(BANK).flat().some(q => /ETCO2 25[–-]30/.test(q.q + q.exp + q.opts.join(' '))));
 ok('no "contact DMO for all intubations"', !Object.values(BANK).flat().some(q => /DMO for all intubations/i.test(q.exp)));

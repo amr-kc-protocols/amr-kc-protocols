@@ -41,6 +41,25 @@ Both run on one shared engine (`quiz-kit.js`, `quiz-kit.css`) and one question f
 
 Answer choices are shuffled each time. The questions were reviewed against the 2026 PDF in November 2026, and `test/quizbank.test.mjs` guards the bank's structure and the corrections.
 
+## New Hire Exit Exam
+`new-hire-exam.html` (More → Forms & feedback) is the exam a new hire takes at the end of orientation, at one of three levels. It is a learning exam: every answer shows whether it was right, why, the SOG or protocol it comes from, and a link that opens the protocol PDF at that page.
+
+| Level | Questions | To pass (80%) | Made of |
+|---|---|---|---|
+| EMT | 35 | 28 | Operations 18, patient care policy 7, EMT 10 |
+| AEMT | 36 | 29 | Operations 18, patient care policy 7, AEMT 11 |
+| Paramedic | 40 | 32 | Operations 18, patient care policy 7, Paramedic operations 4, Paramedic 11 |
+
+- Questions live in `new-hire-exam-bank.js`. Edit that file, not the page. Everyone at a level answers the same questions; the SOG questions come first, then the protocol questions, each part and every question's options in a new order each time.
+- SOG questions use **only the KC Metro, Cass County and all-Kansas SOGs**. Nothing comes from the Linn County or Topeka/Wabaunsee sections (SOG 404, 416, 432 or the Linn-only lines of shared SOGs). Protocol questions cite the 2026 PDF page.
+- A run in progress, the best score and the passing score are kept on the device (`amrkc_nhx_v1`), so a new hire can stop and come back.
+- On a pass, the new hire types their name and employee ID and gets a one-page PDF certificate made on the device. **Send certificate** opens the phone's share sheet with the PDF; on a computer it saves the PDF and opens an email to the Clinical Educator. **Email the details** sends the score and code without the PDF. The name and ID are not stored or sent anywhere else.
+- The educator's address is `CONFIG.educatorEmail` at the top of the page's script.
+- Each certificate carries a verification code: the first 8 hex of SHA-256 of `employeeID|YYYY-MM-DD|score/total|level|salt`. The Clinical Educator checks it at `new-hire-exam.html#verify`. The salt is in the public page, so the code shows a certificate wasn't typed up by hand; it isn't security.
+- `test/newhireexam.test.mjs` guards the bank (four options, one answer, an explanation, no Linn or Topeka content, the right answer not given away by length) and runs an exam through to the certificate in a browser.
+- **Accuracy is tested against the signed PDF.** `test/newhireexam.evidence.mjs` holds, for every protocol question, the sentence in `protocols-2026.pdf` that makes its answer right and the page it is on. The test reads the PDF with the app's own pdf.js and fails if a sentence is no longer on its page, or if a question's "Open the protocol" link points anywhere else. **A protocol update or re-assembled PDF will fail this test until the questions are rechecked**, which is the point. A new protocol question needs an evidence entry.
+- The SOG PDF isn't in the repo, so the SOG questions can't be tested that way. They were checked by hand against the AMR Kansas SOGs updated 4/1/2026 ([`NEW-HIRE-EXAM-REVIEW.md`](NEW-HIRE-EXAM-REVIEW.md)). Recheck them when the SOGs change.
+
 ## Medical Control (DMO)
 The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / "Direct Medical Oversight" in rendered text open a medical control algorithm instead of dialing:
 
