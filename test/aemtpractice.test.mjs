@@ -71,7 +71,7 @@ const byId = Object.fromEntries(BANK.map(q => [q.id, q]));
   const n = id => BANK.filter(q => q.sec === id).length;
   const thin = SECTIONS.filter(s => n(s.id) < 4).map(s => s.id + ':' + n(s.id));
   ok('A2 every chapter has at least 4 questions', thin.length === 0, thin.join());
-  ok('A2 at least 100 questions in all', BANK.length >= 100, BANK.length);
+  ok('A2 at least 250 questions in all', BANK.length >= 250, BANK.length);
   // Each chapter's weight on the midterm (195 questions), which the mixed set follows.
   const badMid = SECTIONS.filter(s => !Number.isInteger(s.mid) || s.mid < 1).map(s => s.id);
   ok('A2 every chapter carries its midterm weight', badMid.length === 0, badMid.join());
@@ -110,6 +110,16 @@ const byId = Object.fromEntries(BANK.map(q => [q.id, q]));
     ['shock-3', 'tourniquet', 'aren’t recommended'],            // no pressure points or elevation
     ['wellness-1', 'peer support', 'debriefing isn’t recommended'],
     ['resp-6', 'slower breathing', 'Paper-bag rebreathing isn’t recommended'],
+    ['bls-8', '1 breath every 6 s', 'continue without pauses'],          // advanced airway during CPR
+    ['bls-12', 'Under 10 seconds', 'under 10 seconds'],                   // compression pauses
+    ['bls-15', 'rescue breaths', '2024 AHA and AAP'],                     // drowning: CPR with breaths
+    ['life-8', '74', '70 + (2 × age in years)'],                          // PALS hypotension
+    ['meds-12', '0.3 mg', 'maximum single dose'],                         // pediatric IM epinephrine
+    ['cardio-11', 'Recheck the blood pressure', 'SBP is 100 or higher'],  // AMR KC nitroglycerin
+    ['medical-11', 'RR 24', '22 or more'],                                // qSOFA
+    ['gi-15', 'less accurate', 'Cochrane'],                               // analgesia in abdominal pain
+    ['wellness-7', 'placenta', '27 through 36'],                          // CDC Tdap in pregnancy
+    ['wellness-9', 'nap', 'shorter than 24 hours'],                       // EMS fatigue guidelines
   ];
   for (const [id, opt, exp] of PINS) {
     const q = byId[id];
