@@ -10,7 +10,7 @@
  *   A4. answers that depend on a guideline teach the current one (pinned
  *       below, so an edit can't quietly bring back older guidance);
  *   A5. the page loads clean and never scrolls sideways, down to 320px;
- *   A6. a mixed set of 50 draws from every chapter by its share, explains
+ *   A6. a mixed set of 50 draws from every chapter by the midterm's weights, explains
  *       every answer, scores by chapter, and reruns just the misses;
  *   A7. one chapter at a time works, and a run survives a reload;
  *   A8. it is linked from More, cached offline, and behind the crew login.
@@ -72,6 +72,16 @@ const byId = Object.fromEntries(BANK.map(q => [q.id, q]));
   const thin = SECTIONS.filter(s => n(s.id) < 4).map(s => s.id + ':' + n(s.id));
   ok('A2 every chapter has at least 4 questions', thin.length === 0, thin.join());
   ok('A2 at least 100 questions in all', BANK.length >= 100, BANK.length);
+  // Each chapter's weight on the midterm (195 questions), which the mixed set follows.
+  const badMid = SECTIONS.filter(s => !Number.isInteger(s.mid) || s.mid < 1).map(s => s.id);
+  ok('A2 every chapter carries its midterm weight', badMid.length === 0, badMid.join());
+  ok('A2 the weights add up to the midterm\'s 195 questions', SECTIONS.reduce((t, s) => t + s.mid, 0) === 195);
+  const short = SECTIONS.filter(s => Math.ceil(s.mid * 50 / 195) > n(s.id)).map(s => s.id);
+  ok('A2 every chapter has enough questions for its share of a mixed 50', short.length === 0, short.join());
+  // The bank should follow the midterm's blueprint: no chapter more than
+  // 2 questions off its share of the bank's size.
+  const skew = SECTIONS.filter(s => Math.abs(n(s.id) - s.mid * BANK.length / 195) > 2).map(s => `${s.id} ${n(s.id)} vs ${(s.mid * BANK.length / 195).toFixed(1)}`);
+  ok('A2 each chapter is within 2 questions of its midterm share', skew.length === 0, skew.join('; '));
 }
 
 /* A3 — the longest option isn't a tell */
@@ -205,10 +215,10 @@ for (const w of [320, 390, 1024]) {
   ok('A6 50 different questions', new Set(seen.map(q => q.id)).size === 50);
   const per = {}; seen.forEach(q => per[q.sec] = (per[q.sec] || 0) + 1);
   const off = SECTIONS.filter(s => {
-    const share = BANK.filter(q => q.sec === s.id).length * 50 / BANK.length, got = per[s.id] || 0;
+    const share = s.mid * 50 / 195, got = per[s.id] || 0;
     return got < Math.floor(share) || got > Math.ceil(share);
   }).map(s => `${s.id} ${per[s.id] || 0}`);
-  ok('A6 every chapter gets its share of the 50', off.length === 0, off.join());
+  ok('A6 every chapter gets its midterm share of the 50', off.length === 0, off.join());
 
   await p.waitForSelector('.qk-result');
   const misses = 1 + (q1right ? 0 : 1) + 10;
@@ -267,6 +277,7 @@ for (const w of [320, 390, 1024]) {
   const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
   const page = await readFile(join(ROOT, 'aemt-practice.html'), 'utf8');
   ok('A8 linked from More', idx.includes("href:'aemt-practice.html'"));
+  ok('A8 the More card gives the right question count', idx.includes(`sub:'${BANK.length} questions across 20 chapters`));
   ok('A8 the page and its bank are precached', sw.includes("'./aemt-practice.html'") && sw.includes("'./aemt-practice-bank.js'"));
   ok('A8 cache version bumped past v110', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 110);
   ok('A8 the crew login loads first', /<head>\s*<script src="auth-gate\.js"><\/script>/.test(page));

@@ -7,6 +7,9 @@
 
   Each question: { id, sec, q, opts[4], ans (index into opts), exp, ref }
     sec  one of the AXP_SECTIONS ids
+
+  AXP_SECTIONS[].mid is how many of the midterm's 195 questions come from
+  that chapter. The page's mixed set of 50 is drawn to the same weights.
     exp  why the answer is right and the others are wrong
     ref  where it comes from; guidelines and trials are named when they
          decide the answer
@@ -16,26 +19,26 @@
   test/aemtpractice.test.mjs checks the shape of every entry.
 */
 var AXP_SECTIONS = [
-  { id:'wellness', label:'Workforce safety & wellness' },
-  { id:'legal',    label:'Medical, legal & ethical issues' },
-  { id:'comm',     label:'Communication & documentation' },
-  { id:'terms',    label:'Medical terminology' },
-  { id:'lift',     label:'Lifting & moving patients' },
-  { id:'ap',       label:'Anatomy & physiology' },
-  { id:'patho',    label:'Pathophysiology' },
-  { id:'life',     label:'Life span development' },
-  { id:'assess',   label:'Patient assessment' },
-  { id:'airway',   label:'Airway & ventilation' },
-  { id:'pharm',    label:'Principles of pharmacology' },
-  { id:'meds',     label:'Medication administration & IV therapy' },
-  { id:'shock',    label:'Shock' },
-  { id:'bls',      label:'BLS resuscitation' },
-  { id:'medical',  label:'Medical overview' },
-  { id:'resp',     label:'Respiratory emergencies' },
-  { id:'cardio',   label:'Cardiovascular emergencies' },
-  { id:'neuro',    label:'Neurologic emergencies' },
-  { id:'gi',       label:'GI & urologic emergencies' },
-  { id:'endo',     label:'Endocrine & hematologic emergencies' }
+  { id:'wellness', label:'Workforce safety & wellness', mid:10 },
+  { id:'legal',    label:'Medical, legal & ethical issues', mid:11 },
+  { id:'comm',     label:'Communication & documentation', mid:9 },
+  { id:'terms',    label:'Medical terminology', mid:10 },
+  { id:'lift',     label:'Lifting & moving patients', mid:6 },
+  { id:'ap',       label:'Anatomy & physiology', mid:10 },
+  { id:'patho',    label:'Pathophysiology', mid:10 },
+  { id:'life',     label:'Life span development', mid:11 },
+  { id:'assess',   label:'Patient assessment', mid:8 },
+  { id:'airway',   label:'Airway & ventilation', mid:10 },
+  { id:'pharm',    label:'Principles of pharmacology', mid:9 },
+  { id:'meds',     label:'Medication administration & IV therapy', mid:12 },
+  { id:'shock',    label:'Shock', mid:9 },
+  { id:'bls',      label:'BLS resuscitation', mid:10 },
+  { id:'medical',  label:'Medical overview', mid:10 },
+  { id:'resp',     label:'Respiratory emergencies', mid:10 },
+  { id:'cardio',   label:'Cardiovascular emergencies', mid:10 },
+  { id:'neuro',    label:'Neurologic emergencies', mid:10 },
+  { id:'gi',       label:'GI & urologic emergencies', mid:10 },
+  { id:'endo',     label:'Endocrine & hematologic emergencies', mid:10 }
 ];
 
 var AXP_BANK = [
@@ -48,8 +51,8 @@ var AXP_BANK = [
         'Set up a mandatory group debriefing that night for everyone who was on the call',
         'Report the behavior to a supervisor as a performance problem'],
   ans:1,
-  exp:'Poor sleep, irritability and pulling away from others are warning signs of stress. Peer support and the employee assistance program (EAP) are confidential and can refer to a counselor if it doesn’t ease. Mandatory single-session debriefing isn’t recommended any more: a Cochrane review of randomized trials found it doesn’t prevent PTSD and may make some people worse, and the WHO advises against it. Waiting it out or treating it as a discipline problem leaves your partner on their own.',
-  ref:'Cochrane review of psychological debriefing (Rose et al.); WHO 2013 guidelines on stress-related conditions' },
+  exp:'Poor sleep, irritability and pulling away from others are warning signs of stress. Peer support and the employee assistance program (EAP) are confidential and can refer to a counselor if it doesn’t ease. Single-session psychological debriefing isn’t recommended to prevent PTSD: a Cochrane review of randomized trials found no benefit and some harm, and the WHO and NICE advise against it. Making it mandatory doesn’t help. Waiting it out or treating it as a discipline problem leaves your partner on their own.',
+  ref:'Cochrane review of psychological debriefing (Rose et al.); WHO 2013 stress guidelines; NICE PTSD guideline (2018)' },
 
 { id:'wellness-2', sec:'wellness',
   q:'A woman whose husband has terminal cancer tells you, “If he can just make it to our daughter’s wedding in June, I can handle whatever comes after.” Which stage of grief does this show?',
@@ -87,6 +90,16 @@ var AXP_BANK = [
   ans:1,
   exp:'Gases and vapors drift downwind, and liquids run downhill, so stay uphill and upwind. Identify the material from a distance with binoculars (placard or UN number) and use the Emergency Response Guidebook’s isolation and protective-action distances. Don’t go in until the hazardous materials team says it’s safe: patients are brought to you after decontamination.',
   ref:'Emergency Response Guidebook (ERG 2024)' },
+
+{ id:'wellness-6', sec:'wellness',
+  q:'You just transported a patient with diarrhea from C. difficile. How should you clean your hands after you take off your gloves?',
+  opts:['Soap and water; alcohol rub doesn’t kill its spores',
+        'Alcohol-based hand rub, which kills every germ on the skin',
+        'No need, since you wore gloves for the whole call',
+        'The bleach wipes used to clean the stretcher'],
+  ans:0,
+  exp:'C. difficile forms spores that alcohol-based hand rub doesn’t kill. Washing with soap and running water removes them by rubbing and rinsing. Gloves can tear, and hands get contaminated taking them off, so clean your hands every time. Bleach or another sporicidal disinfectant is for the stretcher and surfaces, not skin. For most other germs, alcohol rub is the preferred hand hygiene.',
+  ref:'CDC guidance on hand hygiene and C. difficile' },
 
 /* ── Medical, legal & ethical issues ─────────────────────────────────── */
 { id:'legal-1', sec:'legal',
@@ -197,7 +210,7 @@ var AXP_BANK = [
         'Skip the history and rely on vital signs and the exam',
         'Use a professional or telephone interpreter'],
   ans:3,
-  exp:'Use a trained interpreter, by phone or video if needed. Studies of hospital encounters found that ad hoc interpreters, including family members, make more errors that matter clinically than trained ones. A child may not know medical words, may leave out sensitive information, and shouldn’t carry that burden. If family really is the only option in an emergency, use them and document it.',
+  exp:'Use a trained interpreter, by phone or video if needed. A study of recorded pediatric clinic visits found that ad hoc interpreters, including family members, made more errors with possible clinical consequences than hospital interpreters. A child may not know medical words, may leave out sensitive information, and shouldn’t carry that burden. If family really is the only option in an emergency, use them and document it.',
   ref:'Flores et al., Pediatrics 2003 (interpreter errors)' },
 
 /* ── Medical terminology ─────────────────────────────────────────────── */
@@ -235,6 +248,13 @@ var AXP_BANK = [
   ans:0,
   exp:'1 kg is 2.2 lb, so divide pounds by 2.2: 44 ÷ 2.2 = 20 kg. Halving the weight (22) is a common shortcut that overestimates, and it matters for weight-based doses. Multiplying (88 or 97) is the conversion done backward.',
   ref:'Medical terminology: metric conversion' },
+
+{ id:'terms-6', sec:'terms',
+  q:'A patient tells you she has a colostomy. What does the suffix “-ostomy” mean?',
+  opts:['A surgical opening','Surgical removal of an organ','A cut made into an organ','Surgical repair or reshaping'],
+  ans:0,
+  exp:'-ostomy is a surgically made opening (a stoma) to the outside; a colostomy brings the colon out through the abdominal wall. -ectomy is removal (appendectomy), -otomy is cutting into (tracheotomy), and -plasty is repair or reshaping (angioplasty).',
+  ref:'Medical terminology: suffixes' },
 
 /* ── Lifting & moving ────────────────────────────────────────────────── */
 { id:'lift-1', sec:'lift',
@@ -496,7 +516,7 @@ var AXP_BANK = [
   q:'Which patient is the best candidate for a supraglottic airway (such as an i-gel or King LT)?',
   opts:['An adult in cardiac arrest with no gag reflex','An overdose patient who gags on an oral airway','A patient who swallowed drain cleaner','An alert asthmatic in severe distress'],
   ans:0,
-  exp:'Supraglottic airways are for unresponsive patients with no gag reflex, such as in cardiac arrest. A gag reflex, caustic ingestion (the esophagus may be injured) and an awake patient are all contraindications. In two large trials, a supraglottic airway showed no significant difference from intubation in functional recovery (AIRWAYS-2) and better 72-hour survival (PART), so placing one well matters more than which device.',
+  exp:'Supraglottic airways are for unresponsive patients with no gag reflex, such as in cardiac arrest. A gag reflex, caustic ingestion (the esophagus may be injured) and an awake patient are all contraindications. In two large trials, a supraglottic airway showed no significant difference from intubation in functional recovery (AIRWAYS-2) and better 72-hour survival (PART), so a well-placed supraglottic airway is a sound choice in cardiac arrest.',
   ref:'PART trial (Wang et al., JAMA 2018); AIRWAYS-2 (Benger et al., JAMA 2018)' },
 
 { id:'airway-7', sec:'airway',
@@ -539,8 +559,8 @@ var AXP_BANK = [
   q:'A man with chest pain took tadalafil (Cialis) 30 hours ago. What about nitroglycerin?',
   opts:['It’s safe, since more than 24 hours have passed since the dose','It can be given at half the usual dose','It’s safe if his systolic pressure is over 100','Don’t give it; avoid nitrates within 48 hours of tadalafil'],
   ans:3,
-  exp:'Nitrates combined with phosphodiesterase-5 inhibitors can cause severe, hard-to-reverse hypotension. ACC/AHA guidelines say to avoid nitrates within 24 hours of sildenafil (Viagra) and 48 hours of tadalafil (Cialis), because tadalafil lasts longer. Some textbooks give a single window for all of these drugs, so learn the drug-specific times. Ask women too: sildenafil and tadalafil are also prescribed for pulmonary hypertension.',
-  ref:'ACC/AHA guideline for non-ST-elevation acute coronary syndromes' },
+  exp:'Nitrates combined with phosphodiesterase-5 inhibitors can cause severe, hard-to-reverse hypotension. The AHA/ACC guideline says not to give nitrates within 24 hours of sildenafil (Viagra) or vardenafil (Levitra), or within 48 hours of tadalafil (Cialis), which lasts longer (Class III: Harm). Some textbooks give a single window for all of these drugs, so learn the drug-specific times. Ask women too: sildenafil and tadalafil are also prescribed for pulmonary hypertension.',
+  ref:'2014 AHA/ACC guideline for non-ST-elevation acute coronary syndromes' },
 
 { id:'pharm-5', sec:'pharm',
   q:'Why is nitroglycerin given under the tongue instead of swallowed?',
@@ -561,7 +581,7 @@ var AXP_BANK = [
   q:'Where should IM epinephrine for anaphylaxis go?',
   opts:['The deltoid','The gluteal muscle','Under the skin of the upper arm','The anterolateral thigh'],
   ans:3,
-  exp:'Give it into the anterolateral thigh (vastus lateralis). In a crossover study, epinephrine injected IM into the thigh reached higher blood levels faster than IM into the deltoid or subcutaneously, and anaphylaxis guidelines recommend the thigh for that reason. Use a 90° angle.',
+  exp:'Give it into the anterolateral thigh (vastus lateralis). In a small crossover study in healthy volunteers, epinephrine injected IM into the thigh reached higher blood levels faster than IM into the deltoid or subcutaneously, and anaphylaxis guidelines recommend the thigh for that reason. Use a 90° angle.',
   ref:'Simons et al., J Allergy Clin Immunol 2001; World Allergy Organization anaphylaxis guidance' },
 
 { id:'meds-2', sec:'meds',
@@ -675,7 +695,7 @@ var AXP_BANK = [
   q:'Two AEMTs are doing CPR on an infant. What ratio and compression technique should they use?',
   opts:['15:2, with the two-thumb encircling-hands technique','30:2, with the two-thumb encircling-hands technique','15:2, with the heels of both hands','5:1, with two fingers'],
   ans:0,
-  exp:'With two rescuers, infants and children get 15 compressions to 2 breaths; a single rescuer uses 30:2. The two-thumb encircling-hands technique gives better depth and pressure. The 2025 AHA guidelines no longer recommend the two-finger technique: a single rescuer uses the two thumbs or the heel of one hand. Push at least a third of the chest’s depth, about 1.5 inches (4 cm).',
+  exp:'With two rescuers, infants and children get 15 compressions to 2 breaths; a single rescuer uses 30:2. The two-thumb encircling-hands technique gives better depth and pressure. The 2025 AHA guidelines no longer recommend the two-finger technique, because it often doesn’t reach the needed depth: use the two thumbs or the heel of one hand. Push at least a third of the chest’s depth, about 1.5 inches (4 cm).',
   ref:'AHA 2025 Pediatric Basic Life Support guidelines' },
 
 { id:'bls-3', sec:'bls',
@@ -725,7 +745,7 @@ var AXP_BANK = [
   q:'For a responsive medical patient, what usually tells you the most about what’s wrong?',
   opts:['The history of the present illness','A complete head-to-toe physical exam','The information given by dispatch','The vital signs alone'],
   ans:0,
-  exp:'In medical patients, the history drives the field impression. In studies of outpatient visits, the history alone led to the final diagnosis in about three-quarters of cases. The exam then confirms or rules out what the history suggests. Mechanism of injury is for trauma, and dispatch information is often wrong.',
+  exp:'In medical patients, the history drives the field impression. In studies of outpatient visits, the history alone led to the final diagnosis in three-quarters or more of cases. The exam then confirms or rules out what the history suggests. Mechanism of injury is for trauma, and dispatch information is often wrong.',
   ref:'Peterson et al., West J Med 1992; Hampton et al., BMJ 1975' },
 
 { id:'medical-3', sec:'medical',
@@ -741,6 +761,23 @@ var AXP_BANK = [
   ans:2,
   exp:'A patient who can’t follow commands has an altered mental status, which is a sign of a possible threat to life (brain, oxygen, glucose, perfusion), so they are high priority. You decide priority at the end of the primary survey, based on airway, breathing, circulation and mental status. The other three are stable and lower priority.',
   ref:'Medical overview: transport priority' },
+
+{ id:'medical-5', sec:'medical',
+  q:'Dispatch says “intoxicated man, frequent caller.” He smells of alcohol and is confused. What is the biggest risk to him?',
+  opts:['Missing low blood sugar or a head injury behind the alcohol',
+        'Spending too long on scene with a full assessment',
+        'Upsetting him by checking his blood glucose',
+        'Taking him to the hospital when he only needs to sleep it off'],
+  ans:0,
+  exp:'Anchoring on the dispatch label or the smell of alcohol, and stopping there, is a classic reasoning error (premature closure). Low blood sugar, head injury, hypoxia, sepsis, stroke and toxic alcohols can all look like intoxication, and intoxicated patients are injured more often. Check his glucose, look for injury, and assess him as you would anyone else; document what you find, not the label.',
+  ref:'Medical overview: clinical reasoning and cognitive bias' },
+
+{ id:'medical-6', sec:'medical',
+  q:'Which question asks about the “O” (onset) in OPQRST?',
+  opts:['What were you doing when it began?','What makes the pain better or worse?','Does the pain spread anywhere else?','How bad is it, from 0 to 10?'],
+  ans:0,
+  exp:'Onset is what the patient was doing when the pain began and whether it came on suddenly or gradually: pain that starts with exertion suggests the heart, and a sudden start at rest can mean a dissection or a clot. “Better or worse” is provocation, “spread” is radiation, and 0 to 10 is severity. How long it has lasted is time, the T.',
+  ref:'Medical overview: history taking (OPQRST)' },
 
 /* ── Respiratory emergencies ─────────────────────────────────────────── */
 { id:'resp-1', sec:'resp',
@@ -797,21 +834,21 @@ var AXP_BANK = [
   q:'A patient with chest pain has an SpO2 of 97% on room air and no shortness of breath. Should he get oxygen?',
   opts:['Yes, 15 L/min by nonrebreather for every chest pain patient','Only if his SpO2 drops or he becomes short of breath','Yes, 6 L/min by nasal cannula for anyone with suspected ACS','Yes, by bag-mask to get as much oxygen to the heart as possible'],
   ans:1,
-  exp:'Routine oxygen doesn’t help patients with normal oxygen levels. In the DETO2X-AMI trial (6,629 patients with suspected heart attack), oxygen didn’t lower deaths, and the AVOID trial suggested larger infarcts. AHA guidelines give oxygen when SpO2 is below 90% or the patient is in respiratory distress; check your protocol’s threshold.',
+  exp:'Routine oxygen doesn’t help patients with normal oxygen levels. In the DETO2X-AMI trial (6,629 patients with suspected heart attack), oxygen didn’t lower deaths, and the AVOID trial suggested larger infarcts. AHA guidelines give oxygen when SpO2 is below 90% or the patient is in respiratory distress; AMR KC protocols use below 94%.',
   ref:'DETO2X-AMI, NEJM 2017; AVOID, Circulation 2015; AHA/ACC ACS guidelines' },
 
 { id:'cardio-3', sec:'cardio',
   q:'Which finding means you should not give nitroglycerin?',
-  opts:['A heart rate of 98','A systolic blood pressure of 84','One nitroglycerin taken at home 20 minutes ago','A headache after the first dose'],
+  opts:['A heart rate of 88','A systolic blood pressure of 84','One nitroglycerin taken at home 20 minutes ago','A headache after the first dose'],
   ans:1,
-  exp:'Nitroglycerin widens blood vessels and lowers blood pressure, so hypotension rules it out (SBP below 90, or below your protocol’s cutoff). Also hold it for suspected right ventricular infarction and recent PDE-5 inhibitor use. A headache is a common, expected side effect, not a reason to stop. A dose at home counts toward the total but doesn’t rule out more.',
-  ref:'AHA/ACC acute coronary syndrome guidelines' },
+  exp:'Nitroglycerin widens blood vessels and lowers blood pressure, so hypotension rules it out: below 90 in AHA guidance, and below 100 in AMR KC protocol III-16. Also hold it for suspected right ventricular infarction and recent PDE-5 inhibitor use; older ACC/AHA guidance also cautioned against it with a heart rate under 50 or over 100. A headache is a common, expected side effect, not a reason to stop. A dose at home counts toward the total but doesn’t rule out more.',
+  ref:'AHA/ACC acute coronary syndrome guidelines; AMR KC protocol III-16 (nitroglycerin)' },
 
 { id:'cardio-4', sec:'cardio',
   q:'Which patient is most likely to have a heart attack without chest pain?',
   opts:['A 45-year-old man who smokes a pack a day and is overweight','A 52-year-old man with high cholesterol and a family history','A 78-year-old diabetic woman who feels weak and breathless','A 60-year-old man with chest pressure when he climbs stairs'],
   ans:2,
-  exp:'In a large registry (Canto, JAMA 2000), about a third of heart attack patients had no chest pain. They were more often older, women and diabetic, and they presented with weakness, shortness of breath, nausea or fatigue. They were also more likely to die, partly because care was delayed. Think ACS whenever an older or diabetic patient is “just weak.”',
+  exp:'In a large registry (Canto, JAMA 2000), about a third of heart attack patients had no chest pain. They were more often older, women and diabetic, and they presented with weakness, shortness of breath, nausea or fatigue. They were also more likely to die, and less often got standard treatments. Think ACS whenever an older or diabetic patient is “just weak.”',
   ref:'Canto et al., JAMA 2000' },
 
 { id:'cardio-5', sec:'cardio',
@@ -933,7 +970,7 @@ var AXP_BANK = [
   q:'An unresponsive diabetic has a blood glucose of 34 mg/dL and you have a working IV. What is the best treatment?',
   opts:['Oral glucose between the cheek and gum','Glucagon IM','IV dextrose, such as D10 given in steps','Nothing until he wakes up enough to eat'],
   ans:2,
-  exp:'With IV access, IV dextrose works fastest. D10 given in steps brings patients around about as fast as D50, with less rebound high sugar and less tissue damage if the IV infiltrates (small trials and observational studies). Oral glucose isn’t safe in a patient who can’t protect his airway. Glucagon IM is for when there’s no IV, and it doesn’t work if the liver’s glycogen is used up (malnutrition, alcohol use).',
+  exp:'With IV access, IV dextrose works fastest. D10 given in steps brings patients around nearly as fast as D50, with less rebound high sugar and less tissue damage if the IV infiltrates (a small randomized trial and observational studies). Oral glucose isn’t safe in a patient who can’t protect his airway. Glucagon IM is for when there’s no IV, and it doesn’t work if the liver’s glycogen is used up (malnutrition, alcohol use).',
   ref:'Moore & Woollard, Emerg Med J 2005; Kiefer et al., Prehosp Disaster Med 2014' },
 
 { id:'endo-2', sec:'endo',
@@ -961,8 +998,8 @@ var AXP_BANK = [
   q:'An 80-year-old taking apixaban (Eliquis) tripped and hit her head. She seems fine, with a GCS of 15. What should you advise?',
   opts:['Be checked at a hospital: blood thinners raise the risk','Stay home, because a GCS of 15 rules out bleeding in the brain','Take aspirin for the headache before she goes to bed','Sleep it off, and call back only if she starts vomiting'],
   ans:0,
-  exp:'Anticoagulants make bleeding inside the skull more likely, and it can show up hours later in a patient who looks fine at first. Head injury guidelines (such as NICE) recommend a CT scan for anyone on anticoagulants who hits their head. She can still refuse, but she needs to hear that risk plainly. Aspirin would add to the bleeding risk.',
-  ref:'NICE head injury guideline (anticoagulated patients)' },
+  exp:'Anticoagulants make bleeding inside the skull more likely, and it can show up hours later in a patient who looks fine at first. NICE head injury guidance says to consider a CT scan within 8 hours for anyone on an anticoagulant, apixaban included, even with no other warning signs. She can still refuse, but she needs to hear that risk plainly. Aspirin would add to the bleeding risk.',
+  ref:'NICE head injury guideline NG232 (2023)' },
 
 { id:'endo-6', sec:'endo',
   q:'A patient who has taken prednisone for years stopped it suddenly a week ago. Now she is vomiting and weak, with a BP of 74/40 and a low blood sugar. What should you suspect?',

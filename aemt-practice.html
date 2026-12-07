@@ -8,8 +8,9 @@
 
   Questions live in aemt-practice-bank.js: edit that file, not this one.
 
-  Three ways to practice: the full bank, a mixed set of 50 weighted like the
-  midterm, or one chapter. "Practice what I missed" reruns only the misses.
+  Three ways to practice: the full bank, a mixed set of 50 drawn to the
+  midterm's chapter weights (AXP_SECTIONS[].mid), or one chapter. "Practice
+  the ones I missed" reruns only the misses.
 
   Stored on the device (localStorage "amrkc_axp_v1"): the mode and chapter
   picked, a run in progress, and the last and best score for each. Nothing is
@@ -23,7 +24,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AEMT Practice">
 <meta name="theme-color" content="#0056a2">
-<meta name="description" content="AEMT midterm practice exam: 123 original questions across 20 chapters, with the answer and the reasoning for every one.">
+<meta name="description" content="AEMT midterm practice exam: original questions across the midterm's 20 chapters, with the answer and the reasoning for every one.">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -85,17 +86,19 @@ var MODES = [
   { id:'full',    name:'Full exam',  sub:function(){ return AXP_BANK.length + ' questions'; },
     blurb:'Every question in the bank, all 20 chapters, in a new order each time.' },
   { id:'mixed',   name:'Mixed ' + MIXED_N, sub:function(){ return 'from every chapter'; },
-    blurb:'A fresh set of ' + MIXED_N + ', drawn from each chapter in proportion to its share of the bank, like the midterm.' },
+    blurb:'A fresh set of ' + MIXED_N + ' from every chapter, weighted the way the midterm’s 195 questions are.' },
   { id:'section', name:'One chapter', sub:function(){ return AXP_SECTIONS.length + ' to choose from'; },
     blurb:'Drill one chapter at a time.' }
 ];
 function modeObj(id){ return MODES.filter(function(m){ return m.id === id; })[0]; }
 
-// Mixed set: each chapter's share of n, by largest remainder.
+// Mixed set: each chapter's share of n by its weight on the midterm
+// (AXP_SECTIONS[].mid), rounded by largest remainder.
 function mixedPick(n){
-  var total = AXP_BANK.length, quota = [], taken = 0;
+  var total = 0, quota = [], taken = 0;
+  AXP_SECTIONS.forEach(function(s){ total += s.mid; });
   AXP_SECTIONS.forEach(function(s){
-    var exact = BYSEC[s.id].length * n / total, f = Math.floor(exact);
+    var exact = s.mid * n / total, f = Math.floor(exact);
     quota.push({ id:s.id, n:f, rem:exact - f }); taken += f;
   });
   quota.slice().sort(function(a, b){ return b.rem - a.rem; }).slice(0, n - taken).forEach(function(q){ q.n++; });
