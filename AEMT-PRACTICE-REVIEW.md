@@ -136,7 +136,7 @@ All 292 were compared with the midterm text again. Five new questions shared a s
 
 | Question | Problem | Fix |
 |---|---|---|
-| wellness-13, vaccines | The stem called syphilis a “bloodborne disease” | Asks which infection has a vaccine |
+| wellness-13, vaccines | “Which bloodborne disease” treated all four options as bloodborne, though syphilis spreads mainly through sex | Asks which of these infections has a vaccine |
 | ap-8, drive to breathe | Leaned on the “hypoxic drive” idea for COPD | Matches resp-1: extra oxygen raises CO2 mainly through ventilation-perfusion changes |
 | airway-12, bagging too fast | A wrong option (“oxygen saturation falls”) could be argued as a real effect | Replaced with a clearly wrong one (oxygen toxicity within minutes) |
 | airway-14, CPAP | Assumed every device has an adjustable starting pressure | “If your device allows” |
