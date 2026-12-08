@@ -658,7 +658,8 @@ console.log('\nE15 Field Guide');
   ok('E15 cache version bumped past v104', Number((sw.match(/amrkc-2026-v(\d+)/) || [])[1]) > 104, (sw.match(/amrkc-2026-v\d+/) || [])[0]);
   const html = await readFile(join(ROOT, 'ekg-reading.html'), 'utf8');
   ok('E15 the page loads nothing from other sites but its font', [...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].length === 0);
-  ok('E15 the header leads back to the Field Guide', /href="index\.html#more"/.test(html)); }
+  // #back: to wherever it was opened from, Home's featured card or More
+  ok('E15 the header leads back to the Field Guide', /href="index\.html#back"/.test(html)); }
 
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 if (fails.length) console.log('FAILURES:\n - ' + fails.join('\n - '));
