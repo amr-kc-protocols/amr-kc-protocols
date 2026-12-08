@@ -11,7 +11,7 @@ Quiz available at **https://amr-kc-protocols.github.io/amr-kc-protocols/quiz.htm
 1. Open your browser and go to: **https://amr-kc-protocols.github.io/amr-kc-protocols**
 2. On iPhone: Tap the Share button → "Add to Home Screen"
 3. On Android: Tap the menu → "Add to Home Screen" or "Install App"
-4. The app will install and work fully offline
+4. The app installs and works offline: the protocols, medical control, doses, medications, door codes and the On shift tools are saved on the phone. A page that isn't saved says so when there's no signal (see [Getting around](#getting-around-search-back-and-offline)).
 
 ## Contents
 
@@ -33,6 +33,14 @@ Every protocol opens in **`protocols.html`**, a pdf.js viewer of the signed `pro
 
 - `protocols-index.js`: the 133 entries (code, title, section, page, y-position), extracted from the PDF's TOC links, plus `PROTOCOL_FAVORITES`. **Regenerate it if the PDF is re-assembled**, or entries will open at the wrong page.
 - `pdfjs/`: vendored pdf.js 4.10.38 legacy build (Apache-2.0, `pdfjs/LICENSE`).
+
+## Getting around: search, Back and offline
+- **Search** (the header box, on every tab) looks through protocols, the app's own tools, trainings and forms, AEMT Check, Skills Videos, hospital medications, the formulary and door codes. Text is compared after dropping case, apostrophes and periods, so "st lukes" finds St. Luke's and "childrens" finds Children's Mercy, and "A-fib" is also read as "afib". A query matches at the start of a word, so "rsi" finds RSI and not "Nursing". Only if nothing matches that way does it match inside words ("phed" still finds Levophed).
+- **Abbreviations** are in `SEARCH_SYN` in `index.html` (afib, vtach, peds, ekg, ntg, TMC, CMH and others), each pointing at words the data uses. `test/navigation.test.mjs` fails if a target stops finding anything, so check it when protocol titles or facility names change.
+- **More is data.** Its cards are `MORE_ITEMS` and `CC_COURSES`, and search reads the same lists, so a page added there is found by name. `APP_PLACES` adds the guide's own screens (DMO, tabs, the protocol viewer, the Protocol Quiz).
+- **Back.** A page's "← Field Guide" link opens `index.html#back`. When the guide is left it saves the tab and scroll position for the session (`amrkc_return_v1`), and `#back` returns there: after a quiz from More → Quizzes, the crew is back at Quizzes, not the top of Home. With nothing saved, `#back` opens Home. **A new page should link back to `index.html#back`**; the test fails on a plain `index.html`. The protocol viewer keeps `history.back()`, which already does this.
+- **Sub-pages** (Caregiver Signature Form, AEMT Check, Ask the Educator, Skills Videos) go back to the tab they were opened from, at the same spot, and keep that tab lit. Opened by their address (`#forms`), they go back to where they live in More, or Hosp Meds for AEMT Check.
+- **Offline.** `sw.js` saves the guide, the protocol viewer and PDF, the On shift pages and the trainings listed in it. With no signal, a page that isn't saved opens `offline.html`, which says so and links back into the guide, instead of reloading Home at the page's address. The ImageTrend screenshots (`imagetrend-assets/`, 1.7 MB) aren't saved up front; the job aid reads without them.
 ## Protocol Quiz and Daily 5
 Both run on one shared engine (`quiz-kit.js`, `quiz-kit.css`) and one question file, `quiz-bank.js`: EMT 50, AEMT 15, Paramedic 50, ventilator 20. **Fix a question there once and both quizzes get it.** Each level includes the levels below it (EMT 50, AEMT 65, Paramedic 135).
 
@@ -73,12 +81,12 @@ Answer choices are shuffled each time. The questions were reviewed against the 2
 ## Medical Control (DMO)
 The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / "Direct Medical Oversight" in rendered text open a medical control algorithm instead of dialing:
 
-1. If transporting to a **base hospital**, contact its ED physician for orders. The 12 base hospitals are listed in this step.
+1. If transporting to a **base hospital**, contact its ED physician for orders. The 12 base hospitals are listed in this step, closed until tapped, so all four steps fit on a phone screen.
 2. Non-base destination, no destination yet, or base hospital unreachable: ask dispatch to reach medical control.
 3. Only if both fail: the **backup line, 1-833-805-9381**. This is the only `tel:` link for it in the app.
 4. Still no contact: continue within standing orders, don't delay stabilization or diversion, document attempts.
 
-It also covers when to call, closed-loop orders, staying with the same physician, and non-base hospital destinations. The structure and base hospital list follow the Johnson County EMS System protocols (Direct Medical Oversight page; Appendix H, Base Hospital column), matching the Linn County app. The PDF matches: page 14 gives the order in brief and Appendix C (page 178) carries the full algorithm and base hospital list. **Change both together.** Code: `BASE_HOSPITALS`, `dmoAlgoHtml()` and `openDmo()` in `index.html`.
+The steps come first, because whoever opened the screen has already decided to call. Below them come receiving orders (closed-loop, staying with the same physician), non-base hospital destinations, and when to call. The structure and base hospital list follow the Johnson County EMS System protocols (Direct Medical Oversight page; Appendix H, Base Hospital column), matching the Linn County app. The PDF matches: page 14 gives the order in brief and Appendix C (page 178) carries the full algorithm and base hospital list. **Change both together.** Code: `BASE_HOSPITALS`, `dmoAlgoHtml()` and `openDmo()` in `index.html`.
 
 ## Skills Videos
 Short YouTube demonstrations of the Section V procedures, grouped by the quarter they are reviewed in. It opens from a full-width tile under **Keep learning** on Home and from the first entry under **More → Training**, and lives at `index.html#videos`. Crews filter by their level (EMT sees All-level procedures, AEMT adds AEMT+, Paramedic sees everything) and by quarter; the choice is remembered on the device. Each card shows the procedure's scope badge, its videos, a short note and a link to the protocol in the viewer. The header search finds them too.

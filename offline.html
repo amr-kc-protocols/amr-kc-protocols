@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<title>Not saved for offline — AMR KC Field Guide</title>
+<!--
+  sw.js serves this page, with no signal, in place of a page that isn't
+  saved on the device. It is shown at that page's own address, so the links
+  below are built from the service worker's address, not this page's: a
+  page in vta/ would otherwise point them into vta/.
+-->
+<style>
+:root{--ink:#152238;--gray:#66707c;--blue:#1b63c4;--navy:#173a68;--line:#e2e6ec;--dim:#f1f4f8;--warn:#a1590b;--warn-bg:#fef3e2;--warn-line:#f3d9ab}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.5 -apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+main{width:100%;max-width:420px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);
+  background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:999px;padding:3px 10px;margin-bottom:14px}
+h1{font-size:22px;line-height:1.3;margin-bottom:10px}
+p{color:var(--gray);margin-bottom:22px}
+.btns{display:flex;flex-direction:column;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;border-radius:10px;
+  font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn-main{background:var(--navy);color:#fff;border:1px solid var(--navy)}
+.btn-alt{background:var(--dim);color:var(--blue);border:1px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">No signal</div>
+  <h1>This page isn&rsquo;t saved for offline use</h1>
+  <p>It hasn&rsquo;t been saved on this device, so it needs a signal to open. The protocols, medical control, doses, medications and door codes work without one.</p>
+  <div class="btns">
+    <a class="btn btn-main" data-root="index.html#back" href="index.html#back">&#x2190; Back to the Field Guide</a>
+    <a class="btn btn-alt" data-root="protocols.html" href="protocols.html">Open the protocols</a>
+    <button type="button" class="btn btn-alt" id="retry">Try again</button>
+  </div>
+</main>
+<script>
+(function(){
+  var root = '';
+  try {
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (sw) root = sw.scriptURL.replace(/sw\.js(\?.*)?$/, '');
+  } catch (e) {}
+  if (root) {
+    var links = document.querySelectorAll('[data-root]');
+    for (var i = 0; i < links.length; i++) links[i].href = root + links[i].getAttribute('data-root');
+  }
+  document.getElementById('retry').onclick = function(){ location.reload(); };
+})();
+</script>
+</body>
+</html>

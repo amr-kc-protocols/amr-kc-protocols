@@ -75,7 +75,7 @@ for (const w of [320, 390, 1024]) {
   const ext = hrefs.filter(h => /^[a-z]+:/i.test(h) && !h.startsWith('tel:'));
   ok('R3 every outside link is https', ext.every(h => h.startsWith('https://')), ext.filter(h => !h.startsWith('https://')).join());
   ok('R3 links to the KBEMS portal', hrefs.some(h => h.includes('kemsis.org/lms/public/portal')));
-  ok('R3 links back home', hrefs.includes('index.html'));
+  ok('R3 links back to the Field Guide', hrefs.includes('index.html#back'));
   const ids = new Set(await p.evaluate(() => [...document.querySelectorAll('[id]')].map(e => e.id)));
   const anchors = hrefs.filter(h => h.startsWith('#'));
   ok('R3 every in-page link has a target', anchors.every(h => ids.has(h.slice(1))), anchors.filter(h => !ids.has(h.slice(1))).join());

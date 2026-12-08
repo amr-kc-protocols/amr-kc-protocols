@@ -1219,12 +1219,52 @@ try{
 }catch(e){}
 
 var TAB = 'home', QUERY = '', CURRENT = null, AGE = 'adult', WT = '';
+var TABS = ['home','calc','hosp','formulary','vent','pcs','more','ask','forms','videos','aemt'];
+
+// Sub-pages open from more than one tab: the Caregiver form from Home and
+// More, AEMT Check from Home, Hosp Meds, More and search. Their Back button
+// returns to the tab they were opened from, at the same scroll position.
+// SUB_HOME is where each one belongs when it was opened by its address.
+var SUB_HOME = {forms:'more', ask:'more', videos:'more', aemt:'hosp'};
+var SUB_FROM = null;   // {tab, y}: where the open sub-page was opened from
+var TAB_NAMES = {home:'Home', calc:'Doses', hosp:'Hospital meds', formulary:'Formulary',
+                 vent:'Ventilator', pcs:'PCS/Doors', more:'More'};
+function subOrigin(){ return (SUB_FROM && SUB_FROM.tab) || SUB_HOME[TAB] || 'home'; }
+function subBack(){
+  var o = subOrigin();
+  return '<button type="button" class="sub-back" data-goto="'+o+'" data-back="1">&#x2190; '+TAB_NAMES[o]+'</button>';
+}
+
+// Coming back from another page. Their "← Field Guide" links open
+// index.html#back, and this page saved where the crew was when they left
+// (see the pagehide handler), so they land on the same tab and the same
+// spot: back in More → Quizzes after a quiz, not at the top of Home.
+var RETURN_KEY = 'amrkc_return_v1', RETURN_Y = 0;
+function returnPlace(){
+  try{
+    var r = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null');
+    if(!r || TABS.indexOf(r.tab) === -1) return null;
+    var from = r.from && TABS.indexOf(r.from.tab) !== -1 && !SUB_HOME[r.from.tab]
+             ? {tab: r.from.tab, y: +r.from.y || 0} : null;
+    return {tab: r.tab, y: +r.y || 0, from: from};
+  }catch(e){ return null; }
+}
+function saveReturnPlace(){
+  try{
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({tab: TAB, y: Math.round(window.pageYOffset || 0), from: SUB_FROM}));
+  }catch(e){}
+}
 
 // Deep links: index.html#forms opens the Caregiver Signature Form, etc.
 // The hash is kept in sync on tab change so refresh/reopen restores the tab.
 (function(){
   var h = (location.hash || '').replace('#', '');
-  if(['home','calc','hosp','formulary','vent','pcs','more','ask','forms','videos','aemt'].indexOf(h) !== -1) TAB = h;
+  if(h === 'back'){
+    var r = returnPlace();
+    if(r){ TAB = r.tab; RETURN_Y = r.y; SUB_FROM = SUB_HOME[r.tab] ? r.from : null; }
+    return;
+  }
+  if(TABS.indexOf(h) !== -1) TAB = h;
 })();
 
 function $(id){ return document.getElementById(id); }
@@ -1235,16 +1275,101 @@ function updatePad(){
 }
 
 // ── SEARCH ────────────────────────────────────────────────────────────
-function match(item){
-  if(!QUERY) return true;
-  var q = QUERY.toLowerCase();
-  return (item.name||'').toLowerCase().includes(q) ||
-         (item.trade||'').toLowerCase().includes(q) ||
-         (item.cat||'').toLowerCase().includes(q) ||
-         (item.class||'').toLowerCase().includes(q) ||
-         (item.why||'').toLowerCase().includes(q) ||
-         (item.num||'').toLowerCase().includes(q) ||
-         (item.title||'').toLowerCase().includes(q);
+// Crews type the way they talk: "st lukes", "afib", "peds". So text and query
+// are both normalized (lower case, apostrophes and periods dropped, other
+// punctuation read as a space, and "A-fib" also kept as "afib"), and a query
+// matches at the start of a word: "rsi" finds RSI, not "Nursing" or
+// "University". Only when nothing anywhere matches that way does search fall
+// back to matching inside words, so "phed" still finds Levophed.
+//
+// SEARCH_SYN: common abbreviations, keyed by the query with its spaces
+// removed, each pointing at words the data actually uses. A test checks
+// every target still finds something, so an entry can't quietly go dead.
+var SEARCH_SYN = {
+  // rhythms
+  af:['a fib'], atrialfib:['a fib'], atrialfibrillation:['a fib'],
+  aflutter:['tachycardia'], atrialflutter:['tachycardia'],
+  vt:['wide complex','tachycardia'], vtach:['wide complex','tachycardia'], wct:['wide complex'],
+  vf:['cardiac arrest'], vfib:['cardiac arrest'], pulseless:['cardiac arrest'], cpr:['cardiac arrest','resuscitation'],
+  ekg:['ecg'], ecg:['ekg'], '12lead':['ecg'],
+  mi:['acute coronary','stemi'], heartattack:['acute coronary','stemi'],
+  // patients
+  peds:['pediatric'], ped:['pediatric'], pedi:['pediatric'], kid:['pediatric'], kids:['pediatric'], child:['pediatric'],
+  baby:['newborn','nicu'], neonate:['newborn','nicu'], neonatal:['newborn','nicu'], infant:['newborn','nicu','pediatric'],
+  ob:['obstetric','field delivery'], pregnant:['obstetric','eclampsia'], pregnancy:['obstetric','eclampsia'], labor:['obstetric','field delivery'],
+  // conditions
+  ams:['altered mental'], od:['overdose'], sz:['seizure'], pe:['pulmonary embolism'],
+  sob:['respiratory distress','respiratory failure','bronchospasm'], dyspnea:['respiratory distress','bronchospasm'],
+  mvc:['trauma'], mva:['trauma'], gsw:['trauma'],
+  bg:['glucose','glucometry'], bgl:['glucose','glucometry'], sugar:['glucose','hypoglycemia'], d50:['dextrose'],
+  rsi:['intubation'], ett:['endotracheal'], ama:['refusal'], hazmat:['hazardous material'],
+  // drugs by the name said aloud
+  ntg:['nitroglycerin'], benadryl:['diphenhydramine'], decadron:['dexamethasone'], duoneb:['ipratropium','albuterol'],
+  // facilities
+  tmc:['truman'], cmh:['childrens mercy'], nkc:['north kansas city'], nkch:['north kansas city'],
+  oprmc:['overland park regional','opr'], smmc:['shawnee mission']
+};
+var SEARCH_WORD = {saint:'st', mt:'mount'};   // swapped word by word: "saint lukes"
+function hasOwn(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+var _searchTpl = null, _hayCache = Object.create(null), _sq = null, _st = [];
+// Stored text is HTML (St. Luke&rsquo;s). Read it as plain lower-case text;
+// a <template> parses it without running anything.
+function searchText(s){
+  s = String(s == null ? '' : s);
+  if(/[&<]/.test(s)){
+    if(!_searchTpl) _searchTpl = document.createElement('template');
+    _searchTpl.innerHTML = s; s = _searchTpl.content.textContent;
+  }
+  return s.toLowerCase();
+}
+function searchNorm(t){ return t.replace(/[’‘'`.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function searchHay(s){
+  s = String(s == null ? '' : s);
+  if(_hayCache[s] != null) return _hayCache[s];
+  var t = searchText(s), spaced = searchNorm(t);
+  var joined = searchNorm(t.replace(/([a-z0-9])[-‐‑–]+(?=[a-z0-9])/g, '$1'));
+  return (_hayCache[s] = ' ' + spaced + ' ' + (joined !== spaced ? '~ ' + joined + ' ' : ''));
+}
+// The query, plus what it stands for.
+function searchTerms(query){
+  var q = searchNorm(searchText(query));
+  if(!q) return [];
+  var terms = [q];
+  function add(x){ x = searchNorm(x); if(x && terms.indexOf(x) === -1) terms.push(x); }
+  var compact = q.replace(/ /g, '');
+  if(hasOwn(SEARCH_SYN, compact)) SEARCH_SYN[compact].forEach(add);
+  add(q.split(' ').map(function(w){ return hasOwn(SEARCH_WORD, w) ? SEARCH_WORD[w] : w; }).join(' '));
+  if(q.length > 3 && /s$/.test(q)) add(q.slice(0, -1));   // "restraints" finds Restraint
+  add(compact);                                             // "a fib" finds A-fib too
+  return terms;
+}
+function searchHit(text, anywhere){
+  if(_sq !== QUERY){ _sq = QUERY; _st = searchTerms(QUERY); }
+  if(!_st.length) return true;
+  var hay = searchHay(text);
+  for(var i = 0; i < _st.length; i++){
+    if(hay.indexOf(' ' + _st[i]) !== -1) return true;
+    // inside a word: only for what was typed, and only when asked
+    if(anywhere && i === 0 && _st[0].length >= 3 && hay.indexOf(_st[0]) !== -1) return true;
+  }
+  return false;
+}
+function searchList(list, textOf, anywhere){
+  return list.filter(function(x){ return searchHit(textOf(x), anywhere); });
+}
+// One list on its own (a tab filtered by the search): fall back by itself
+function searchListOrNear(list, textOf){
+  var r = searchList(list, textOf, false);
+  return r.length ? r : searchList(list, textOf, true);
+}
+function drugText(d){
+  return [d.name, d.trade, d.cat, d.class, d.why, d.num, d.title, (d.tags||[]).join(' ')].join(' ');
+}
+function pcsText(f){ return f.name + ' ' + (f.door || ''); }
+function clearSearch(){
+  var s = $('srch'); if(s) s.value = '';
+  QUERY = '';
+  var sc = $('sc'); if(sc) sc.style.display = 'none';
 }
 
 // ── RENDER MAIN LIST ──────────────────────────────────────────────────
@@ -1252,9 +1377,9 @@ function render(){
   // Remember the active tab in the URL (no history entry) so a refresh
   // or app relaunch comes back to the same place
   try{ history.replaceState(history.state, '', '#'+TAB); }catch(e){}
-  // Keep More button highlighted when inside its sub-pages (Ask, Forms,
-  // Skills Videos); AEMT Check belongs to Hosp Meds
-  var navTab = (TAB==='ask'||TAB==='forms'||TAB==='videos') ? 'more' : TAB==='aemt' ? 'hosp' : TAB;
+  // Inside a sub-page (Ask, Forms, Skills Videos, AEMT Check) keep the tab
+  // it was opened from lit, the tab its Back button returns to
+  var navTab = SUB_HOME[TAB] ? subOrigin() : TAB;
   document.querySelectorAll('.nb').forEach(function(b){
     var active = b.dataset.tab === navTab;
     b.classList.toggle('on', active);
@@ -1393,6 +1518,7 @@ function getAirwayStats(){
 // to land on a section of More). The second kind renders as a <button>, so
 // it takes keyboard focus the way the old link-less anchors did not.
 function navAttrs(o){
+  if(o.dmo) return ' type="button" data-opendmo="1"';
   if(o.goto) return ' type="button" data-goto="'+o.goto+'"' + (o.sec ? ' data-sec="'+o.sec+'"' : '');
   return ' href="'+o.href+'"' + (o.ext ? ' target="_blank" rel="noopener noreferrer"' : '');
 }
@@ -1405,7 +1531,7 @@ function tile(o){
        + '<span class="stat-tile-lbl">'+o.lbl+'</span></span></'+tag+'>';
 }
 function moreCard(o){
-  var tag = o.goto ? 'button' : 'a';
+  var tag = (o.goto || o.dmo) ? 'button' : 'a';
   var ico = o.img ? '<img class="edu-avatar-sm" src="'+o.img+'" alt="">'
                   : '<svg class="icon"><use href="#'+o.ico+'"></use></svg>';
   return '<'+tag+' class="more-card'+(o.ac ? ' '+o.ac : '')+'"'+navAttrs(o)+'>'
@@ -1474,19 +1600,12 @@ function dmoAlgoHtml(){
     var t = ordered ? 'ol' : 'ul';
     return '<'+t+' class="fc-ul">' + items.map(function(x){ return '<li>'+x+'</li>'; }).join('') + '</'+t+'>';
   }
-  var base = '<details class="fc-list" open><summary>Base hospitals ('+BASE_HOSPITALS.length+')</summary>'
+  // Closed, so all four steps fit on a phone screen; one tap opens the list
+  var base = '<details class="fc-list"><summary>Base hospitals ('+BASE_HOSPITALS.length+')</summary>'
     + list(BASE_HOSPITALS) + '<div class="fc-list-note">If your destination is not on this list, it is a non-base hospital &mdash; go to step 2.</div></details>';
+  // The steps come first: whoever opened this has already decided to call.
+  // When to call is reference, so it follows the steps rather than leading.
   var h = '';
-  h += '<div class="cs"><div class="cl">When to Contact Medical Control</div>' + list([
-    'Approval of interventions beyond standing orders',
-    'Before deviating from protocol',
-    'A protocol specifically requires consultation',
-    'A patient refuses EMS care or transport and physician involvement may persuade them',
-    'ALS interventions were performed and the patient refuses transport (unless a protocol addresses it)',
-    'Stopping resuscitation in situations not covered by the resuscitation protocols',
-    'Findings or changes in patient condition that may warrant transport to another facility',
-    'Any time you have questions or concerns about patient care'])
-    + '<div class="info-box">Treatments that are already standing orders do not need a call, unless a question about the planned treatment arises.</div></div>';
   h += '<div class="cs"><div class="cl">Algorithm</div><div class="fc">'
     + step(1, 'Contact the base hospital', 'If you are transporting to a base hospital, radio or phone its ED and ask for the physician. An ED nurse may relay the physician&rsquo;s orders.' + base)
     + ask()
@@ -1507,6 +1626,16 @@ function dmoAlgoHtml(){
   h += '<div class="cs"><div class="cl">Non-Base Hospital Destination</div>' + list([
     'Any intervention beyond standing orders must be approved by medical control (steps 2&ndash;3), not by the non-base ED.',
     'Make sure the non-base hospital is told of changes in orders, patient status, or destination &mdash; directly, or by asking medical control to notify them.'], true) + '</div>';
+  h += '<div class="cs"><div class="cl">When to Contact Medical Control</div>' + list([
+    'Approval of interventions beyond standing orders',
+    'Before deviating from protocol',
+    'A protocol specifically requires consultation',
+    'A patient refuses EMS care or transport and physician involvement may persuade them',
+    'ALS interventions were performed and the patient refuses transport (unless a protocol addresses it)',
+    'Stopping resuscitation in situations not covered by the resuscitation protocols',
+    'Findings or changes in patient condition that may warrant transport to another facility',
+    'Any time you have questions or concerns about patient care'])
+    + '<div class="info-box">Treatments that are already standing orders do not need a call, unless a question about the planned treatment arises.</div></div>';
   h += '<div class="info-box">When in doubt, contact medical control &mdash; base hospital first. Early consultation improves patient outcomes and provides medicolegal protection.</div>';
   return h;
 }
@@ -1863,9 +1992,9 @@ function calcDoses(){
 // ── HOSPITAL MEDS ─────────────────────────────────────────────────────
 function renderHosp(){
   var c = $('lv');
-  var fil = D.hosp_meds.filter(match);
+  var fil = QUERY ? searchListOrNear(D.hosp_meds, drugText) : D.hosp_meds;
   if(QUERY && fil.length===0){
-    c.innerHTML='<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+QUERY+'&rdquo;</div>';
+    c.innerHTML='<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+escHtml(QUERY)+'&rdquo;</div>';
     return;
   }
   var h = '';
@@ -1914,7 +2043,7 @@ function openHospMed(idx){
 // ── FORMULARY ─────────────────────────────────────────────────────────
 function renderFormulary(){
   var c = $('lv');
-  var fil = D.formulary.filter(match);
+  var fil = QUERY ? searchListOrNear(D.formulary, drugText) : D.formulary;
   var h = '';
   if(QUERY) h += '<div class="sec-sub">'+fil.length+' result'+(fil.length!==1?'s':'')+' in AMR KC formulary</div>';
   else h += '<div class="sec">AMR KC CARRIED MEDICATIONS</div>';
@@ -2017,6 +2146,7 @@ document.addEventListener('DOMContentLoaded', function(){
       return;
     }
     TAB = btn.dataset.tab;
+    SUB_FROM = null;
     document.querySelectorAll('.nb').forEach(function(b){
       b.classList.remove('on');
       b.setAttribute('aria-pressed','false');
@@ -2035,9 +2165,20 @@ document.addEventListener('DOMContentLoaded', function(){
     if(jb){ jumpToSec(jb.dataset.jump); return; }
     var lq = e.target.closest('[data-locq]');
     if(lq){ locOpen(lq.getAttribute('data-locq')); return; }
+    if(e.target.closest('[data-opendmo]')){ openDmo(); return; }
     var mc = e.target.closest('[data-goto]');
     if(mc){
-      TAB = mc.dataset.goto; render();
+      var dest = mc.dataset.goto, fromSearch = !!QUERY;
+      // A search result leads somewhere: show that place, not the search
+      if(fromSearch) clearSearch();
+      // A sub-page's Back: return to the tab and the spot it was opened from
+      if(mc.dataset.back){
+        var y = SUB_FROM ? SUB_FROM.y : 0;
+        SUB_FROM = null; TAB = dest; render(); window.scrollTo(0, y);
+        return;
+      }
+      if(SUB_HOME[dest] && !SUB_HOME[TAB]) SUB_FROM = {tab: TAB, y: fromSearch ? 0 : (window.pageYOffset || 0)};
+      TAB = dest; render();
       if(!(mc.dataset.sec && jumpToSec(mc.dataset.sec))) window.scrollTo(0,0);
       return;
     }
@@ -2125,6 +2266,10 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // Render immediately so content is ready the moment the splash fades
   render();
+  // Back from another page (index.html#back): the same spot on the same tab
+  if(RETURN_Y) window.scrollTo(0, RETURN_Y);
+  // Leaving for another page: remember where, for its "← Field Guide" link
+  window.addEventListener('pagehide', saveReturnPlace);
 
   // Loading dismiss
   setTimeout(function(){
@@ -2135,16 +2280,31 @@ document.addEventListener('DOMContentLoaded', function(){
 
 // ── CROSS-TAB SEARCH ──────────────────────────────────────────────────
 function renderSearchAll(){
-  var c = $('lv');
+  // Matches at the start of a word first; inside words only if that finds
+  // nothing at all, so a stray match never crowds out a real one
+  var r = searchSections(false);
+  if(!r.total) r = searchSections(true);
+  var h = r.total
+    ? '<div class="sec-sub">'+r.total+' result'+(r.total!==1?'s':'')+' for &ldquo;'+escHtml(QUERY)+'&rdquo;</div>' + r.h
+    : '<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+escHtml(QUERY)+'&rdquo;</div>';
+  $('lv').innerHTML = h;
+}
+function searchSections(anywhere){
   var h = '';
   var total = 0;
 
   // Protocols — matched on number and title, listed first
-  var pq = QUERY.toLowerCase();
-  var pr = (window.PROTOCOLS||[]).filter(function(e){ return ((e.c||'')+' '+e.t).toLowerCase().indexOf(pq) >= 0; });
+  var pr = searchList(window.PROTOCOLS||[], function(e){ return (e.c||'')+' '+e.t; }, anywhere);
   if(pr.length){
     h += '<div class="sec">PROTOCOLS</div><div class="pr-list">' + pr.map(protoRow).join('') + '</div>';
     total += pr.length;
+  }
+
+  // The guide's own tools, trainings and forms, by name
+  var tl = searchList(searchPlaces(), placeText, anywhere);
+  if(tl.length){
+    h += '<div class="sec">TOOLS, TRAINING &amp; FORMS</div><div class="more-list">' + tl.map(moreCard).join('') + '</div>';
+    total += tl.length;
   }
 
   // AEMT Check — can an AEMT crew take it? Straight to the answer
@@ -2155,14 +2315,14 @@ function renderSearchAll(){
   }
 
   // Skills videos — a procedure's demonstrations, straight to YouTube
-  var sv = svSearchRows(pq);
+  var sv = svSearchRows(anywhere);
   if(sv.length){
     h += '<div class="sec">SKILLS VIDEOS</div><div class="sv-slist">' + sv.join('') + '</div>';
     total += sv.length;
   }
 
   // Hospital meds
-  var hm = D.hosp_meds.filter(match);
+  var hm = searchList(D.hosp_meds, drugText, anywhere);
   if(hm.length){
     h += '<div class="sec">HOSPITAL MEDICATIONS</div>';
     hm.forEach(function(drug){
@@ -2177,7 +2337,7 @@ function renderSearchAll(){
   }
 
   // Formulary
-  var fm = D.formulary.filter(match);
+  var fm = searchList(D.formulary, drugText, anywhere);
   if(fm.length){
     h += '<div class="sec">AMR KC FORMULARY</div>';
     fm.forEach(function(drug){
@@ -2193,18 +2353,14 @@ function renderSearchAll(){
   }
 
   // PCS / Door Codes
-  var q = QUERY.toLowerCase();
-  var pf = PCS_DATA.filter(function(f){ return f.name.toLowerCase().indexOf(q) >= 0 || (f.door && f.door.toLowerCase().indexOf(q) >= 0); });
+  var pf = searchList(PCS_DATA, pcsText, anywhere);
   if(pf.length){
     h += '<div class="sec">PCS / DOOR CODES</div>';
     h += buildPCSList(pf);
     total += pf.length;
   }
 
-  if(total===0) h = '<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+QUERY+'&rdquo;</div>';
-  else h = '<div class="sec-sub">'+total+' result'+(total!==1?'s':'')+' for &ldquo;'+QUERY+'&rdquo;</div>' + h;
-
-  c.innerHTML = h;
+  return {h: h, total: total};
 }
 
 function v6SetupStepsHTML() {
@@ -2662,8 +2818,8 @@ var PCS_DATA = [
 
 function renderPCS(){
   var c = $('lv');
-  var q = QUERY.toLowerCase();
-  var data = q ? PCS_DATA.filter(function(f){ return f.name.toLowerCase().indexOf(q) >= 0 || (f.door && f.door.toLowerCase().indexOf(q) >= 0); }) : PCS_DATA;
+  var q = QUERY;
+  var data = q ? searchListOrNear(PCS_DATA, pcsText) : PCS_DATA;
 
   var h = '';
 
@@ -2684,9 +2840,9 @@ function renderPCS(){
     h += buildPCSList(stations);
   } else {
     if(data.length === 0){
-      h = '<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+QUERY+'&rdquo;</div>';
+      h = '<div style="text-align:center;padding:48px 20px;color:var(--gray);font-size:14px">No results for &ldquo;'+escHtml(QUERY)+'&rdquo;</div>';
     } else {
-      h += '<div class="sec-sub">'+data.length+' result'+(data.length!==1?'s':'')+' for &ldquo;'+QUERY+'&rdquo;</div>';
+      h += '<div class="sec-sub">'+data.length+' result'+(data.length!==1?'s':'')+' for &ldquo;'+escHtml(QUERY)+'&rdquo;</div>';
       h += buildPCSList(data);
     }
   }
@@ -2750,7 +2906,7 @@ function renderForms(){
   }
   c.innerHTML = [
     '<div class="cgf-wrap">',
-    '<div class="sub-back" data-goto="more">&#x2190; More</div>',
+    subBack(),
     '<div id="cgf-form">',
     '<div class="cgf-hdr">',
     '<div class="cgf-title"><svg class="icon"><use href="#i-clipboard"></use></svg> AMR Caregiver Signature Form</div>',
@@ -3172,6 +3328,116 @@ function moreSec(id){
       return '<div class="sec" id="more-'+id+'">'+MORE_SECTIONS[i][1]+'</div>';
   return '';
 }
+// Every card in More, as data: renderMore draws them and the header search
+// finds them, so a page added here is also found by typing its name.
+var MORE_ITEMS = {
+  shift: [
+    {goto:'aemt', ac:'ac-blue', ico:'i-check-circle', title:'AEMT Check',
+     sub:'Can an AEMT crew take it? Every drip, device and patient on the KC level of care guide', keys:'level of care scope dispatch'},
+    {href:'ift-call-guide.html', ac:'ac-teal', ico:'i-ambulance', title:'IFT Call Guide',
+     sub:'How to run &amp; document specialty transfers &mdash; logistics, monitoring, charting', keys:'interfacility transfer'},
+    {href:'imagetrend-job-aid.html', ac:'ac-green', ico:'i-clipboard', title:'ImageTrend Job Aid',
+     sub:'Searchable ePCR charting reference', keys:'charting help documentation pcr'},
+    {href:'narcotics-logging.html', ac:'ac-amber', ico:'i-lock', title:'Narcotics Logging',
+     sub:'Operative IQ &amp; Frontline walkthroughs &mdash; crew change, administration, audits &amp; restocking', keys:'controlled substances narcs'},
+    {goto:'forms', ac:'ac-stone', ico:'i-edit', title:'Caregiver Signature Form',
+     sub:'Signed PDF for missing PCR signatures'}
+  ],
+  training: [
+    {href:'ekg-reading.html', ac:'ac-rose', ico:'i-pulse', title:'EKG Rhythm Reading',
+     sub:'The five-step method, 29 rhythms &amp; unlimited practice strips &mdash; name it, measure it, speed round', keys:'ecg'},
+    {href:'lifepak-15.html', ac:'ac-cyan', ico:'i-pulse', title:'LIFEPAK 15 Station',
+     sub:'ACLS rhythm recognition and electrical therapy, worked on the unit itself', keys:'defibrillation cardioversion pacing monitor'},
+    {href:'alaris-pump.html', ac:'ac-sky', ico:'i-droplet', title:'Alaris IV Pump',
+     sub:'Nine short topics &mdash; changing a rate, alarms, piggybacks, handoff checks &amp; pump safety', keys:'infusion pump'},
+    {href:'med-math.html', ac:'ac-violet', ico:'i-syringe', title:'Medication Math',
+     sub:'Draw-up volumes, weight-based peds doses &amp; caps, drip rates &mdash; using our own formulary', keys:'dosage calculation'},
+    {href:'abg-practice.html', ac:'ac-orange', ico:'i-lungs', title:'ABG Interpretation',
+     sub:'One simple method, then unlimited practice gases, a speed round &amp; clinical cases', keys:'blood gas acid base'},
+    {href:'aemt-series.html', ac:'ac-blue', ico:'i-cap', title:'AEMT Series',
+     sub:'Preparatory blocks with a spaced review queue &mdash; five to nine minutes at a time, offline'},
+    {href:'vent-ltv1200.html', ac:'ac-purple', ico:'i-lungs', title:'Ventilator 3000',
+     sub:'The game &mdash; tap any knob on an LTV-1200 to learn what it does', keys:'vent simulator'},
+    {href:'organ-transport.html', ac:'ac-emerald', ico:'i-heart', title:'Organ Transport',
+     sub:'Familiarization &mdash; the three mission types, your role &amp; charting', keys:'donor'}
+  ],
+  quiz: [
+    {href:'chart-rx.html#charting', ac:'ac-blue', ico:'i-clipboard', title:'Chart Rx',
+     sub:'PCR documentation game &mdash; 8 charts, 3 minutes, find what&rsquo;s wrong'},
+    {href:'chart-rx.html#aemt', ac:'ac-blue', ico:'i-clipboard', title:'AEMT Scope Check',
+     sub:'Which drips, devices and patients can an AEMT crew take? The KC level of care guide &mdash; with a certificate test'},
+    {href:'aemt-practice.html', ac:'ac-teal', ico:'i-cap', title:'AEMT Midterm Practice',
+     sub:'292 questions across 20 chapters &mdash; the answer and the reasoning for every one'},
+    {href:'quiz-daily5.html', ac:'ac-orange', ico:'i-calendar', title:'Daily 5',
+     sub:'Five questions a day &mdash; build a streak'},
+    {href:'quiz-rhythms.html', ac:'ac-pink', ico:'i-pulse', title:'Rhythm Strip ID',
+     sub:'Identify 12 EMS rhythms from ECG strips', keys:'ekg'},
+    {href:'quiz-pals.html', ac:'ac-rose', ico:'i-heart', title:'PALS 2025 Quiz',
+     sub:'Pediatric advanced life support &mdash; explains every answer'},
+    {href:'flashcards.html', ac:'ac-purple', ico:'i-cards', title:'Drug Flashcards',
+     sub:'Formulary quick-review cards'},
+    {href:'acls-2025-flashcards.html', ac:'ac-indigo', ico:'i-pulse', title:'ACLS Flashcards',
+     sub:'Algorithm and rhythm review'}
+  ],
+  classes: [
+    {href:'https://gmrlearning.com/kansas/', ext:true, ac:'ac-red', ico:'i-heart', title:'AHA Classes',
+     sub:'BLS, ACLS &amp; PALS sign-up through GMR Learning'},
+    {href:'kansas-relicensure.html', ac:'ac-blue', ico:'i-calendar', title:'Kansas License Renewal',
+     sub:'Renew your EMT, AEMT or Paramedic license &mdash; dates, CE hours, fees &amp; CE questions', keys:'relicensure'},
+    {href:'kansas-class-builder.html', ac:'ac-lime', ico:'i-cap', title:'Kansas Class Builder',
+     sub:'Generate a print-ready Kansas CE submission packet'}
+  ],
+  forms: [
+    // Credentials Log is hidden for now — credentials-log.html is still in the
+    // repo, and this was its only link. To restore it, add:
+    //   {href:'credentials-log.html', ac:'ac-blue', ico:'i-lock', title:'Credentials Log',
+    //    sub:'Show my expiration &mdash; ACLS, BLS &amp; state license renewal dates'}
+    {href:'immunization-forms.html', ac:'ac-yellow', ico:'i-heart', title:'Health &amp; Immunization Forms',
+     sub:'Sign &amp; download Flu, Hep B, or TB/PPD statements', keys:'vaccine respirator fit test'},
+    {href:'new-hire-exam.html', ac:'ac-emerald', ico:'i-check-circle', title:'New Hire Exit Exam',
+     sub:'EMT, AEMT &amp; Paramedic &mdash; SOGs and protocols, with a certificate to send in', keys:'orientation'},
+    {href:'orientation-exit-survey.html', ac:'ac-fuchsia', ico:'i-edit', title:'New Hire Survey',
+     sub:'Complete after/during your field rides', keys:'orientation'},
+    {goto:'ask', img:'educator.jpg', title:'Ask the Educator',
+     sub:'Questions &amp; feedback to Dr. Deshmukh &mdash; no name required'}
+  ]
+};
+var CC_COURSES = [
+  {href:'vta/academy.html', ico:'i-lungs', title:'Ventilator Academy', sub:'Lessons, knowledge checks &amp; scenarios', pill:'9 MODULES'},
+  {href:'hemodynamics-academy.html', ico:'i-pulse', title:'Hemodynamics Academy', sub:'Pressors, arterial lines &amp; MCS devices', pill:'8 MODULES'},
+  {href:'metabolic-academy.html', ico:'i-droplet', title:'Metabolic &amp; Lab Data Academy', sub:'Acid&#x2013;base, electrolytes &amp; blood-gas reads', pill:'8 MODULES'},
+  {href:'neonate-academy.html', ico:'i-heart', title:'Neonatal Resuscitation Academy', sub:'NRP &amp; S.T.A.B.L.E. &mdash; the newborn in the first minutes', pill:'8 MODULES'},
+  {href:'airway-academy.html', ico:'i-syringe', title:'Airway &amp; RSI Academy', sub:'Interactive &mdash; the decision, the difficult airway &amp; physiologic optimization', pill:'8 MODULES'}
+];
+// The guide's own screens, which have no card in More, for search
+var APP_PLACES = [
+  {dmo:true, ac:'ac-red', ico:'i-phone', title:'Medical Control',
+   sub:'Need orders? Base hospital first &middot; backup line if unreachable', keys:'dmo direct medical oversight physician'},
+  {href:'protocols.html', ac:'ac-blue', ico:'i-doc', title:'All Protocols',
+   sub:'The signed 2026 protocol PDF, with contents and search', keys:'pdf'},
+  {goto:'calc', ac:'ac-red', ico:'i-syringe', title:'Dose Calculator',
+   sub:'Weight-based doses by age group &middot; transport vital targets', keys:'doses weight kg vitals'},
+  {goto:'hosp', ac:'ac-cyan', ico:'i-droplet', title:'Hospital Medications',
+   sub:'Drips and medications patients arrive on', keys:'hosp meds infusions'},
+  {goto:'formulary', ac:'ac-violet', ico:'i-pill', title:'Formulary',
+   sub:'The medications AMR KC ambulances carry', keys:'drugs meds'},
+  {goto:'vent', ac:'ac-sky', ico:'i-lungs', title:'Ventilator Management',
+   sub:'LTV 1200: IBW &amp; tidal volume calculator, troubleshooting, setup', keys:'vent ibw'},
+  {goto:'pcs', ac:'ac-amber', ico:'i-key', title:'PCS &amp; Door Codes',
+   sub:'Which facilities need a PCS, and their door codes', keys:'door doors facility facilities'},
+  {goto:'videos', ac:'ac-rose', ico:'i-play', title:'Skills Videos',
+   sub:'Section V procedure demonstrations, by quarter and level', keys:'youtube procedures'},
+  {href:'quiz.html', ac:'ac-blue', ico:'i-cap', title:'Protocol Quiz',
+   sub:'EMT, AEMT &amp; Paramedic questions on the 2026 protocols, with explanations'}
+];
+function searchPlaces(){
+  var all = APP_PLACES.slice();
+  MORE_SECTIONS.forEach(function(s){ if(MORE_ITEMS[s[0]]) all = all.concat(MORE_ITEMS[s[0]]); });
+  CC_COURSES.forEach(function(c){ all.push({href:c.href, ac:'ac-blue', ico:c.ico, title:c.title, sub:c.sub, keys:'critical care'}); });
+  return all;
+}
+function placeText(o){ return o.title + ' ' + o.sub + ' ' + (o.keys || ''); }
+
 function renderMore(){
   var c = $('lv');
   var h = '<div class="more-hub">';
@@ -3182,38 +3448,11 @@ function renderMore(){
   });
   h += '</div>';
 
-  h += moreSec('shift') + '<div class="more-list">';
-  h += moreCard({goto:'aemt', ac:'ac-blue', ico:'i-check-circle', title:'AEMT Check',
-                 sub:'Can an AEMT crew take it? Every drip, device and patient on the KC level of care guide'});
-  h += moreCard({href:'ift-call-guide.html', ac:'ac-teal', ico:'i-ambulance', title:'IFT Call Guide',
-                 sub:'How to run &amp; document specialty transfers &mdash; logistics, monitoring, charting'});
-  h += moreCard({href:'imagetrend-job-aid.html', ac:'ac-green', ico:'i-clipboard', title:'ImageTrend Job Aid',
-                 sub:'Searchable ePCR charting reference'});
-  h += moreCard({href:'narcotics-logging.html', ac:'ac-amber', ico:'i-lock', title:'Narcotics Logging',
-                 sub:'Operative IQ &amp; Frontline walkthroughs &mdash; crew change, administration, audits &amp; restocking'});
-  h += moreCard({goto:'forms', ac:'ac-stone', ico:'i-edit', title:'Caregiver Signature Form',
-                 sub:'Signed PDF for missing PCR signatures'});
-  h += '</div>';
-
-  h += moreSec('training') + '<div class="more-list">';
-  h += svPromo();
-  h += moreCard({href:'ekg-reading.html', ac:'ac-rose', ico:'i-pulse', title:'EKG Rhythm Reading',
-                 sub:'The five-step method, 29 rhythms &amp; unlimited practice strips &mdash; name it, measure it, speed round'});
-  h += moreCard({href:'lifepak-15.html', ac:'ac-cyan', ico:'i-pulse', title:'LIFEPAK 15 Station',
-                 sub:'ACLS rhythm recognition and electrical therapy, worked on the unit itself'});
-  h += moreCard({href:'alaris-pump.html', ac:'ac-sky', ico:'i-droplet', title:'Alaris IV Pump',
-                 sub:'Nine short topics &mdash; changing a rate, alarms, piggybacks, handoff checks &amp; pump safety'});
-  h += moreCard({href:'med-math.html', ac:'ac-violet', ico:'i-syringe', title:'Medication Math',
-                 sub:'Draw-up volumes, weight-based peds doses &amp; caps, drip rates &mdash; using our own formulary'});
-  h += moreCard({href:'abg-practice.html', ac:'ac-orange', ico:'i-lungs', title:'ABG Interpretation',
-                 sub:'One simple method, then unlimited practice gases, a speed round &amp; clinical cases'});
-  h += moreCard({href:'aemt-series.html', ac:'ac-blue', ico:'i-cap', title:'AEMT Series',
-                 sub:'Preparatory blocks with a spaced review queue &mdash; five to nine minutes at a time, offline'});
-  h += moreCard({href:'vent-ltv1200.html', ac:'ac-purple', ico:'i-lungs', title:'Ventilator 3000',
-                 sub:'The game &mdash; tap any knob on an LTV-1200 to learn what it does'});
-  h += moreCard({href:'organ-transport.html', ac:'ac-emerald', ico:'i-heart', title:'Organ Transport',
-                 sub:'Familiarization &mdash; the three mission types, your role &amp; charting'});
-  h += '</div>';
+  function list(id, lead){
+    return moreSec(id) + '<div class="more-list">' + (lead || '') + MORE_ITEMS[id].map(moreCard).join('') + '</div>';
+  }
+  h += list('shift');
+  h += list('training', svPromo());
 
   h += '<div id="more-cc" class="cc-prep">';
   h += '  <div class="cc-banner">';
@@ -3223,62 +3462,18 @@ function renderMore(){
   h += '    <svg class="cc-wave" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 H58 l4 -7 l4 12 l4 -5 H138 l4 -7 l4 12 l4 -5 H218 l4 -7 l4 12 l4 -5 H300"/></svg>';
   h += '  </div>';
   h += '  <div class="cc-track">';
-  [['vta/academy.html','i-lungs','Ventilator Academy','Lessons, knowledge checks &amp; scenarios','9 MODULES'],
-   ['hemodynamics-academy.html','i-pulse','Hemodynamics Academy','Pressors, arterial lines &amp; MCS devices','8 MODULES'],
-   ['metabolic-academy.html','i-droplet','Metabolic &amp; Lab Data Academy','Acid&#x2013;base, electrolytes &amp; blood-gas reads','8 MODULES'],
-   ['neonate-academy.html','i-heart','Neonatal Resuscitation Academy','NRP &amp; S.T.A.B.L.E. &mdash; the newborn in the first minutes','8 MODULES'],
-   ['airway-academy.html','i-syringe','Airway &amp; RSI Academy','Interactive &mdash; the decision, the difficult airway &amp; physiologic optimization','8 MODULES'],
-  ].forEach(function(a){
-    h += '<a class="cc-card" href="'+a[0]+'">';
-    h += '<div class="cc-ico"><svg class="icon"><use href="#'+a[1]+'"></use></svg></div>';
-    h += '<div class="cc-body"><div class="cc-name">'+a[2]+'</div><div class="cc-sub">'+a[3]+'</div></div>';
-    h += '<div class="cc-meta"><span class="cc-pill">'+a[4]+'</span><span class="cc-arr">&#x203A;</span></div></a>';
+  CC_COURSES.forEach(function(a){
+    h += '<a class="cc-card" href="'+a.href+'">';
+    h += '<div class="cc-ico"><svg class="icon"><use href="#'+a.ico+'"></use></svg></div>';
+    h += '<div class="cc-body"><div class="cc-name">'+a.title+'</div><div class="cc-sub">'+a.sub+'</div></div>';
+    h += '<div class="cc-meta"><span class="cc-pill">'+a.pill+'</span><span class="cc-arr">&#x203A;</span></div></a>';
   });
   h += '  </div>';
   h += '</div>';
 
-  h += moreSec('quiz') + '<div class="more-list">';
-  h += moreCard({href:'chart-rx.html#charting', ac:'ac-blue', ico:'i-clipboard', title:'Chart Rx',
-                 sub:'PCR documentation game &mdash; 8 charts, 3 minutes, find what&rsquo;s wrong'});
-  h += moreCard({href:'chart-rx.html#aemt', ac:'ac-blue', ico:'i-clipboard', title:'AEMT Scope Check',
-                 sub:'Which drips, devices and patients can an AEMT crew take? The KC level of care guide &mdash; with a certificate test'});
-  h += moreCard({href:'aemt-practice.html', ac:'ac-teal', ico:'i-cap', title:'AEMT Midterm Practice',
-                 sub:'292 questions across 20 chapters &mdash; the answer and the reasoning for every one'});
-  h += moreCard({href:'quiz-daily5.html', ac:'ac-orange', ico:'i-calendar', title:'Daily 5',
-                 sub:'Five questions a day &mdash; build a streak'});
-  h += moreCard({href:'quiz-rhythms.html', ac:'ac-pink', ico:'i-pulse', title:'Rhythm Strip ID',
-                 sub:'Identify 12 EMS rhythms from ECG strips'});
-  h += moreCard({href:'quiz-pals.html', ac:'ac-rose', ico:'i-heart', title:'PALS 2025 Quiz',
-                 sub:'Pediatric advanced life support &mdash; explains every answer'});
-  h += moreCard({href:'flashcards.html', ac:'ac-purple', ico:'i-cards', title:'Drug Flashcards',
-                 sub:'Formulary quick-review cards'});
-  h += moreCard({href:'acls-2025-flashcards.html', ac:'ac-indigo', ico:'i-pulse', title:'ACLS Flashcards',
-                 sub:'Algorithm and rhythm review'});
-  h += '</div>';
-
-  h += moreSec('classes') + '<div class="more-list">';
-  h += moreCard({href:'https://gmrlearning.com/kansas/', ext:true, ac:'ac-red', ico:'i-heart', title:'AHA Classes',
-                 sub:'BLS, ACLS &amp; PALS sign-up through GMR Learning'});
-  h += moreCard({href:'kansas-relicensure.html', ac:'ac-blue', ico:'i-calendar', title:'Kansas License Renewal',
-                 sub:'Renew your EMT, AEMT or Paramedic license &mdash; dates, CE hours, fees &amp; CE questions'});
-  h += moreCard({href:'kansas-class-builder.html', ac:'ac-lime', ico:'i-cap', title:'Kansas Class Builder',
-                 sub:'Generate a print-ready Kansas CE submission packet'});
-  h += '</div>';
-
-  h += moreSec('forms') + '<div class="more-list">';
-  // Credentials Log is hidden for now — credentials-log.html is still in the
-  // repo, and this was its only link. To restore it, add:
-  //   moreCard({href:'credentials-log.html', ac:'ac-blue', ico:'i-lock', title:'Credentials Log',
-  //             sub:'Show my expiration &mdash; ACLS, BLS &amp; state license renewal dates'})
-  h += moreCard({href:'immunization-forms.html', ac:'ac-yellow', ico:'i-heart', title:'Health &amp; Immunization Forms',
-                 sub:'Sign &amp; download Flu, Hep B, or TB/PPD statements'});
-  h += moreCard({href:'new-hire-exam.html', ac:'ac-emerald', ico:'i-check-circle', title:'New Hire Exit Exam',
-                 sub:'EMT, AEMT &amp; Paramedic &mdash; SOGs and protocols, with a certificate to send in'});
-  h += moreCard({href:'orientation-exit-survey.html', ac:'ac-fuchsia', ico:'i-edit', title:'New Hire Survey',
-                 sub:'Complete after/during your field rides'});
-  h += moreCard({goto:'ask', img:'educator.jpg', title:'Ask the Educator',
-                 sub:'Questions &amp; feedback to Dr. Deshmukh &mdash; no name required'});
-  h += '</div>';
+  h += list('quiz');
+  h += list('classes');
+  h += list('forms');
 
   h += '<div class="colophon">AMR KC Field Guide &middot; an independent work by Jordan Hunter Jones &middot; &copy; 2026</div>';
   h += '</div>';
@@ -3348,7 +3543,7 @@ function renderVideos(){
   var lvlName = SV_LEVELS.filter(function(l){ return l[0] === pref.lvl; })[0][1];
 
   var h = '<div class="sv-wrap">';
-  h += '<button type="button" class="sub-back" data-goto="more">&#x2190; More</button>';
+  h += subBack();
   h += '<section class="sv-hero" aria-labelledby="sv-title">';
   h += '<svg class="sv-reel" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/>'
      + '<path d="M9.5 7.6v8.8c0 .6.6.9 1.1.6l7-4.4c.5-.3.5-1 0-1.3l-7-4.4c-.5-.3-1.1 0-1.1.7z" fill="#a21caf"/></svg>';
@@ -3422,12 +3617,11 @@ function svPromo(){
        + '<span class="sv-promo-arr" aria-hidden="true">&#x203A;</span></button>';
 }
 // Header search: a matching procedure lists its videos, each opening YouTube
-function svSearchRows(q){
+function svSearchRows(anywhere){
   var rows = [];
   svList().forEach(function(p){
     p.videos.forEach(function(v){
-      var hay = (p.c+' '+p.skill+' '+v.title).toLowerCase();
-      if(hay.indexOf(q) === -1) return;
+      if(!searchHit(p.c+' '+p.skill+' '+v.title, anywhere)) return;
       rows.push('<a class="sv-srow sv-q'+p.q+'" href="'+svWatchHref(v)+'" target="_blank" rel="noopener noreferrer">'
         + '<span class="sv-play" aria-hidden="true"><svg class="icon"><use href="#i-play"></use></svg></span>'
         + '<span><span class="sv-srow-t">'+escHtml(p.c+' '+p.skill)+'</span>'
@@ -3568,7 +3762,7 @@ function renderAemt(){
   if(!locOn()){ c.innerHTML = '<div class="sv-none">The AEMT Check list did not load. Reopen the app with a signal once.</div>'; return; }
   var g = LOC.guide;
   var h = '<div class="lc-wrap">';
-  h += '<button type="button" class="sub-back" data-goto="hosp">&#x2190; Hospital meds</button>';
+  h += subBack();
   h += '<section class="lc-hero" aria-labelledby="lc-title">';
   h += '<svg class="lc-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/>'
      + '<path d="M7 12.5l3.2 3.2L17.5 8.4" fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3637,9 +3831,9 @@ function renderAemt(){
 // Open the tab with these words in its search (from the header search)
 function locOpen(q){
   LOC_Q = q || ''; LOC_ALL = false;
-  var s = $('srch'); if(s) s.value = '';
-  QUERY = '';
-  var sc = $('sc'); if(sc) sc.style.display = 'none';
+  clearSearch();
+  // Opened from a search: Back leads to the tab the search was typed on
+  if(!SUB_HOME[TAB]) SUB_FROM = {tab: TAB, y: 0};
   TAB = 'aemt'; render(); window.scrollTo(0, 0);
 }
 // Home: the first tile under On shift, full width, in the tab's own blue
@@ -3707,7 +3901,7 @@ function renderAsk(){
   var c = $('lv');
   c.innerHTML = [
     '<div class="ask-wrap">',
-    '<div class="sub-back" data-goto="more">&#x2190; More</div>',
+    subBack(),
     '<div class="ask-hero">',
     '  <img class="ask-avatar" src="educator.jpg" alt="Your clinical educator">',
     '  <div class="ask-hero-title">Ask the Educator</div>',

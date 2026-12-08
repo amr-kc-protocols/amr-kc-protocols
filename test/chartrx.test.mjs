@@ -700,7 +700,7 @@ console.log('\nC18 Field Guide');
   ok('C18 More lists it once, under Quizzes', (await p.locator('#lv a[href="chart-rx.html#charting"]').count()) === 1 &&
      (await p.locator('#more-quiz + .more-list a[href="chart-rx.html#charting"]').count()) === 1);
   await p.goto(PAGE); await p.waitForSelector('#v-home:not([hidden])');
-  ok('C18 and its header leads back to the Field Guide', (await p.getAttribute('.hdr a.hdr-btn', 'href')) === 'index.html');
+  ok('C18 and its header leads back to the Field Guide', (await p.getAttribute('.hdr a.hdr-btn', 'href')) === 'index.html#back');
   await ctx.close(); }
 
 /* ── C19 — axe-core on every screen, in both themes ───────────────────

@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v113';
+const CACHE = 'amrkc-2026-v114';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -7,6 +7,14 @@ const ASSETS = [
   './educator.jpg', './protocols-2026.pdf',
   // Protocol viewer — opens the PDF at the right page on every phone, offline
   './protocols.html', './protocols-index.js',
+  // Shown in place of a page that isn't saved here, so a tap with no signal
+  // says why instead of reloading Home at the page's address
+  './offline.html', './favicon.ico',
+  // The On shift tools on Home — opened mid-call, often in a basement or a
+  // rural stretch with no signal, so they're saved up front like the
+  // protocols. The ImageTrend screenshots (imagetrend-assets/, 1.7 MB) are
+  // not: the job aid reads without them, and they're saved once viewed.
+  './ift-call-guide.html', './imagetrend-job-aid.html', './narcotics-logging.html',
   // Skills Videos list — the videos stream from YouTube, but the list of what
   // to watch, and the protocol each one supports, should open with no signal
   './skills-videos.js',
@@ -134,13 +142,16 @@ self.addEventListener('fetch', e => {
       }
       return res;
     }).catch(() => {
-      // Offline fallback — serve from cache; only fall back to the app
-      // shell for page navigations, never for scripts/styles/assets
-      // The protocol viewer is opened with ?p=&y= — match it without the query
-      const opts = /\/protocols\.html$/.test(url.pathname) ? { ignoreSearch: true } : undefined;
+      // Offline fallback — serve from cache. A page is matched without its
+      // query (the protocol viewer is opened with ?p=&y=). A page that isn't
+      // saved gets offline.html, which says so: it used to get index.html,
+      // which looked like the tap had just reloaded Home. Scripts, styles and
+      // other assets never get a page.
+      const nav = e.request.mode === 'navigate';
+      const opts = nav || /\/protocols\.html$/.test(url.pathname) ? { ignoreSearch: true } : undefined;
       return caches.match(e.request, opts).then(cached => {
         if (cached) return cached;
-        if (e.request.mode === 'navigate') return caches.match('./index.html');
+        if (nav) return caches.match('./offline.html').then(r => r || caches.match('./index.html'));
         return Response.error();
       });
     })

@@ -1,0 +1,307 @@
+/*
+ * Getting around — page test
+ * --------------------------
+ * Four things a crew does without thinking, and each one used to go wrong:
+ *
+ *   N1. Back. Every page's "← Field Guide" link opened index.html, which is
+ *       Home, so a quiz from More → Quizzes came back to the top of Home. In
+ *       the installed iPhone app there is no browser Back button to fix it.
+ *       Now the link opens index.html#back and the guide returns to the tab
+ *       and the spot it was left at. Sub-pages inside the guide (Caregiver
+ *       form, AEMT Check, Ask, Skills Videos) go back to the tab they were
+ *       opened from, not a fixed one.
+ *   N2. Medical control. The DMO screen opened on eight bullets of when to
+ *       call; the steps started 600 px down and the backup line 1,550 px down.
+ *       Whoever opens it has already decided to call, so the steps come first.
+ *   N3. Search. "st lukes", "afib", "peds" and "ekg" found nothing, nor did
+ *       the guide's own tools ("alaris", "signature"), while "rsi" listed nine
+ *       nursing homes and hospitals because it sits inside "Nursing".
+ *   N4. Offline. Three of Home's four On shift pages weren't saved for
+ *       offline use, and with no signal a tap on one silently reloaded Home.
+ *
+ * Run:  cd test && npm install && node navigation.test.mjs
+ */
+import http from 'http';
+import fs from 'fs';
+import { readFile } from 'fs/promises';
+import { extname, join, dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { chromium } from 'playwright';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = { '.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.json':'application/json',
+  '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.pdf':'application/pdf', '.css':'text/css',
+  '.svg':'image/svg+xml', '.ttf':'font/ttf' };
+const srv = http.createServer(async (q, r) => {
+  try { const u = decodeURIComponent(q.url.split('?')[0]); const d = await readFile(join(ROOT, u === '/' ? 'index.html' : u));
+    r.writeHead(200, { 'content-type': MIME[extname(u)] || 'application/octet-stream' }); r.end(d);
+  } catch { r.writeHead(404); r.end('not found'); }
+});
+await new Promise(r => srv.listen(0, r));
+const ORIGIN = `http://localhost:${srv.address().port}`;
+
+async function launch() {
+  const envExe = process.env.CHROMIUM_PATH;
+  const known = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+  const exe = envExe || (fs.existsSync(known) ? known : null);
+  try { return await chromium.launch(exe ? { executablePath: exe } : {}); }
+  catch { return await chromium.launch(); }
+}
+const browser = await launch();
+
+let pass = 0, fail = 0; const fails = [];
+function ok(name, cond, extra) { if (cond) pass++; else { fail++; fails.push(name + (extra ? ('  [' + extra + ']') : '')); }
+  console.log((cond ? 'PASS ' : 'FAIL ') + name + (!cond && extra ? ('  [' + extra + ']') : '')); }
+
+async function newPage(sw = 'block') {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: sw });
+  const page = await ctx.newPage();
+  page._errs = [];
+  page.on('pageerror', e => page._errs.push(e.message));
+  return page;
+}
+async function app(page, hash = '') {
+  await page.goto(ORIGIN + '/index.html' + hash);
+  const gate = page.locator('#disc-btn');
+  if (await gate.isVisible().catch(() => false)) await gate.click();
+  await page.waitForSelector('#lv > *');
+  await page.waitForTimeout(150);
+}
+const tabLit = p => p.evaluate(() => [...document.querySelectorAll('#nav .nb.on')].map(b => b.dataset.tab).join());
+const subBackText = p => p.locator('#lv .sub-back').first().textContent();
+
+/* N1 — Back returns to where you were */
+console.log('\nN1 back');
+{ // Every page's link back into the guide goes to #back. protocols.html keeps
+  // history.back(), which is already right; imagetrend's #ask / #forms links
+  // lead forward to a screen, not back.
+  const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).map(f => f)
+    .concat(fs.readdirSync(join(ROOT, 'vta')).filter(f => f.endsWith('.html')).map(f => 'vta/' + f))
+    .filter(f => !['index.html', 'protocols.html', 'offline.html'].includes(f));
+  const plain = /(href=["']|location\.href\s*=\s*['"]|homeHref:\s*['"])(\.\.\/)?index\.html(#more)?["']/;
+  const offenders = pages.filter(f => plain.test(fs.readFileSync(join(ROOT, f), 'utf8')));
+  ok('N1 no page links back to plain index.html', offenders.length === 0, offenders.join());
+  const linked = pages.filter(f => /index\.html#back/.test(fs.readFileSync(join(ROOT, f), 'utf8')));
+  ok('N1 the pages link back to index.html#back', linked.length >= 30, linked.length + ' pages'); }
+
+{ // More → Quizzes → PALS → "← Field Guide": back in More, at Quizzes
+  const p = await newPage(); await app(p);
+  await p.click('#nav .nb[data-tab="more"]'); await p.waitForSelector('.more-hub');
+  await p.click('.more-jump [data-jump="quiz"]'); await p.waitForTimeout(150);
+  const y = await p.evaluate(() => window.pageYOffset);
+  await p.click('a.more-card[href="quiz-pals.html"]'); await p.waitForLoadState('domcontentloaded');
+  ok('N1 the quiz opened', /quiz-pals\.html$/.test(p.url()), p.url());
+  await p.click('a.back-link[href="index.html#back"]'); await p.waitForSelector('.more-hub');
+  await p.waitForTimeout(150);
+  const back = await p.evaluate(() => ({ hash: location.hash, y: window.pageYOffset }));
+  ok('N1 back lands on More, not Home', back.hash === '#more', back.hash);
+  ok('N1 at the same spot in More', y > 300 && Math.abs(back.y - y) <= 4, `left at ${y}, back at ${back.y}`);
+  ok('N1 More is lit', await tabLit(p) === 'more');
+  ok('N1 no errors', p._errs.length === 0, p._errs.join('|'));
+  await p.context().close(); }
+
+{ // Home → the featured EKG training → back: Home, not More
+  const p = await newPage(); await app(p);
+  await p.click('a.feat-card[href="ekg-reading.html"]'); await p.waitForLoadState('domcontentloaded');
+  await p.click('a.hdr-back'); await p.waitForSelector('.mast');
+  ok('N1 EKG training returns to Home', (await p.evaluate(() => location.hash)) === '#home');
+  await p.context().close(); }
+
+{ // A page opened straight from a link, with no visit to the guide: Home
+  const p = await newPage();
+  await p.goto(ORIGIN + '/med-math.html'); await p.click('a.hdr-back');
+  await p.waitForSelector('#lv > *'); await p.waitForTimeout(150);
+  ok('N1 with nowhere saved, back opens Home', (await p.evaluate(() => location.hash)) === '#home');
+  ok('N1 and the address no longer says #back', !/#back/.test(p.url()));
+  await p.context().close(); }
+
+{ // Sub-pages go back to the tab they were opened from
+  const p = await newPage(); await app(p);
+  await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(100);
+  const y = await p.evaluate(() => window.pageYOffset);
+  await p.click('.stat-tile[data-goto="forms"]'); await p.waitForSelector('#cgf-form');
+  ok('N1 Caregiver form from Home says "← Home"', /Home/.test(await subBackText(p)), await subBackText(p));
+  ok('N1 and keeps Home lit', await tabLit(p) === 'home');
+  ok('N1 its Back is a real button', await p.locator('#lv .sub-back').evaluate(b => b.tagName) === 'BUTTON');
+  await p.click('#lv .sub-back'); await p.waitForSelector('.mast'); await p.waitForTimeout(100);
+  const back = await p.evaluate(() => window.pageYOffset);
+  ok('N1 Back returns to Home at the same spot', Math.abs(back - y) <= 4, `left at ${y}, back at ${back}`);
+
+  await p.click('#nav .nb[data-tab="more"]'); await p.waitForSelector('.more-hub');
+  await p.click('.more-jump [data-jump="forms"]'); await p.waitForTimeout(150);
+  await p.click('.more-card[data-goto="ask"]'); await p.waitForSelector('.ask-wrap');
+  ok('N1 Ask from More says "← More"', /More/.test(await subBackText(p)));
+  ok('N1 and keeps More lit', await tabLit(p) === 'more');
+
+  await p.click('#nav .nb[data-tab="home"]'); await p.waitForSelector('.mast');
+  await p.click('.stat-tile.tile-loc'); await p.waitForSelector('#lc-q');
+  ok('N1 AEMT Check from Home says "← Home"', /Home/.test(await subBackText(p)));
+  await p.click('#lv .sub-back'); await p.waitForSelector('.mast');
+  ok('N1 and returns Home', (await p.evaluate(() => location.hash)) === '#home');
+  ok('N1 no errors', p._errs.length === 0, p._errs.join('|'));
+  await p.context().close(); }
+
+{ // Opened by address, a sub-page goes back to where it lives
+  const p = await newPage(); await app(p, '#forms');
+  ok('N1 #forms by address says "← More"', /More/.test(await subBackText(p)));
+  await p.context().close(); }
+
+/* N2 — Medical control: the steps first */
+console.log('\nN2 medical control');
+{ const p = await newPage(); await app(p);
+  await p.click('#dmo-card'); await p.waitForSelector('#dv-body .fc-step');
+  const m = await p.evaluate(() => {
+    const body = document.getElementById('dv-body');
+    const labels = [...body.querySelectorAll('.cl')].map(e => e.textContent.trim());
+    const tel = body.querySelector('a[href^="tel:"]').getBoundingClientRect();
+    const details = body.querySelector('details.fc-list');
+    return { labels, telBottom: tel.bottom, vh: innerHeight,
+      steps: [...body.querySelectorAll('.fc-n')].map(e => e.textContent.trim()).join(''),
+      when: [...body.querySelectorAll('.cs')].find(s => /When to Contact/i.test(s.textContent)).querySelectorAll('li').length,
+      baseOpen: details.open, baseCount: details.querySelectorAll('li').length };
+  });
+  ok('N2 the algorithm is the first section', m.labels[0] === 'Algorithm', m.labels.join(' / '));
+  ok('N2 "when to contact" comes after it', m.labels.indexOf('When to Contact Medical Control') > 0, m.labels.join(' / '));
+  ok('N2 all four steps, in order', m.steps === '1234', m.steps);
+  ok('N2 the backup line is on the first screen of a 390×844 phone', m.telBottom <= m.vh, `bottom ${Math.round(m.telBottom)} of ${m.vh}`);
+  ok('N2 every "when to contact" item is still there', m.when === 8, m.when + ' items');
+  ok('N2 the base hospital list starts closed', m.baseOpen === false);
+  ok('N2 and holds all 12', m.baseCount === 12, m.baseCount);
+  await p.click('#dv-body details.fc-list summary');
+  ok('N2 one tap opens it', await p.locator('#dv-body details.fc-list').evaluate(d => d.open));
+  await p.context().close(); }
+
+/* N3 — Search finds what crews type */
+console.log('\nN3 search');
+{ const p = await newPage(); await app(p);
+  async function search(q) {
+    await p.fill('#srch', q); await p.waitForTimeout(120);
+    return p.evaluate(() => {
+      const lv = document.getElementById('lv'), out = {}; let cur = null;
+      for (const el of lv.querySelectorAll('.sec, .pr-row, .more-card, .pcs-row, .hm-card, .drug-card, .sv-srow, .lc-srow')) {
+        if (el.classList.contains('sec')) { cur = el.textContent.trim(); out[cur] = []; continue; }
+        if (cur) out[cur].push(el.textContent.replace(/\s+/g, ' ').trim());
+      }
+      out._count = lv.querySelector('.sec-sub') ? lv.querySelector('.sec-sub').textContent : lv.textContent.trim();
+      return out;
+    });
+  }
+  const has = (r, sec, re) => (r[sec] || []).some(t => re.test(t));
+  const PCS = 'PCS / DOOR CODES', PR = 'PROTOCOLS', TOOLS = 'TOOLS, TRAINING & FORMS';
+
+  for (const q of ['st lukes', 'st luke', 'st. luke\'s', 'saint lukes', 'lukes'])
+    ok(`N3 "${q}" finds St. Luke's door codes`, has(await search(q), PCS, /St\. Luke/));
+  ok('N3 "childrens" finds Children\'s Mercy', has(await search('childrens'), PCS, /Children.s Mercy/));
+  ok('N3 "tmc" finds Truman', has(await search('tmc'), PCS, /Truman/));
+  ok('N3 "afib" finds the A-fib protocol', has(await search('afib'), PR, /II-1.4/));
+  ok('N3 "vtach" finds wide complex tachycardia', has(await search('vtach'), PR, /Wide Complex/));
+  ok('N3 "peds" finds the pediatric protocols', has(await search('peds'), PR, /Pediatric/));
+  let r = await search('ekg');
+  ok('N3 "ekg" finds the 12-lead protocol', has(r, PR, /12-Lead ECG/));
+  ok('N3 "ekg" finds EKG Rhythm Reading', has(r, TOOLS, /EKG Rhythm Reading/));
+  ok('N3 "restraints" finds restraint application', has(await search('restraints'), PR, /Restraint/));
+  ok('N3 "V-25" still finds V-25 by code', has(await search('V-25'), PR, /^V-25/));
+  r = await search('ii-9');
+  ok('N3 "ii-9" finds II-9, and only II-9', has(r, PR, /^II-9(?!\d)/) && r[PR].length === 1, JSON.stringify(r[PR]));
+  r = await search('rsi');
+  ok('N3 "rsi" no longer lists nursing homes', !r[PCS], JSON.stringify(r[PCS] || []));
+  ok('N3 "rsi" finds intubation', has(r, PR, /Intubation/));
+  ok('N3 "phed" still finds Levophed, inside the word', /Levophed/.test(JSON.stringify(await search('phed'))));
+  ok('N3 "alaris" finds the Alaris training', has(await search('alaris'), TOOLS, /Alaris IV Pump/));
+  ok('N3 "door" finds the door codes tab', has(await search('door'), TOOLS, /Door Codes/));
+  ok('N3 "ibw" finds the ventilator calculator', has(await search('ibw'), TOOLS, /Ventilator Management/));
+
+  // Every card in More can be found by its own name
+  const titles = await p.evaluate(() => searchPlaces().map(o => searchText(o.title)));
+  const missed = [];
+  for (const t of titles) { const res = await search(t); if (!has(res, TOOLS, new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'))) missed.push(t); }
+  ok('N3 every tool, training and form is found by name', missed.length === 0, missed.join(' | '));
+
+  // Each abbreviation points at words the data still has
+  const dead = await p.evaluate(() => {
+    const texts = [].concat(PROTOCOLS.map(e => (e.c || '') + ' ' + e.t), D.hosp_meds.map(drugText),
+      D.formulary.map(drugText), PCS_DATA.map(pcsText), searchPlaces().map(placeText));
+    const hays = texts.map(searchHay), out = [];
+    const live = t => { const n = searchNorm(t); return hays.some(h => h.indexOf(' ' + n) !== -1); };
+    Object.keys(SEARCH_SYN).forEach(k => SEARCH_SYN[k].forEach(t => { if (!live(t)) out.push(k + '→' + t); }));
+    Object.keys(SEARCH_WORD).forEach(k => { if (!live(SEARCH_WORD[k])) out.push(k + '→' + SEARCH_WORD[k]); });
+    return out;
+  });
+  ok('N3 every abbreviation still finds something', dead.length === 0, dead.join(', '));
+
+  // A result leads somewhere, and that place shows, not the search
+  await search('signature');
+  await p.click('#lv .more-card[data-goto="forms"]'); await p.waitForSelector('#cgf-form');
+  ok('N3 a tool result opens the tool', await p.locator('#cgf-form').count() === 1);
+  ok('N3 and clears the search', (await p.inputValue('#srch')) === '');
+  await search('dmo');
+  await p.click('#lv .more-card[data-opendmo]'); await p.waitForSelector('#dv-body .fc-step');
+  ok('N3 "dmo" opens medical control', await p.locator('#dv-title').textContent() === 'Medical Control');
+  await p.click('#bk'); await p.waitForTimeout(150);
+
+  // What's typed is shown as text, never run
+  await p.evaluate(() => { window.__ran = 0; });
+  await search('<img src=x onerror="window.__ran=1">');
+  await p.waitForTimeout(150);
+  ok('N3 a typed tag is not run', await p.evaluate(() => window.__ran) === 0);
+  ok('N3 no errors', p._errs.length === 0, p._errs.join('|'));
+  await p.context().close(); }
+
+/* N4 — Offline */
+console.log('\nN4 offline');
+const SW = fs.readFileSync(join(ROOT, 'sw.js'), 'utf8');
+const ASSETS = (SW.match(/const ASSETS = \[([\s\S]*?)\];/) || [, ''])[1];
+const cached = f => ASSETS.includes(`'./${f}'`);
+{ const p = await newPage(); await app(p);
+  // The first strip on Home is On shift
+  const shift = await p.evaluate(() =>
+    [...document.querySelector('.stat-strip').querySelectorAll('a[href]')].map(a => a.getAttribute('href')));
+  ok('N4 Home has On shift pages to check', shift.length >= 3, shift.join());
+  const missing = shift.filter(h => !cached(h));
+  ok('N4 every On shift page on Home is saved for offline', missing.length === 0, missing.join());
+  ok('N4 the offline notice is saved', cached('offline.html'));
+  await p.context().close(); }
+
+{ const p = await newPage('allow'); await app(p);
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  let ready = false;
+  for (let i = 0; i < 120 && !ready; i++) {
+    ready = await p.evaluate(async () => {
+      const ks = await caches.keys(); if (!ks.length) return false;
+      const c = await caches.open(ks.find(k => /^amrkc-/.test(k)) || ks[0]);
+      return !!(await c.match('./offline.html')) && !!(await c.match('./narcotics-logging.html'));
+    });
+    if (!ready) await p.waitForTimeout(250);
+  }
+  ok('N4 the service worker saved the pages', ready);
+  await p.reload(); await p.waitForSelector('#lv > *');
+  ok('N4 the page is under the service worker', await p.evaluate(() => !!navigator.serviceWorker.controller));
+  await p.context().setOffline(true);
+
+  for (const [href, name] of [['ift-call-guide.html', 'IFT Call Guide'], ['imagetrend-job-aid.html', 'ImageTrend'],
+                              ['narcotics-logging.html', 'Narcotics Logging']]) {
+    await app(p, '#home');
+    await p.click(`.stat-strip a[href="${href}"]`); await p.waitForLoadState('domcontentloaded');
+    const r = await p.evaluate(() => ({ home: !!document.querySelector('.mast'), title: document.title }));
+    ok(`N4 offline, ${name} opens`, !r.home && !/^AMR KC Field Guide 2026$/.test(r.title) && !/Not saved/.test(r.title), r.title);
+  }
+
+  await p.goto(ORIGIN + '/quiz-pals.html').catch(() => {});
+  ok('N4 offline, a page not saved says so', /isn.t saved for offline/i.test(await p.locator('h1').textContent()));
+  ok('N4 rather than reloading Home', await p.locator('.mast').count() === 0);
+  ok('N4 its way back leads into the guide', (await p.locator('a.btn-main').evaluate(a => a.href)) === ORIGIN + '/index.html#back');
+  await p.click('a.btn-main'); await p.waitForSelector('#lv > *');
+  ok('N4 and the guide opens', await p.evaluate(() => !!document.getElementById('nav')));
+
+  await p.goto(ORIGIN + '/vta/academy.html').catch(() => {});
+  ok('N4 a page in a folder gets the notice too', /isn.t saved/i.test(await p.locator('h1').textContent().catch(() => '')));
+  ok('N4 and its links still reach the guide', (await p.locator('a.btn-main').evaluate(a => a.href)) === ORIGIN + '/index.html#back');
+
+  await p.goto(ORIGIN + '/protocols.html?p=12&y=500').catch(() => {});
+  ok('N4 the protocol viewer still opens with its page number', await p.locator('h1:has-text("isn")').count() === 0
+     && /protocols\.html/.test(p.url()));
+  await p.context().close(); }
+
+await browser.close(); srv.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) { console.log('\nFailures:\n  ' + fails.join('\n  ')); process.exit(1); }
