@@ -18,6 +18,9 @@
  *       nursing homes and hospitals because it sits inside "Nursing".
  *   N4. Offline. Three of Home's four On shift pages weren't saved for
  *       offline use, and with no signal a tap on one silently reloaded Home.
+ *       The fourth, the Caregiver Signature Form, opened but could not make
+ *       its PDF: jsPDF came from cdnjs, and sw.js never saves another site's
+ *       script. It is kept in the repository now and saved up front.
  *
  * Run:  cd test && npm install && node navigation.test.mjs
  */
@@ -260,6 +263,12 @@ const cached = f => ASSETS.includes(`'./${f}'`);
   const missing = shift.filter(h => !cached(h));
   ok('N4 every On shift page on Home is saved for offline', missing.length === 0, missing.join());
   ok('N4 the offline notice is saved', cached('offline.html'));
+  // The Caregiver form makes its PDF on the phone, on scene
+  ok('N4 the Caregiver form\'s PDF library, letterhead and font are saved',
+     ['jspdf.umd.min.js', 'amr-logo.png', 'fonts/KCFormSans-Bold.ttf'].every(cached));
+  const html = fs.readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const offsite = [...html.matchAll(/<script[^>]*\ssrc="(https?:[^"]+)"/g)].map(m => m[1]);
+  ok('N4 the guide loads no script from another site (sw.js never saves one)', offsite.length === 0, offsite.join());
   await p.context().close(); }
 
 { const p = await newPage('allow'); await app(p);
@@ -285,6 +294,31 @@ const cached = f => ASSETS.includes(`'./${f}'`);
     const r = await p.evaluate(() => ({ home: !!document.querySelector('.mast'), title: document.title }));
     ok(`N4 offline, ${name} opens`, !r.home && !/^AMR KC Field Guide 2026$/.test(r.title) && !/Not saved/.test(r.title), r.title);
   }
+
+  // The Caregiver Signature Form: fill it, sign it and save the PDF, offline
+  await app(p, '#forms'); await p.waitForSelector('#cgf-date');
+  ok('N4 offline, the Caregiver form has its PDF library', await p.evaluate(() => !!(window.jspdf && window.jspdf.jsPDF)));
+  await p.evaluate(() => {
+    document.getElementById('cgf-date').value = '2026-08-03';
+    document.getElementById('cgf-case').value = 'KC-99812';
+    document.getElementById('cgf-name-1').value = 'Jane Medic';
+    const sel = document.getElementById('cgf-cert-1'); sel.value = sel.options[1].value;
+    // A real PNG, as the signing pad makes one
+    const c = document.createElement('canvas'); c.width = 600; c.height = 200;
+    const g = c.getContext('2d'); g.lineWidth = 4; g.beginPath(); g.moveTo(40, 150); g.bezierCurveTo(150, 20, 300, 190, 560, 60); g.stroke();
+    CGF_SIGS[0] = c.toDataURL('image/png');
+  });
+  await p.click('#cgf-submit');
+  const made = await p.waitForSelector('#cgf-confirm', { state: 'visible', timeout: 20000 }).then(() => true, () => false);
+  ok('N4 offline, the Caregiver form saves its PDF', made, await p.locator('#cgf-status').textContent().catch(() => ''));
+  const pdf = await p.evaluate(async () => {
+    const b = window.CGF_PDF && CGF_PDF.blob; if (!b) return null;
+    const t = await b.text();
+    return { head: t.slice(0, 5), size: b.size, images: (t.match(/\/Subtype \/Image/g) || []).length, font: /KCFormSans/.test(t) };
+  });
+  ok('N4 and it is a real PDF, not an empty one', pdf && pdf.head === '%PDF-' && pdf.size > 20000, JSON.stringify(pdf));
+  ok('N4 with the letterhead and the signature in it', pdf && pdf.images >= 2, JSON.stringify(pdf));
+  ok('N4 in the form\'s own font', pdf && pdf.font, JSON.stringify(pdf));
 
   await p.goto(ORIGIN + '/quiz-pals.html').catch(() => {});
   ok('N4 offline, a page not saved says so', /isn.t saved for offline/i.test(await p.locator('h1').textContent()));

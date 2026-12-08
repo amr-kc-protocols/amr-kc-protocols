@@ -11,7 +11,8 @@ These suites live here:
   failure paths can be exercised directly.
 - **`sync.e2e.mjs`** — the same sync layer end-to-end, driving the real academy
   pages and the real Ask the Educator screen in headless Chromium against a
-  scripted stand-in for Supabase.
+  scripted stand-in for Supabase. On the Caregiver form, jsPDF is stubbed and the
+  real one served empty: the record that follows the PDF is what it checks.
 - **`fitform.test.mjs`** — the Respirator Fit Test form in
   [`immunization-forms.html`](../immunization-forms.html), filled and signed in
   headless Chromium. jsPDF is stubbed (it loads from a blocked CDN here) but the
@@ -275,8 +276,10 @@ These suites live here:
   in More is found by its title, every abbreviation in `SEARCH_SYN` still
   finds something, and typed markup is not run. **Offline,** with the real
   service worker: every On shift page on Home is saved and opens with no
-  signal, and a page that isn't saved shows `offline.html`, whose links reach
-  the guide even from a page in `vta/`.
+  signal; the Caregiver form, filled and signed with no signal, saves a real
+  PDF with the letterhead, the signature and its own font; `index.html` loads
+  no script from another site; and a page that isn't saved shows
+  `offline.html`, whose links reach the guide even from a page in `vta/`.
 - **`usability.test.mjs`** — tap targets and the PCS badges. **Tap targets:**
   on a 390 px and a 320 px phone, every control on every tab, sub-page,
   detail view, the medical control screen, search results, each ventilator

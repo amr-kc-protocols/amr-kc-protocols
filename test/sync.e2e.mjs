@@ -751,12 +751,12 @@ async function openDash(page) {
 }
 
 // ── Caregiver form ───────────────────────────────────────────
-/* jsPDF is loaded from a CDN this sandbox blocks, so PDF generation would
-   throw and the confirmation panel would never appear — hiding the thing
-   under test, which is the record logging that follows it. A minimal stub
-   stands in for the PDF layer; building the actual PDF is not what these
-   checks are about. */
+/* Building the actual PDF is not what these checks are about (navigation's
+   N4 makes a real one, offline): the thing under test is the record logging
+   that follows it. A minimal stub stands in for the PDF layer, and the real
+   jsPDF is served empty so that it cannot replace the stub when it loads. */
 async function stubJsPdf(page) {
+  await page.route("**/jspdf.umd.min.js", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await page.addInitScript(() => {
     const noop = function () { return this; };
     class FakeDoc {
