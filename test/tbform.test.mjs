@@ -103,7 +103,9 @@ const evalText = async (page) =>
   (await page.textContent("#ppd-eval")).replace(/\s+/g, " ").trim();
 
 async function sign(page, id) {
-  await page.locator("#" + id).scrollIntoViewIfNeeded();
+  // Centre it: scrolled only "into view" a pad can stop at the very top, under
+  // the sticky header, and the strokes land on the header.
+  await page.locator("#" + id).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForTimeout(150);
   const b = await page.locator("#" + id).boundingBox();
   const midY = b.y + b.height / 2;

@@ -78,7 +78,9 @@ function chip(page, name, value) {
 async function sign(page, id) {
   // boundingBox is viewport-relative and so are mouse coordinates, so a pad
   // below the fold must be scrolled to first or the strokes land elsewhere.
-  await page.locator("#" + id).scrollIntoViewIfNeeded();
+  // Centre it: scrolled only "into view" a pad can stop at the very top, under
+  // the sticky header, and the strokes land on the header.
+  await page.locator("#" + id).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   // Read the box only after the scroll settles — a box captured mid-scroll
   // sends the strokes to the wrong place and the pad records nothing.
   await page.waitForTimeout(150);

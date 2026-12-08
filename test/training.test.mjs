@@ -23,7 +23,7 @@
  *   TR4. The AEMT series split game puts a gap between every two letters, so a
  *        gap cannot be 44 px wide without spreading the word apart: it is the
  *        one exception. Each gap is 44 px tall and its tap zone reaches over
- *        half of each neighbouring letter (it was the 9–14 px gap alone), so a
+ *        half of each neighboring letter (it was the 9–14 px gap alone), so a
  *        tap anywhere on the word lands on the nearest gap.
  *   TR5. The Ventilator Simulator's header keeps Back, LEVELS, sound and the
  *        EDU ONLY badge on a 320 px screen at 44 px, and a level's card has no
