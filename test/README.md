@@ -277,6 +277,18 @@ These suites live here:
   service worker: every On shift page on Home is saved and opens with no
   signal, and a page that isn't saved shows `offline.html`, whose links reach
   the guide even from a page in `vta/`.
+- **`usability.test.mjs`** — tap targets and the PCS badges. **Tap targets:**
+  on a 390 px and a 320 px phone, every control on every tab, sub-page,
+  detail view, the medical control screen, search results, each ventilator
+  sub-tab and AEMT Check with a drip added is at least 44×44 px (a link inside
+  a sentence is exempt), and no screen scrolls sideways. The ventilator's
+  sub-tabs are buttons that say which one is on, and Enter opens one.
+  **PCS badges:** each row's badge matches `PCS_DATA` (PCS NEEDED, NO PCS,
+  SEE NOTE, none for AMR stations); the rule is a plain badge on a plain row
+  and the exceptions are filled badges on tinted rows, No PCS and SEE NOTE
+  unlike each other; the banner still states the rule and the signature check
+  and counts the exceptions from the list; search results keep the badges;
+  and axe-core finds nothing on the tab, contrast included.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 
