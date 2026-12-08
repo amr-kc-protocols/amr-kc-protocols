@@ -1188,7 +1188,7 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
       </div>
     </div>
     <div class="hlinks">
-      <button type="button" class="hlink hlink-dmo" id="hdr-dmo" onclick="openDmo()" aria-label="Medical control algorithm: base hospital first, backup line if unreachable"><span class="hlink-ic"><svg class="icon"><use href="#i-phone"></use></svg></span>DMO</button>
+      <button type="button" class="hlink hlink-dmo" id="hdr-dmo" onclick="openDmo()" aria-label="DMO: medical control algorithm, base hospital first, backup line if unreachable"><span class="hlink-ic"><svg class="icon"><use href="#i-phone"></use></svg></span>DMO</button>
     </div>
   </div>
   <div class="sw">
@@ -1797,7 +1797,7 @@ function renderHome(){
 
   // Medical control — front and center. Opens the algorithm rather than
   // dialing: the base hospital is the first call, the 1-833 line the backup.
-  h += '<button type="button" class="dmo-card" id="dmo-card" onclick="openDmo()" aria-label="Medical control algorithm: base hospital first, backup line if unreachable">'
+  h += '<button type="button" class="dmo-card" id="dmo-card" onclick="openDmo()">'
      + '<span class="dmo-ic"><svg class="icon"><use href="#i-phone"></use></svg></span>'
      + '<span class="dmo-txt"><span class="dmo-lbl">Medical Control &middot; DMO</span>'
      + '<span class="dmo-num" style="display:block">Need orders?</span>'
@@ -2045,12 +2045,12 @@ function renderHosp(){
       h += '<div class="sec">'+drug.cat+'</div>';
       lastCat = drug.cat;
     }
-    h += '<div class="hm-card" data-hidx="'+realIdx+'" role="button" tabindex="0" aria-label="'+escHtml(drug.name)+' details'+locHospAria(drug)+'">';
+    h += '<div class="hm-card" data-hidx="'+realIdx+'" role="button" tabindex="0" aria-label="'+hmAria(drug)+'">';
     h += '<div class="hmi"><div class="hm-names">';
-    h += '<div class="hm-name">'+drug.name+'</div>';
-    h += '<div class="hm-trade">'+drug.trade+'</div>';
-    h += '<div class="hm-class">'+drug.class+'</div>';
-    h += '</div>'+locHospChip(drug)+'<div class="hm-arr">&#x203A;</div></div></div>';
+    h += '<div class="hm-name">'+drug.name+'</div> ';
+    h += '<div class="hm-trade">'+drug.trade+'</div> ';
+    h += '<div class="hm-class">'+drug.class+'</div> ';
+    h += '</div> '+locHospChip(drug)+' <div class="hm-arr">&#x203A;</div></div></div>';
   });
   c.innerHTML = h;
 }
@@ -2365,11 +2365,11 @@ function searchSections(anywhere){
     h += '<div class="sec">HOSPITAL MEDICATIONS</div>';
     hm.forEach(function(drug){
       var idx = D.hosp_meds.indexOf(drug);
-      h += '<div class="hm-card" data-hidx="'+idx+'" role="button" tabindex="0" aria-label="'+escHtml(drug.name)+' details'+locHospAria(drug)+'">';
+      h += '<div class="hm-card" data-hidx="'+idx+'" role="button" tabindex="0" aria-label="'+hmAria(drug)+'">';
       h += '<div class="hmi"><div class="hm-names">';
-      h += '<div class="hm-name">'+drug.name+'</div>';
-      h += '<div class="hm-trade">'+drug.trade+'</div>';
-      h += '</div>'+locHospChip(drug)+'<div class="hm-arr">&#x203A;</div></div></div>';
+      h += '<div class="hm-name">'+drug.name+'</div> ';
+      h += '<div class="hm-trade">'+drug.trade+'</div> ';
+      h += '</div> '+locHospChip(drug)+' <div class="hm-arr">&#x203A;</div></div></div>';
     });
     total += hm.length;
   }
@@ -2942,7 +2942,7 @@ function renderForms(){
       '<option value="RN">RN</option>',
       '</select></div>',
       '<div><label class="cgf-label">Signature</label>',
-      '<div class="sig-pad" id="sig-pad-'+n+'" role="button" tabindex="0" aria-label="Sign for crew '+n+'">',
+      '<div class="sig-pad" id="sig-pad-'+n+'" role="button" tabindex="0" aria-label="Tap to sign, crew '+n+'">',
       '<img class="sig-preview" id="sig-preview-'+n+'" alt="Crew '+n+' signature">',
       '<span class="sig-ph">Tap to sign</span>',
       '</div>',
@@ -3569,8 +3569,7 @@ function svProto(code){
 }
 function svWatchHref(v){ return 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id); }
 function svVideo(v, i, n){
-  return '<a class="sv-vid" href="'+svWatchHref(v)+'" target="_blank" rel="noopener noreferrer"'
-       + ' aria-label="Watch on YouTube: '+escHtml(v.title)+'">'
+  return '<a class="sv-vid" href="'+svWatchHref(v)+'" target="_blank" rel="noopener noreferrer">'
        + '<span class="sv-play" aria-hidden="true"><svg class="icon"><use href="#i-play"></use></svg></span>'
        + '<span class="sv-vinfo"><span class="sv-vtitle">'+escHtml(v.title)+'</span>'
        + '<span class="sv-vmeta">'+escHtml(v.channel)+(n > 1 ? ' &middot; video '+(i+1)+' of '+n : '')+' &middot; YouTube</span></span>'
@@ -3614,7 +3613,7 @@ function renderVideos(){
   h += '<button type="button" class="sv-fbtn" data-svq="0" aria-pressed="'+(!pref.q)+'">All</button>';
   svQuarters().forEach(function(qq){
     h += '<button type="button" class="sv-fbtn sv-q'+qq.q+'" data-svq="'+qq.q+'" aria-pressed="'+(pref.q === qq.q)+'"'
-       + ' aria-label="Quarter '+qq.q+': '+escHtml(qq.name)+'">Q'+qq.q+'</button>';
+       + ' aria-label="Q'+qq.q+', quarter '+qq.q+': '+escHtml(qq.name)+'">Q'+qq.q+'</button>';
   });
   h += '</div></div>';
 
@@ -3913,11 +3912,15 @@ function locHospChip(drug){
   var lvl = it ? it.lvl : 'unknown', star = it && it.cond && lvl === 'ils';
   return '<span class="lc-chip lvl-'+lvl+'" aria-hidden="true">'+locLabel(lvl)+(star ? ' *' : '')+'</span>';
 }
-function locHospAria(drug){
-  var it = locHospItem(drug);
-  if(it === undefined) return '';
+// A Hosp Meds card's spoken name: what it shows, in the order it shows it
+// (name, trade name, class, level badge), so voice control can tap it by any
+// of those words, and the badge's meaning in brackets after it.
+function hmAria(drug){
+  var it = locHospItem(drug), name = [drug.name, drug.trade, drug.class].filter(Boolean).join(', ');
+  if(it === undefined) return escHtml(name);
   var lvl = it ? it.lvl : 'unknown';
-  return escHtml(', dispatch level ' + locLabel(lvl) + (it && it.cond && lvl === 'ils' ? ', only under a condition' : ''));
+  return escHtml(name + ', ' + locLabel(lvl) + ' (dispatch level'
+    + (it && it.cond && lvl === 'ils' ? ', only under a condition' : '') + ')');
 }
 function locHospBlock(drug){
   var it = locHospItem(drug);

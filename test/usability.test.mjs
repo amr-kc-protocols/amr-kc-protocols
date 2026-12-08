@@ -1,6 +1,6 @@
 /*
- * Tap targets and PCS badges — page test
- * --------------------------------------
+ * Tap targets, On shift pages, back links and PCS badges — page test
+ * --------------------------------------------------------------------
  *   T1. Tap targets. The guide is used with gloves on, in a moving rig. The
  *       dose calculator's age buttons were 29 px tall, the vent's Male/Female
  *       32, More's section chips 32, the signature Clear button 24, and the
@@ -12,6 +12,20 @@
  *       a keyboard or a screen reader. They are buttons that say which is on.
  *   T3. The Protocols tab, every section open, and the ventilator under it
  *       pass axe-core.
+ *   S1. On shift pages. The IFT Call Guide, ImageTrend Job Aid and Narcotics
+ *       Logging are opened on a call. Their search boxes were 42 px, the
+ *       clear-search X 21 x 28, the tab pills 31 px tall and the ImageTrend
+ *       questions 41 px. Every control on them, in every state, is now at
+ *       least 44 x 44, at 390 px and 320 px.
+ *   S2. Their call, topic and question headers were <div>s a keyboard could
+ *       not reach and a screen reader did not announce as controls. They are
+ *       buttons that say whether they are open, and ImageTrend's quick answers
+ *       and "see also" links are a button and links.
+ *   S3. The three pages pass axe-core (landmarks, a heading, and the red on
+ *       pink URGENT badge, which was 4.2:1, now 5.7:1).
+ *   B1. The "← Field Guide" link back into the guide was as small as 83 x 16
+ *       px on some pages. On every standalone page it is at least 44 x 44,
+ *       and so is the protocol PDF viewer's Back button.
  *   P1. PCS badges. 74 of 86 door-code rows carried the same red PCS badge, so
  *       the 12 rows that are different (three No PCS, nine that depend on
  *       where the patient is going) looked like all the rest, and the red
@@ -161,6 +175,166 @@ console.log('\nT3 Protocols tab and ventilator (axe-core)');
     }
     await p.context().close();
   } }
+
+/* Standalone pages: a fresh load, no service worker */
+async function page(p, file) {
+  await p.goto(ORIGIN + '/' + file + '?n=' + (++loads));
+  await p.waitForTimeout(400);
+}
+// Every visible control under 44 x 44 on a standalone page. A link that sits in
+// a run of text (its parent has words of its own) is WCAG 2.5.8's inline exception.
+const SMALL_PAGE = () => {
+  const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex="0"]';
+  const out = [];
+  document.querySelectorAll(sel).forEach(el => {
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!r.width || !r.height || s.visibility === 'hidden') return;
+    if (el.tagName === 'A' && s.display.startsWith('inline') && el.parentElement &&
+        [...el.parentElement.childNodes].some(n => n.nodeType === 3 && /[a-z]{3}/i.test(n.textContent))) return;
+    if (r.width >= 44 && r.height >= 44) return;
+    const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || el.id || el.tagName)
+      .trim().replace(/\s+/g, ' ').slice(0, 28);
+    out.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  });
+  return out;
+};
+
+/* S1 — On shift pages, tap targets */
+for (const [w, h] of [[390, 844], [320, 568]]) {
+  console.log(`\nS1 On shift pages, tap targets, ${w} px`);
+  const p = await newPage(w, h);
+  const check = async (label) => {
+    const small = await p.evaluate(SMALL_PAGE);
+    ok(`S1 ${w}px ${label}: every control is at least 44 x 44`, small.length === 0, small.slice(0, 6).join(' | '));
+    const over = await sideways(p);
+    ok(`S1 ${w}px ${label}: nothing scrolls sideways`, over <= 0, over + ' px');
+  };
+  await page(p, 'ift-call-guide.html'); await check('IFT Call Guide, How-To');
+  for (const t of ['calls', 'scope']) { await p.click(`.tab-btn[data-tab="${t}"]`); await p.waitForTimeout(100); await check('IFT Call Guide, ' + t); }
+  await p.click('.tab-btn[data-tab="calls"]');
+  for (const b of await p.locator('[data-toggle-call]').all()) await b.click();
+  await p.waitForTimeout(100); await check('IFT Call Guide, every call open');
+  await p.fill('#srch', 'ecmo'); await p.waitForTimeout(150); await check('IFT Call Guide, a search');
+  await page(p, 'imagetrend-job-aid.html'); await check('ImageTrend, Q&A');
+  for (const b of await p.locator('[data-toggle-topic]').all()) await b.click();
+  for (const b of await p.locator('[data-toggle-entry]').all()) await b.click();
+  await p.waitForTimeout(100); await check('ImageTrend, every topic and question open');
+  await p.click('.tab-btn[data-tab="ref"]'); await p.waitForTimeout(100); await check('ImageTrend, reference tables');
+  await p.fill('#srch', 'narcotic'); await p.waitForTimeout(150); await check('ImageTrend, a search');
+  await page(p, 'narcotics-logging.html'); await check('Narcotics Logging');
+  ok(`S1 ${w}px no script errors`, p._errs.length === 0, p._errs.join(' | '));
+  await p.context().close();
+}
+
+/* S2 — headers a keyboard and a screen reader can use */
+console.log('\nS2 On shift pages, headers');
+{ const p = await newPage();
+  const state = (sel, box) => p.$eval(sel, (b, box) => ({ tag: b.tagName, type: b.getAttribute('type'),
+    exp: b.getAttribute('aria-expanded'), open: b.closest(box).classList.contains('open') }), box);
+  await page(p, 'ift-call-guide.html');
+  await p.click('.tab-btn[data-tab="calls"]');
+  await p.$eval('[data-toggle-call]', b => b.setAttribute('data-t', 'call'));
+  const call = '[data-t="call"]';
+  const all = await p.$$eval('[data-toggle-call]', els => els.map(e => e.tagName + ':' + e.getAttribute('type') + ':' + e.getAttribute('aria-expanded')));
+  ok('S2 IFT: every call header is a button, marked closed', all.length > 20 && all.every(x => x === 'BUTTON:button:false'), all.find(x => x !== 'BUTTON:button:false'));
+  await p.focus(call); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
+  let st = await state(call, '.call');
+  ok('S2 IFT: Enter opens a call and says so', st.open && st.exp === 'true', JSON.stringify(st));
+  await p.keyboard.press('Space'); await p.waitForTimeout(50);
+  st = await state(call, '.call');
+  ok('S2 IFT: Space closes it and says so', !st.open && st.exp === 'false', JSON.stringify(st));
+  await p.fill('#srch', 'ecmo'); await p.waitForTimeout(150);
+  const found = await p.$$eval('#pane-calls .call', els => els.map(c => c.classList.contains('open') + ':' + c.querySelector('[data-toggle-call]').getAttribute('aria-expanded')));
+  ok('S2 IFT: search results open, and say so', found.length > 0 && found.every(x => x === 'true:true'), found.join());
+
+  await page(p, 'imagetrend-job-aid.html');
+  const topics = await p.$$eval('[data-toggle-topic]', els => els.map(e => e.tagName + ':' + e.getAttribute('type') + ':' + e.getAttribute('aria-expanded')));
+  ok('S2 ImageTrend: every topic header is a button, marked closed', topics.length > 3 && topics.every(x => x === 'BUTTON:button:false'), topics.find(x => x !== 'BUTTON:button:false'));
+  await p.$eval('[data-toggle-topic]', b => { b.setAttribute('data-t', 'topic');
+    b.closest('.topic').querySelector('[data-toggle-entry]').setAttribute('data-t', 'entry'); });
+  const topic = '[data-t="topic"]', entry = '[data-t="entry"]';
+  await p.focus(topic); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
+  st = await state(topic, '.topic');
+  ok('S2 ImageTrend: Enter opens a topic and says so', st.open && st.exp === 'true', JSON.stringify(st));
+  st = await state(entry, '.entry');
+  ok('S2 ImageTrend: its questions are buttons, marked closed', st.tag === 'BUTTON' && st.type === 'button' && st.exp === 'false' && !st.open, JSON.stringify(st));
+  await p.focus(entry); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
+  st = await state(entry, '.entry');
+  ok('S2 ImageTrend: Enter opens a question and says so', st.open && st.exp === 'true', JSON.stringify(st));
+  await p.keyboard.press('Space'); await p.waitForTimeout(50);
+  st = await state(entry, '.entry');
+  ok('S2 ImageTrend: Space closes it and says so', !st.open && st.exp === 'false', JSON.stringify(st));
+  await page(p, 'imagetrend-job-aid.html');
+  const chips = await p.$$eval('.qa-chip', els => els.map(e => e.tagName + ':' + e.getAttribute('type')));
+  ok('S2 ImageTrend: quick answers are buttons', chips.length > 3 && chips.every(x => x === 'BUTTON:button'), chips.join());
+  const target = await p.getAttribute('.qa-chip', 'data-jump');
+  await p.focus('.qa-chip'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  const jumped = await p.evaluate(id => { const e = document.querySelector(`.entry[data-entry="${id}"]`), t = e.closest('.topic');
+    return [t.classList.contains('open'), t.querySelector('.topic-hdr').getAttribute('aria-expanded'),
+            e.classList.contains('open'), e.querySelector('.entry-hdr').getAttribute('aria-expanded')].join(); }, target);
+  ok('S2 ImageTrend: a quick answer opens its topic and question, and both say so', jumped === 'true,true,true,true', jumped);
+  const links = await p.$$eval('[data-jump]:not(.qa-chip)', els => els.map(e => e.tagName + ':' + (e.getAttribute('href') || '')));
+  ok('S2 ImageTrend: "see also" links are links a keyboard reaches', links.length > 0 && links.every(x => /^A:#./.test(x)), links.slice(0, 3).join());
+  const before = p.url();
+  const to = await p.$eval('a.e-link[data-jump]', a => { a.setAttribute('data-t', 'link');
+    a.closest('.topic').querySelector('.topic-hdr').setAttribute('data-t', 'link-topic');
+    a.closest('.entry').querySelector('.entry-hdr').setAttribute('data-t', 'link-entry');
+    return a.getAttribute('data-jump'); });
+  await p.click('[data-t="link-topic"]'); await p.click('[data-t="link-entry"]');
+  await p.focus('[data-t="link"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  const opened = await p.evaluate(id => document.querySelector(`.entry[data-entry="${id}"]`).classList.contains('open'), to);
+  ok('S2 ImageTrend: Enter on one opens the question it names', opened, to);
+  ok('S2 ImageTrend: and stays on the page', p.url() === before, p.url());
+  ok('S2 no script errors', p._errs.length === 0, p._errs.join(' | '));
+  await p.context().close(); }
+
+/* S3 — On shift pages, axe-core */
+console.log('\nS3 On shift pages (axe-core)');
+{ const axePath = join(ROOT, 'test/node_modules/axe-core/axe.min.js');
+  if (!fs.existsSync(axePath)) ok('S3 axe-core is installed (cd test && npm install)', false);
+  else {
+    const AXE = await readFile(axePath, 'utf8');
+    const p = await newPage();
+    const axe = async (label) => {
+      await p.addScriptTag({ content: AXE });
+      const r = await p.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
+      const found = []; r.violations.forEach(v => v.nodes.forEach(n => found.push(`${v.id} ${n.target.join(' ')}`)));
+      ok(`S3 axe-core finds no violation on ${label}`, found.length === 0, `${found.length}: ` + found.slice(0, 5).join(' | '));
+    };
+    await page(p, 'ift-call-guide.html'); await axe('the IFT Call Guide, How-To');
+    await p.click('.tab-btn[data-tab="calls"]');
+    for (const b of await p.locator('[data-toggle-call]').all()) await b.click();
+    await axe('the IFT Call Guide, every call open');
+    await p.click('.tab-btn[data-tab="scope"]'); await axe('the IFT Call Guide, ALS vs BLS');
+    await page(p, 'imagetrend-job-aid.html');
+    await p.locator('[data-toggle-topic]').first().click(); await p.locator('[data-toggle-entry]').first().click();
+    await axe('ImageTrend, a topic and a question open');
+    await p.click('.tab-btn[data-tab="ref"]'); await axe('ImageTrend, reference tables');
+    await page(p, 'narcotics-logging.html'); await axe('Narcotics Logging');
+    await p.context().close();
+  } }
+
+/* B1 — the way back into the guide, on every standalone page */
+console.log('\nB1 back links');
+{ const p = await newPage();
+  const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'index.html')
+    .concat(fs.readdirSync(join(ROOT, 'vta')).filter(f => f.endsWith('.html')).map(f => 'vta/' + f))
+    .filter(f => fs.readFileSync(join(ROOT, f), 'utf8').includes('index.html#back'));
+  ok('B1 there are pages to check', files.length >= 35, files.length);
+  for (const f of files) {
+    await page(p, f);
+    const links = await p.$$eval('a[href$="index.html#back"]', els => els.map(a => {
+      const r = a.getBoundingClientRect(), s = getComputedStyle(a);
+      return r.width && r.height ? { shown: true, w: Math.round(r.width), h: Math.round(r.height) }
+        // One not on screen yet (a results screen) carries the same rule
+        : { shown: false, w: parseFloat(s.minWidth) || 0, h: parseFloat(s.minHeight) || 0 };
+    }));
+    ok(`B1 ${f}: back link is at least 44 x 44`, links.length > 0 && links.every(l => l.w >= 44 && l.h >= 44), JSON.stringify(links));
+  }
+  await page(p, 'protocols.html');
+  const bk = await p.$eval('#back', b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+  ok('B1 protocols.html: Back is at least 44 x 44', bk[0] >= 44 && bk[1] >= 44, bk.join('x'));
+  await p.context().close(); }
 
 /* P1 — PCS badges */
 console.log('\nP1 PCS badges');

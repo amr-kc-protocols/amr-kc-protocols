@@ -193,13 +193,15 @@ console.log('\nA5 Hospital Meds');
   const chips = await p.locator('.hm-card').evaluateAll(cs => cs.map(c => ({
     name: c.getAttribute('aria-label'), chip: (c.querySelector('.lc-chip') || {}).textContent || '' })));
   ok('A9 every drug card wears its level', chips.length === names.length && chips.every(c => c.chip), chips.filter(c => !c.chip).map(c => c.name).join(','));
-  const chipOf = (n) => (chips.find(c => c.name.startsWith(n + ' details')) || {}).chip;
+  const chipOf = (n) => (chips.find(c => c.name.startsWith(n + ',')) || {}).chip;
   ok('A9 Norepinephrine: Paramedic', chipOf('Norepinephrine') === 'Paramedic', chipOf('Norepinephrine'));
   ok('A9 Fentanyl infusion: AEMT, starred for its condition', chipOf('Fentanyl infusion') === 'AEMT *', chipOf('Fentanyl infusion'));
   ok('A9 Vancomycin: AEMT, no star', chipOf('Vancomycin') === 'AEMT', chipOf('Vancomycin'));
   ok('A9 Furosemide (on neither list): Paramedic', chipOf('Furosemide') === 'Paramedic', chipOf('Furosemide'));
-  ok('A9 the badge is read out with the card', chips.every(c => /, dispatch level /.test(c.name)));
-  await p.locator('.hm-card[aria-label^="Fentanyl infusion details"]').click(); await p.waitForTimeout(200);
+  ok('A9 the badge is read out with the card', chips.every(c => c.name.includes(', ' + c.chip.replace(/ \*$/, '') + ' (dispatch level')),
+     chips.filter(c => !c.name.includes(c.chip.replace(/ \*$/, '') + ' (dispatch level')).map(c => c.name).join(' | '));
+  ok('A9 and the condition behind a star', chips.filter(c => / \*$/.test(c.chip)).every(c => /only under a condition\)$/.test(c.name)));
+  await p.locator('.hm-card[aria-label^="Fentanyl infusion,"]').click(); await p.waitForTimeout(200);
   const block = await p.locator('.lc-mini').textContent().catch(() => '');
   ok('A9 the drug\'s page shows its dispatch level and condition', /AEMT/.test(block) && /not intubated and not sedated/.test(block) && /Figure 3/.test(block), block);
   ok('A9 no errors', p._errs.length === 0, p._errs.join('|'));

@@ -53,7 +53,7 @@ html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:48px}
 a{color:var(--link);font-weight:600}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
-.back{display:inline-block;margin:14px 0 0;font-size:14px;text-decoration:none}
+.back{display:inline-flex;margin:14px 0 0;font-size:14px;text-decoration:none}
 header{padding:10px 0 18px;border-bottom:1px solid var(--line)}
 h1{font-size:26px;line-height:1.2;margin-top:6px}
 .sub{color:var(--muted);font-size:15px;margin-top:6px}
@@ -88,6 +88,11 @@ details>div{padding:0 14px 12px}
 .src{font-size:13px;color:var(--muted)}
 footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 @media print{.back,nav.toc{display:none} details{border:none} details>div{display:block}}
+</style>
+<style>
+/* The way back to the Field Guide is a 44 px target on every page */
+:where(a[href$="index.html#back"]){display:inline-flex}
+a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;align-items:center}
 </style>
 </head>
 <body>
