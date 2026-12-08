@@ -21,6 +21,12 @@
  *       The fourth, the Caregiver Signature Form, opened but could not make
  *       its PDF: jsPDF came from cdnjs, and sw.js never saves another site's
  *       script. It is kept in the repository now and saved up front.
+ *   N5. Protocols. The guide's first job had no tab, and the header called it
+ *       "PDF", while a whole tab went to one Paramedic-only protocol (V-6, the
+ *       LTV 1200). Protocols now has that tab: the PDF, the six most used, and
+ *       every protocol by section. The ventilator tool is a sub-page under
+ *       V-6 (and in More, and found by search), and the header's Quiz button
+ *       is a card in More → Quizzes, where the Protocol Quiz was missing.
  *
  * Run:  cd test && npm install && node navigation.test.mjs
  */
@@ -334,6 +340,82 @@ const cached = f => ASSETS.includes(`'./${f}'`);
   await p.goto(ORIGIN + '/protocols.html?p=12&y=500').catch(() => {});
   ok('N4 the protocol viewer still opens with its page number', await p.locator('h1:has-text("isn")').count() === 0
      && /protocols\.html/.test(p.url()));
+  await p.context().close(); }
+
+/* N5 — the Protocols tab */
+console.log('\nN5 protocols tab');
+// A fresh load each time: the guide reads its address only when it loads
+let n5 = 0; const fresh = (p, hash) => app(p, '?n5=' + (++n5) + hash);
+{ const p = await newPage(); await fresh(p, '#home');
+  const bar = await p.$$eval('#nav .nb', bs => bs.map(b => b.dataset.tab).join());
+  ok('N5 Protocols takes the Ventilator\'s place, and no other tab moves', bar === 'calc,hosp,formulary,home,protocols,pcs,more', bar);
+  const hdr = await p.$$eval('#hdr .hlink', ls => ls.map(l => l.textContent.trim()).join());
+  ok('N5 the header keeps DMO only', hdr === 'DMO', hdr);
+  ok('N5 and has room for the medical director\'s whole name', await p.$eval('#hdr .hname .l2', e => e.scrollWidth <= e.clientWidth));
+
+  // Home: the six most used, and a way to the rest
+  ok('N5 Home keeps the six most-used protocols', await p.locator('#lv .proto-tile').count() === 6);
+  ok('N5 Home no longer carries the section buttons', await p.locator('#lv [data-psec], #lv .proto-sec').count() === 0);
+  await p.click('#lv .home-sec [data-goto="protocols"]'); await p.waitForTimeout(200);
+  ok('N5 Home\'s "All protocols" opens the tab', (await tabLit(p)) === 'protocols' && /#protocols$/.test(p.url()), p.url());
+
+  const t = await p.evaluate(() => ({
+    pdf: document.querySelector('#lv .pt-pdf') && document.querySelector('#lv .pt-pdf').getAttribute('href'),
+    fav: document.querySelectorAll('#lv .proto-tile').length,
+    secs: [...document.querySelectorAll('#lv .pt-sec')].map(d => d.dataset.ptsec).join(),
+    want: PROTOCOL_SECTIONS.filter(x => PROTOCOLS.some(e => e.s === x.id)).map(x => x.id).join(),
+    closed: [...document.querySelectorAll('#lv .pt-sec')].every(d => !d.open),
+    rows: [...document.querySelectorAll('#lv .pt-sec .pr-row')].map(a => a.getAttribute('href')),
+    hrefs: PROTOCOLS.map(protoHref) }));
+  ok('N5 the tab opens the signed PDF', t.pdf === 'protocols.html', t.pdf);
+  ok('N5 with the six most used', t.fav === 6, t.fav);
+  ok('N5 and a section for each of the PDF\'s', t.secs === t.want, t.secs);
+  ok('N5 closed until tapped', t.closed);
+  ok('N5 holding every protocol in the index, each at its own page', t.rows.length === t.hrefs.length && t.rows.every((h, i) => h === t.hrefs[i]),
+     t.rows.length + ' of ' + t.hrefs.length);
+
+  // The ventilator, under V-6
+  await p.click('.pt-sec[data-ptsec="v"] summary');
+  const next = await p.evaluate(() => { const r = [...document.querySelectorAll('.pr-row')].find(a => a.querySelector('.pr-code').textContent === 'V-6');
+    return r && r.nextElementSibling && r.nextElementSibling.dataset.goto; });
+  ok('N5 V-6 leads to the ventilator tool', next === 'vent', next);
+  await p.evaluate(() => window.scrollTo(0, document.querySelector('.pt-tool').getBoundingClientRect().top + scrollY - 300));
+  const y = await p.evaluate(() => scrollY);
+  await p.click('.pt-tool'); await p.waitForTimeout(250);
+  ok('N5 which opens', /#vent$/.test(p.url()) && await p.locator('#v6-ibw').count() === 1, p.url());
+  ok('N5 with Protocols lit', (await tabLit(p)) === 'protocols', await tabLit(p));
+  ok('N5 and a way back to it', (await subBackText(p)).trim() === '← Protocols', await subBackText(p));
+  await p.click('#lv .sub-back'); await p.waitForTimeout(250);
+  const back = await p.evaluate(() => ({ y: scrollY, open: document.querySelector('.pt-sec[data-ptsec="v"]').open }));
+  ok('N5 Back returns to the same spot', Math.abs(back.y - y) <= 2, back.y + ' vs ' + y);
+  ok('N5 with Procedures still open', back.open);
+  await p.reload(); await p.waitForSelector('#lv > *');
+  ok('N5 open sections stay open for the session', await p.evaluate(() => document.querySelector('.pt-sec[data-ptsec="v"]').open));
+
+  await fresh(p, '#vent');
+  ok('N5 #vent still opens the ventilator', await p.locator('#v6-ibw').count() === 1);
+  ok('N5 and belongs under Protocols', (await tabLit(p)) === 'protocols' && (await subBackText(p)).trim() === '← Protocols');
+
+  await fresh(p, '#more');
+  ok('N5 More → On shift has the ventilator', await p.locator('#lv [data-goto="vent"]').count() === 1);
+  await p.click('#lv [data-goto="vent"]'); await p.waitForTimeout(250);
+  ok('N5 opened from More, it goes back to More', (await subBackText(p)).trim() === '← More' && (await tabLit(p)) === 'more');
+
+  await fresh(p, '#more');
+  const quiz = await p.evaluate(() => { const a = document.querySelector('#lv a[href="quiz.html"]');
+    let sec = a; while (sec && !(sec.classList && sec.classList.contains('sec'))) sec = sec.previousElementSibling || sec.parentElement;
+    return a ? (sec ? sec.id : 'no section') : null; });
+  ok('N5 the Protocol Quiz is in More → Quizzes', quiz === 'more-quiz', quiz);
+
+  // Search finds each place once
+  for (const [q, sel, name] of [['ibw', '[data-goto="vent"]', 'the ventilator'], ['vent', '[data-goto="vent"]', 'the ventilator'],
+                                ['protocol quiz', 'a[href="quiz.html"]', 'the Protocol Quiz'], ['protocols', '[data-goto="protocols"]', 'the Protocols tab'],
+                                ['pdf', 'a[href="protocols.html"]', 'the PDF']]) {
+    await fresh(p, '#home'); await p.fill('#srch', q); await p.waitForTimeout(200);
+    const n = await p.locator('#lv ' + sel).count();
+    ok(`N5 search "${q}" finds ${name}, once`, n === 1, n);
+  }
+  ok('N5 no script errors', p._errs.length === 0, p._errs.join(' | '));
   await p.context().close(); }
 
 await browser.close(); srv.close();

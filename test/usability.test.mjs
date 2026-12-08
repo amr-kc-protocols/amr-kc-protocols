@@ -10,6 +10,8 @@
  *       Links inside a sentence are exempt, as WCAG 2.5.8 allows.
  *   T2. The ventilator's sub-tabs were <div>s: too small, and out of reach of
  *       a keyboard or a screen reader. They are buttons that say which is on.
+ *   T3. The Protocols tab, every section open, and the ventilator under it
+ *       pass axe-core.
  *   P1. PCS badges. 74 of 86 door-code rows carried the same red PCS badge, so
  *       the 12 rows that are different (three No PCS, nine that depend on
  *       where the patient is going) looked like all the rest, and the red
@@ -102,7 +104,7 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     const over = await sideways(p);
     ok(`T1 ${w}px ${label}: nothing scrolls sideways`, over <= 0, over + ' px');
   };
-  for (const t of ['home', 'calc', 'hosp', 'formulary', 'vent', 'pcs', 'more', 'aemt', 'videos', 'forms', 'ask']) {
+  for (const t of ['home', 'calc', 'hosp', 'formulary', 'protocols', 'pcs', 'more', 'vent', 'aemt', 'videos', 'forms', 'ask']) {
     await app(p, '#' + t); await check(t);
   }
   await app(p, '#calc'); await p.fill('#wt', '20'); await p.waitForTimeout(150); await check('dose calculator with a weight');
@@ -110,7 +112,9 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
   for (const pane of ['trouble', 'setup', 'alarms', 'settings']) {
     await p.click(`.v6-tab[data-pane="${pane}"]`); await p.waitForTimeout(100); await check('ventilator, ' + pane);
   }
-  await app(p, '#home'); await p.locator('.proto-sec').first().click(); await p.waitForTimeout(150); await check('a protocol section');
+  await app(p, '#protocols');
+  for (const sum of await p.locator('.pt-sec summary').all()) await sum.click();
+  await p.waitForTimeout(150); await check('Protocols, every section open');
   await app(p, '#hosp'); await p.locator('.hm-card').first().click(); await p.waitForTimeout(250); await check('a hospital med');
   await app(p, '#formulary'); await p.locator('.drug-card').first().click(); await p.waitForTimeout(250); await check('a formulary drug');
   await app(p, '#home'); await p.click('#dmo-card'); await p.waitForTimeout(250); await check('medical control');
@@ -138,6 +142,25 @@ console.log('\nT2 ventilator sub-tabs');
   ok('T2 Enter on a sub-tab opens it', st.shown === 'v6-alarms', st.shown);
   ok('T2 and it is the one marked pressed', st.pressed === 'alarms', st.pressed);
   await p.context().close(); }
+
+/* T3 — the Protocols tab and the ventilator under it, to axe-core */
+console.log('\nT3 Protocols tab and ventilator (axe-core)');
+{ const axePath = join(ROOT, 'test/node_modules/axe-core/axe.min.js');
+  if (!fs.existsSync(axePath)) ok('T3 axe-core is installed (cd test && npm install)', false);
+  else {
+    const AXE = await readFile(axePath, 'utf8');
+    const p = await newPage();
+    for (const [label, hash] of [['the Protocols tab, every section open', '#protocols'], ['the ventilator', '#vent']]) {
+      await app(p, hash);
+      if (hash === '#protocols') for (const sum of await p.locator('.pt-sec summary').all()) await sum.click();
+      await p.addScriptTag({ content: AXE });
+      // Fonts are blocked in the sandbox, so contrast is measured on the fallback face; the colors are the same.
+      const r = await p.evaluate(() => window.axe.run(document.getElementById('lv'), { resultTypes: ['violations'] }));
+      const found = []; r.violations.forEach(v => v.nodes.forEach(n => found.push(`${v.id} ${n.target.join(' ')}`)));
+      ok(`T3 axe-core finds no violation on ${label}`, found.length === 0, `${found.length}: ` + found.slice(0, 5).join(' | '));
+    }
+    await p.context().close();
+  } }
 
 /* P1 — PCS badges */
 console.log('\nP1 PCS badges');

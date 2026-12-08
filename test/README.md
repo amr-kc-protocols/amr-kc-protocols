@@ -280,12 +280,22 @@ These suites live here:
   PDF with the letterhead, the signature and its own font; `index.html` loads
   no script from another site; and a page that isn't saved shows
   `offline.html`, whose links reach the guide even from a page in `vta/`.
+  **Protocols tab:** it takes the Ventilator's slot and no other tab moves;
+  the header keeps DMO only and fits the medical director's name; Home keeps
+  the six most used and its "All protocols" opens the tab; the tab opens the
+  PDF and lists every entry in `protocols-index.js` at its own page, under a
+  section for each of the PDF's, closed until tapped; V-6 leads to the
+  ventilator, which lights Protocols and goes back to the same spot with the
+  section still open (and after a reload); `#vent` still works; from More,
+  the ventilator goes back to More; the Protocol Quiz is in More → Quizzes;
+  and search finds the ventilator, the quiz, the tab and the PDF once each.
 - **`usability.test.mjs`** — tap targets and the PCS badges. **Tap targets:**
   on a 390 px and a 320 px phone, every control on every tab, sub-page,
   detail view, the medical control screen, search results, each ventilator
   sub-tab and AEMT Check with a drip added is at least 44×44 px (a link inside
   a sentence is exempt), and no screen scrolls sideways. The ventilator's
-  sub-tabs are buttons that say which one is on, and Enter opens one.
+  sub-tabs are buttons that say which one is on, and Enter opens one. The
+  Protocols tab with every section open, and the ventilator, pass axe-core.
   **PCS badges:** each row's badge matches `PCS_DATA` (PCS NEEDED, NO PCS,
   SEE NOTE, none for AMR stations); the rule is a plain badge on a plain row
   and the exceptions are filled badges on tinted rows, No PCS and SEE NOTE
@@ -425,7 +435,7 @@ Grouped by the property being defended:
 |---|----------|
 | H1 | No name field, employee number, save button or sign-in copy anywhere on the page |
 | H2 | The profile code is gone from the source too — including the Apps Script endpoint it POSTed names to, and the `amrkc_profile` storage key |
-| H3 | The masthead renders and names the guide, the year and the medical director — and carries **no** inventory counts, staying compact enough to keep the trainings on the first screen |
+| H3 | The masthead renders and names the guide, the year and the medical director — and carries **no** inventory counts. On a 390 px phone it is one band (≤ 80 px), doesn't repeat the header's AMR Kansas City, and all six most-used protocols are on the first screen |
 | H4 | Four screen sizes (1366, 1024, 820, 390): no sideways scroll anywhere; multi-column grids above 760px; content capped at 1180px and actually capped on a wider screen; still two-up on a phone |
 | H5 | One featured panel, the newest training (EKG Rhythm Reading), full width on a Toughbook and after the shift tools on a phone |
 | H6 | Both trainings and all six quick actions are one tap away, and search still returns results |
