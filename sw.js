@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v114';
+const CACHE = 'amrkc-2026-v117';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -21,8 +21,10 @@ const ASSETS = [
   './pdfjs/pdf.min.mjs', './pdfjs/pdf.worker.min.mjs',
   // Protocol Quiz and Daily 5 — one shared question bank and engine
   './quiz.html', './quiz-daily5.html', './quiz-bank.js', './quiz-kit.js', './quiz-kit.css',
-  // Caregiver Signature Form PDF: letterhead + Calibri-metric font subset
-  './amr-logo.png', './fonts/KCFormSans-Bold.ttf',
+  // Caregiver Signature Form PDF: the library that writes it, the letterhead
+  // and the Calibri-metric font subset. The form is used on scene, so all
+  // three have to be here before the crew loses signal.
+  './jspdf.umd.min.js', './amr-logo.png', './fonts/KCFormSans-Bold.ttf',
   // Shared signature pad — the caregiver form cannot be signed without it
   './sigpad.js', './sigpad.css',
   // Backend sync — must be cached, or a learner who opens an academy offline

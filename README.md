@@ -21,13 +21,17 @@ Quiz available at **https://amr-kc-protocols.github.io/amr-kc-protocols/quiz.htm
 - 11 Procedure Cards
 - Reference: Vital targets, Pediatric dosing calculator, LTV 1200 alarms, GCS, Cincinnati Stroke Scale, Broselow, Rule of Nines, APGAR
 
-## Home and the protocol viewer
-Home is field tools first, in this order:
+## Home, the Protocols tab and the protocol viewer
+The header carries the guide's name, the medical director and one button, **DMO**. Under it, Home opens on a one-line banner (Field Guide 2026, standing orders under Dr. Deshmukh) and then field tools, in this order:
 
 1. **Need orders? (DMO)**, which opens the medical control algorithm.
-2. **Protocols.** Six most-used (Diversion, Hospital Capability, Cardiac Rhythms, ACS/STEMI, Stroke, Hospice Transport), then a button for each of the nine PDF sections, plus "All & search". The header search also finds protocols by number or title.
+2. **Protocols.** The six most used (Diversion, Hospital Capability, Cardiac Rhythms, ACS/STEMI, Stroke, Hospice Transport) and "All protocols", which opens the Protocols tab. All six are on the first screen of a 390×844 phone.
 3. **On shift** tools.
 4. **Training & Education**, under its own divider: the license-renewal notice, the featured training, and Keep learning.
+
+The tab bar is Doses, Hosp Meds, Formulary, Home, **Protocols**, PCS/Doors and More. **Protocols** has a button that opens the signed PDF (contents and search), the six most used, and every protocol under its section. Sections start closed, and the ones opened stay open for the session (`amrkc_ptopen_v1` in sessionStorage), so coming back from a protocol lands in the same place. The header search also finds protocols by number or title.
+
+The **LTV 1200 ventilator tool** (IBW and tidal volume, troubleshooting, setup, alarms, clinical settings) used to have that tab. It is Paramedic-only (V-6), so it is now a sub-page: under the V-6 row on the Protocols tab, in More → On shift, and found by searching "vent" or "ibw". `index.html#vent` still opens it. The **Protocol Quiz**, which was the header's Quiz button, is in More → Quizzes.
 
 Every protocol opens in **`protocols.html`**, a pdf.js viewer of the signed `protocols-2026.pdf`, scrolled to the exact spot the PDF's own table-of-contents link lands on. Linking to the PDF directly isn't enough, because iOS Safari ignores `#page=`. The viewer has zoom, a searchable contents list, tappable in-document links (e.g. "see Procedure V-17B"), and works offline once cached.
 
@@ -39,8 +43,10 @@ Every protocol opens in **`protocols.html`**, a pdf.js viewer of the signed `pro
 - **Abbreviations** are in `SEARCH_SYN` in `index.html` (afib, vtach, peds, ekg, ntg, TMC, CMH and others), each pointing at words the data uses. `test/navigation.test.mjs` fails if a target stops finding anything, so check it when protocol titles or facility names change.
 - **More is data.** Its cards are `MORE_ITEMS` and `CC_COURSES`, and search reads the same lists, so a page added there is found by name. `APP_PLACES` adds the guide's own screens (DMO, tabs, the protocol viewer, the Protocol Quiz).
 - **Back.** A page's "← Field Guide" link opens `index.html#back`. When the guide is left it saves the tab and scroll position for the session (`amrkc_return_v1`), and `#back` returns there: after a quiz from More → Quizzes, the crew is back at Quizzes, not the top of Home. With nothing saved, `#back` opens Home. **A new page should link back to `index.html#back`**; the test fails on a plain `index.html`. The protocol viewer keeps `history.back()`, which already does this.
-- **Sub-pages** (Caregiver Signature Form, AEMT Check, Ask the Educator, Skills Videos) go back to the tab they were opened from, at the same spot, and keep that tab lit. Opened by their address (`#forms`), they go back to where they live in More, or Hosp Meds for AEMT Check.
-- **Offline.** `sw.js` saves the guide, the protocol viewer and PDF, the On shift pages and the trainings listed in it. With no signal, a page that isn't saved opens `offline.html`, which says so and links back into the guide, instead of reloading Home at the page's address. The ImageTrend screenshots (`imagetrend-assets/`, 1.7 MB) aren't saved up front; the job aid reads without them.
+- **Sub-pages** (Caregiver Signature Form, AEMT Check, Ask the Educator, Skills Videos, the ventilator) go back to the tab they were opened from, at the same spot, and keep that tab lit. Opened by their address (`#forms`), they go back to where they live in More, or Hosp Meds for AEMT Check, or Protocols for the ventilator.
+- **Tap targets.** Every control in the guide is at least 44×44 px, the size Apple sets as the minimum, so it can be hit with gloves on in a moving rig. Give a new button, chip or field `min-height:44px` (and `min-width:44px` if it can be narrow); `test/usability.test.mjs` measures every screen on a 390 px and a 320 px phone and fails on anything smaller. A link inside a sentence is exempt.
+- **PCS / Doors.** Almost every facility needs a PCS, so its badge (PCS NEEDED) is quiet, and the 12 that don't, or only sometimes do, stand out: NO PCS in solid green and SEE NOTE in solid amber, on a tinted row with its note. The banner counts these from `PCS_DATA`. The rule's badge stays rather than being dropped, because search shows these rows without the banner, and a row with no badge could be read as "no PCS".
+- **Offline.** `sw.js` saves the guide, the protocol viewer and PDF, the On shift pages and the trainings listed in it. With no signal, a page that isn't saved opens `offline.html`, which says so and links back into the guide, instead of reloading Home at the page's address. The ImageTrend screenshots (`imagetrend-assets/`, 1.7 MB) aren't saved up front; the job aid reads without them. The Caregiver Signature Form makes its PDF on the phone with jsPDF 2.5.1 (MIT), kept in the repository as `jspdf.umd.min.js` and saved up front with the letterhead and font, so it works with no signal. **Don't load a script the guide needs from another site:** `sw.js` never saves one (it can't read the response), so it would be missing offline. `test/navigation.test.mjs` fails on one.
 ## Protocol Quiz and Daily 5
 Both run on one shared engine (`quiz-kit.js`, `quiz-kit.css`) and one question file, `quiz-bank.js`: EMT 50, AEMT 15, Paramedic 50, ventilator 20. **Fix a question there once and both quizzes get it.** Each level includes the levels below it (EMT 50, AEMT 65, Paramedic 135).
 

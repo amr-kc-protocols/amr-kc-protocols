@@ -50,7 +50,10 @@
   "creditText": "Application designed and built by Jordan Hunter Jones on his own personal time and of his own initiative — not a work made for hire. Covers the software only, not the AMR protocol content."
 }
 </script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- jsPDF 2.5.1 (MIT), kept here rather than loaded from cdnjs: the Caregiver
+     Signature Form is filled in on scene, and a script from another site is
+     never saved by sw.js, so with no signal the form could not make its PDF. -->
+<script defer src="jspdf.umd.min.js"></script>
 <link rel="stylesheet" href="sigpad.css">
 <script defer src="sigpad.js"></script>
 <!-- Ask the Educator delivery. Not deferred: the submit handler needs
@@ -115,7 +118,7 @@ display:flex;align-items:center;gap:6px;white-space:nowrap}
 .hdot{width:6px;height:6px;border-radius:50%;background:var(--emt);animation:pulse 2s infinite;flex-shrink:0}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
 .sw{padding:6px 14px 11px;position:relative}
-#srch{width:100%;height:40px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;
+#srch{width:100%;height:44px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;
 color:var(--white);font-family:var(--mono);font-size:16px;padding:0 44px 0 36px;
 outline:none;-webkit-appearance:none;transition:border-color 0.15s,box-shadow 0.15s}
 #srch:focus{border-color:var(--amr-blue);box-shadow:0 0 0 3px rgba(0,86,162,0.18)}
@@ -125,7 +128,7 @@ outline:none;-webkit-appearance:none;transition:border-color 0.15s,box-shadow 0.
 #offline-pill{background:var(--warn-bg);color:var(--warn);font-size:11px;font-weight:600;
 text-align:center;padding:5px 14px;letter-spacing:0.03em;border-top:1px solid var(--warn)}
 #sc{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:none;border:none;
-color:var(--gray);font-size:16px;cursor:pointer;display:none;line-height:1;padding:12px 14px}
+color:var(--gray);font-size:16px;cursor:pointer;display:none;line-height:1;width:44px;height:44px;padding:0}
 
 /* NAV */
 #nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:var(--surface);
@@ -153,7 +156,8 @@ box-shadow:0 4px 14px rgba(0,86,162,0.42),0 0 0 4px var(--bg);transition:transfo
 .nb-home.on{color:var(--amr-blue)}
 .nb-home.on .nb-home-circle{background:linear-gradient(135deg,var(--gmr-navy),var(--amr-blue))}
 .nb-home span:last-child{margin-top:4px}
-.hlink{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 8px;
+.hlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 8px;
+min-width:44px;min-height:44px;
 border-radius:8px;border:none;background:none;
 color:var(--gray);text-decoration:none;font-size:9px;font-family:var(--sans);
 letter-spacing:0.04em;transition:color 0.12s;flex-shrink:0}
@@ -199,10 +203,10 @@ button.hlink{cursor:pointer}
 .fc-no .fc-tag{background:var(--gray)}
 .fc-ul{margin:0 0 8px;padding-left:22px;font-size:15px;line-height:1.6;color:var(--white)}
 .fc-list{margin-top:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface2)}
-.fc-list summary{cursor:pointer;padding:7px 10px;font-weight:700;font-size:13.5px}
+.fc-list summary{cursor:pointer;padding:12px 10px;line-height:20px;font-weight:700;font-size:13.5px}
 .fc-list .fc-ul{font-size:14px;margin:0;padding:0 10px 4px 28px;line-height:1.5}
 .fc-list-note{padding:4px 10px 8px;font-size:12.5px;color:var(--gray)}
-.dmo-inline{display:inline-block;font-size:21px;font-weight:800;color:var(--amr-red);text-decoration:underline;text-underline-offset:3px;margin:2px 0 4px}
+.dmo-inline{display:inline-flex;align-items:center;min-height:44px;font-size:21px;font-weight:800;color:var(--amr-red);text-decoration:underline;text-underline-offset:3px;margin:2px 0 4px}
 
 /* MAIN */
 /* The tab bar is 64px plus whatever the home indicator claims, so the bottom
@@ -227,7 +231,7 @@ text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:
 .ci-lbl{font-size:13px;color:var(--gray)}
 .ci-inp{background:var(--bg);border:1.5px solid var(--border);border-radius:6px;
 color:var(--white);font-family:var(--mono);font-size:18px;font-weight:600;
-padding:8px 10px;width:80px;outline:none;text-align:center;-webkit-appearance:none}
+padding:8px 10px;width:80px;min-height:44px;outline:none;text-align:center;-webkit-appearance:none}
 .ci-inp:focus{border-color:var(--teal)}
 /* The field renders at 18px bold and centred, which made a "kg" placeholder
    read as an entered value. The unit already sits beside the box, so the
@@ -237,8 +241,8 @@ padding:8px 10px;width:80px;outline:none;text-align:center;-webkit-appearance:no
 .ibw-input::-webkit-inner-spin-button,.ibw-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .ci-unit{font-family:var(--mono);font-size:12px;color:var(--gray)}
 .age-row{display:flex;gap:6px;flex-wrap:wrap}
-.age-btn{padding:6px 12px;border:1.5px solid var(--border);border-radius:20px;
-background:var(--dim);color:var(--gray);font-size:12px;cursor:pointer;
+.age-btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--border);border-radius:22px;
+background:var(--dim);color:var(--gray);font-size:14px;cursor:pointer;
 font-family:var(--sans);transition:all 0.12s}
 .age-btn.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
 #calc-out{margin-top:12px}
@@ -310,7 +314,7 @@ border-bottom:2px solid var(--teal);padding:11px 14px 11px;
 padding-top:calc(11px + env(safe-area-inset-top,0px));
 display:flex;align-items:flex-start;gap:10px}
 .bk{background:var(--dim);border:1px solid var(--border);color:var(--teal2);
-font-size:13px;font-weight:600;padding:7px 12px;border-radius:5px;
+font-size:13px;font-weight:600;min-height:44px;padding:7px 12px;border-radius:5px;
 cursor:pointer;flex-shrink:0;font-family:var(--sans)}
 .dv-meta{flex:1;min-width:0}
 .dv-num{font-family:var(--mono);font-size:11px;color:var(--gray)}
@@ -387,9 +391,9 @@ box-shadow:0 4px 12px rgba(23,58,104,0.25);margin-bottom:12px}
 .cgf-meta{display:flex;gap:10px;margin-bottom:16px}
 .cgf-meta-field{flex:1}
 .cgf-label{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--teal2);margin-bottom:6px;display:block}
-.cgf-input{width:100%;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;color:var(--white);font-family:var(--mono);font-size:16px;padding:10px 12px;outline:none;-webkit-appearance:none}
+.cgf-input{width:100%;min-height:44px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;color:var(--white);font-family:var(--mono);font-size:16px;padding:10px 12px;outline:none;-webkit-appearance:none}
 .cgf-input:focus{border-color:var(--teal)}
-.cgf-select{width:100%;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;color:var(--white);font-family:var(--sans);font-size:14px;padding:10px 12px;outline:none;-webkit-appearance:none;cursor:pointer}
+.cgf-select{width:100%;min-height:44px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;color:var(--white);font-family:var(--sans);font-size:14px;padding:10px 12px;outline:none;-webkit-appearance:none;cursor:pointer}
 .cgf-select:focus{border-color:var(--teal)}
 .crew-section{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
 .crew-hdr{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--teal);text-transform:uppercase;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:14px}
@@ -404,7 +408,7 @@ display:flex;align-items:center;justify-content:center;padding:6px;cursor:pointe
 .sig-pad.has-sig .sig-ph{display:none}
 .sig-footer{display:flex;justify-content:space-between;align-items:center;margin-top:5px}
 .sig-hint{font-size:11px;color:var(--gray);font-family:var(--mono)}
-.sig-clear{background:none;border:1px solid var(--border);color:var(--gray);font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;font-family:var(--sans)}
+.sig-clear{background:none;border:1px solid var(--border);color:var(--gray);font-size:13px;min-width:64px;min-height:44px;padding:4px 14px;border-radius:5px;cursor:pointer;font-family:var(--sans)}
 .cgf-submit{display:block;width:100%;padding:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--sans);margin-top:6px;transition:opacity 0.15s}
 .cgf-submit:disabled{opacity:0.35;cursor:default}
 .cgf-status{font-family:var(--mono);font-size:11px;text-align:center;margin-top:10px;min-height:16px;letter-spacing:0.06em}
@@ -446,7 +450,7 @@ button.more-card{width:calc(100% - 24px);background:none;border:0;
 .more-jump{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 4px}
 .more-jump button{font:inherit;font-size:12px;font-weight:600;color:var(--teal2);
   background:var(--surface2);border:1px solid var(--border);border-radius:999px;
-  padding:6px 12px;cursor:pointer;white-space:nowrap}
+  min-height:44px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 .more-jump button:hover,.more-jump button:focus-visible{border-color:var(--teal2)}
 
 /* ── CRITICAL CARE PREP TRACK ─────────────────────────────────────── */
@@ -568,16 +572,17 @@ button.more-card{width:calc(100% - 24px);background:none;border:0;
 }
 
 .sub-back{display:inline-flex;align-items:center;gap:5px;margin:12px 14px 4px;
-padding:7px 12px;background:var(--dim);border:1px solid var(--border);border-radius:7px;
+min-height:44px;padding:7px 14px;background:var(--dim);border:1px solid var(--border);border-radius:7px;
 font-size:13px;font-weight:600;color:var(--teal2);cursor:pointer;font-family:var(--sans)}
 .sub-back:active{opacity:0.7}
 
 /* V6 styles */
 .v6-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
 .v6-tabs::-webkit-scrollbar{display:none}
-.v6-tab{flex-shrink:0;padding:9px 14px;font-size:11px;font-weight:600;color:var(--gray);
-border-bottom:2px solid transparent;cursor:pointer;font-family:var(--mono);
+.v6-tab{flex-shrink:0;min-height:44px;padding:9px 14px;font-size:11px;font-weight:600;color:var(--gray);
+background:none;border:0;border-bottom:2px solid transparent;border-radius:0;cursor:pointer;font-family:var(--mono);
 letter-spacing:0.04em;white-space:nowrap}
+.v6-tab:focus-visible{outline:2px solid var(--teal2);outline-offset:-2px}
 .v6-tab.on{color:var(--teal2);border-color:var(--teal2)}
 .v6-pane{display:none}.v6-pane.on{display:block}
 .ibw-wrap{background:var(--dim);border:1px solid var(--teal);border-radius:10px;padding:14px;margin-bottom:14px}
@@ -585,11 +590,11 @@ letter-spacing:0.04em;white-space:nowrap}
 .ibw-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 .ibw-label{font-size:13px;color:var(--gray);min-width:56px}
 .ibw-input{background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--white);
-font-family:var(--mono);font-size:16px;padding:7px 10px;width:80px;outline:none;text-align:center;-webkit-appearance:none}
+font-family:var(--mono);font-size:16px;padding:7px 10px;width:80px;min-height:44px;outline:none;text-align:center;-webkit-appearance:none}
 .ibw-input:focus{border-color:var(--teal)}
 .ibw-unit{font-family:var(--mono);font-size:11px;color:var(--gray)}
 .ibw-gender{display:flex;gap:8px}
-.gender-btn{flex:1;padding:7px;border:1px solid var(--border);border-radius:5px;
+.gender-btn{flex:1;min-height:44px;padding:7px;border:1px solid var(--border);border-radius:5px;
 background:var(--surface);color:var(--gray);font-size:13px;font-weight:600;
 cursor:pointer;text-align:center;font-family:var(--sans)}
 .gender-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -676,10 +681,12 @@ fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linej
 background:var(--acb);color:var(--ac);font-size:16px}
 .stat-tile.ac-chip:active,.stat-tile.ac-chip:hover{border-color:var(--ac)}
 /* ── HOME MASTHEAD ─────────────────────────────────────────────────
-   This is the first thing a crew sees when they open the Toughbook, so it
-   has to say whose guide this is and what is inside it without being read. */
-.mast{position:relative;overflow:hidden;margin:12px 12px 14px;padding:20px 18px 30px;
-border-radius:20px;color:#fff;
+   Whose guide this is, in one band. It used to take 157 px of a phone's first
+   screen to repeat what the header above it already says (AMR Kansas City,
+   Field Guide 2026, Dr. Deshmukh), pushing the protocols down; now it is a
+   strip, so medical control and the protocols are on the first screen. */
+.mast{position:relative;overflow:hidden;margin:10px 12px 12px;padding:11px 16px 13px;
+border-radius:14px;color:#fff;
 background:linear-gradient(135deg,var(--gmr-navy) 0%,var(--amr-blue) 52%,var(--gmr-blue) 100%);
 box-shadow:0 1px 2px rgba(0,40,90,0.10),0 14px 34px -10px rgba(0,73,135,0.45)}
 .mast::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -690,20 +697,17 @@ background:radial-gradient(260px 220px at 8% -30%,rgba(0,174,239,0.30),rgba(0,17
 background:linear-gradient(90deg,var(--amr-red) 0 34%,#fff 34% 35%,var(--gmr-cyan) 35% 100%)}
 /* The livery stripe — the red sweep down the side of the truck. Decoration
    only, so it is hidden from assistive tech. */
-.mast-livery{position:absolute;top:0;right:0;width:96px;height:calc(100% - 4px);pointer-events:none}
+.mast-livery{position:absolute;top:0;right:0;width:72px;height:calc(100% - 4px);pointer-events:none}
 .mast-livery .lv-red{fill:var(--amr-red)}
 .mast-livery .lv-cyan{fill:var(--gmr-cyan);opacity:.85}
 .mast-livery .lv-sheen{fill:#fff;opacity:.09}
-.mast-in{position:relative;z-index:1;padding-right:62px}
-.mast-eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.18em;
-text-transform:uppercase;color:#bfe9fb}
-.mast-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amr-red);
-box-shadow:0 0 0 2px rgba(255,255,255,0.85)}
-.mast-title{font-size:clamp(26px,7.4vw,30px);font-weight:800;letter-spacing:-0.03em;line-height:1.05;margin:8px 0 6px;
+.mast-in{position:relative;z-index:1;padding-right:36px}
+.mast-title{font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;margin:0 0 2px;
 text-shadow:0 2px 12px rgba(0,0,0,0.18)}
 .mast-title span{color:var(--gmr-cyan)}
-.mast-sub{font-size:13px;color:#dcebf8;line-height:1.5;max-width:52ch}
-.mast-ecg{position:absolute;left:0;right:0;bottom:4px;height:46px;width:100%;pointer-events:none;opacity:0.4}
+.mast-sub{font-size:12px;color:#dcebf8;line-height:1.4;max-width:52ch;text-wrap:balance}
+/* The heartbeat line only where the band is wide enough to run under the text */
+.mast-ecg{display:none;position:absolute;left:0;right:0;bottom:4px;height:30px;width:100%;pointer-events:none;opacity:0.3}
 .mast-ecg path{fill:none;stroke:#9fe2ff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;
 vector-effect:non-scaling-stroke;animation:mastpulse 3.6s ease-in-out infinite}
 @keyframes mastpulse{0%,100%{opacity:.35}50%{opacity:.85}}
@@ -768,11 +772,12 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
   #lv{max-width:1180px;margin:0 auto}
   #hdr .ht,#hdr .sw{max-width:1180px;margin-left:auto;margin-right:auto}
   .stat-strip{grid-template-columns:repeat(auto-fit,minmax(228px,1fr))}
-  .mast{padding:28px 30px 38px}
-  .mast-livery{width:300px}
-  .mast-in{padding-right:240px}
-  .mast-title{font-size:40px}
-  .mast-sub{font-size:14px}
+  .mast{padding:16px 24px 18px}
+  .mast-ecg{display:block}
+  .mast-livery{width:220px}
+  .mast-in{padding-right:180px}
+  .mast-title{font-size:28px}
+  .mast-sub{font-size:13.5px}
 
   /* There is room for the whole vital-target strip, so it stops being a
      scroller holding six of seven cards off-screen and becomes the row it
@@ -800,8 +805,10 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 }
 
 
-/* PROTOCOLS ON HOME */
-.sec-link{margin-left:auto;font-family:var(--sans,inherit);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--amr-blue);text-decoration:none;padding:4px 0}
+/* PROTOCOLS ON HOME AND ON THEIR TAB */
+.sec-link{margin-left:auto;font-family:var(--sans,inherit);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--amr-blue);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 2px 0 10px;
+  background:none;border:0;cursor:pointer}
+.sec-link:focus-visible{outline:2px solid var(--amr-blue);outline-offset:2px}
 .proto-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 12px}
 .proto-tile{display:flex;flex-direction:column;gap:2px;min-height:76px;padding:11px 12px;border-radius:14px;text-decoration:none;
   background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--amr-blue);box-shadow:0 1px 3px rgba(21,34,56,.06)}
@@ -810,25 +817,42 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 .proto-code{font-family:var(--mono);font-size:10.5px;color:var(--teal2);letter-spacing:.04em}
 .proto-name{font-size:15px;font-weight:700;color:var(--white);line-height:1.2}
 .proto-sub{font-size:11.5px;color:var(--gray);line-height:1.3}
-.proto-secs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 4px}
-.proto-sec{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 11px;border-radius:18px;border:1px solid var(--border);
-  background:var(--surface2);font:inherit;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer}
-.proto-sec span{font-family:var(--mono);font-size:10.5px;color:var(--gray);font-weight:500}
-.proto-sec:active{background:var(--dim);border-color:var(--amr-blue)}
 .pr-list{margin:0 12px}
-.dv-body .pr-list{margin:0}
+.pt-sec .pr-list{margin:0 0 6px}
 .pr-row{display:flex;align-items:baseline;gap:10px;padding:13px 4px;border-bottom:1px solid var(--border);text-decoration:none;color:var(--white)}
 .pr-row:active{background:var(--dim)}
 .pr-code{flex-shrink:0;min-width:62px;font-family:var(--mono);font-size:11.5px;color:var(--teal2)}
 .pr-title{flex:1;font-size:15.5px;line-height:1.35}
 .pr-arr{color:var(--gray);flex-shrink:0}
-.pr-all{display:block;margin:16px 0 0;font-weight:600;color:var(--amr-blue);text-decoration:none}
+.pt-pdf{display:flex;align-items:center;gap:12px;margin:12px 12px 4px;padding:13px 14px;border-radius:14px;background:var(--surface);
+  border:1.5px solid var(--amr-blue);text-decoration:none;color:var(--white);box-shadow:0 1px 3px rgba(21,34,56,.06)}
+.pt-pdf:active{background:var(--dim)}
+.pt-pdf:focus-visible{outline:2px solid var(--amr-blue);outline-offset:2px}
+.pt-ic{width:42px;height:42px;border-radius:10px;background:var(--amr-blue);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pt-ic .icon{width:22px;height:22px}
+.pt-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pt-t{font-size:16px;font-weight:700}
+.pt-s{font-size:12.5px;color:var(--gray)}
+.pt-sec{margin:0 12px;border-bottom:1px solid var(--border)}
+.pt-sec summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none;
+  font-weight:700;font-size:15.5px;color:var(--teal)}
+.pt-sec summary::-webkit-details-marker{display:none}
+/* An arrow that turns, in place of the marker the flex layout hides */
+.pt-sec summary::before{content:"";flex-shrink:0;width:7px;height:7px;margin:0 3px 0 2px;border:solid var(--gray);border-width:0 2px 2px 0;
+  transform:rotate(-45deg);transition:transform .15s}
+.pt-sec[open] summary::before{transform:rotate(45deg)}
+.pt-sec summary:focus-visible{outline:2px solid var(--amr-blue);outline-offset:2px}
+.pt-sec summary > span:first-child{flex:1}
+.pt-n{font-family:var(--mono);font-size:12px;color:var(--gray);font-weight:500}
+.pt-tool{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;margin:6px 0;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--border);background:var(--info-bg);color:var(--amr-blue);font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}
+.pt-tool span:first-of-type{flex:1}
+.pt-tool .icon{width:18px;height:18px;flex-shrink:0}
+.pt-tool:focus-visible{outline:2px solid var(--amr-blue);outline-offset:2px}
 .home-div{display:flex;align-items:center;gap:10px;margin:26px 12px 6px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gray)}
 .home-div::before,.home-div::after{content:"";flex:1;height:1px;background:var(--border)}
 @media(min-width:760px){.proto-grid{grid-template-columns:repeat(3,1fr)}}
-/* compact masthead and DMO card: the protocols are the point of this page */
-.mast{padding:16px 18px 24px}
-.mast-title{margin:6px 0 4px}
+/* compact DMO card: the protocols are the point of this page */
 .dmo-card{padding:11px 14px}
 .dmo-card .dmo-ic{width:38px;height:38px}
 .dmo-card .dmo-num{font-size:19px}
@@ -857,7 +881,7 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 .sv-filters{padding:0 12px}
 .sv-frow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .sv-flbl{flex:0 0 100%;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray)}
-.sv-fbtn{font:inherit;font-size:13px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;
+.sv-fbtn{font:inherit;font-size:13px;font-weight:600;min-height:44px;min-width:44px;padding:7px 14px;border-radius:999px;cursor:pointer;
   border:1px solid var(--border);background:var(--surface2);color:var(--white)}
 .sv-fbtn:hover{border-color:var(--qc,var(--white))}
 .sv-fbtn:focus-visible{outline:2px solid var(--amr-blue);outline-offset:2px}
@@ -958,11 +982,11 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 #lc-q::placeholder{color:var(--gray)}
 #lc-q:focus{outline:none;box-shadow:0 0 0 3px rgba(29,78,216,0.25)}
 #lc-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-.lc-x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;
+.lc-x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;
   color:var(--gray);font-size:24px;line-height:1;cursor:pointer}
 .lc-x:focus-visible{outline:2px solid var(--aemt);outline-offset:1px}
 .lc-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:9px 0 2px;font-size:12px;color:var(--gray)}
-.lc-try button{font:inherit;font-size:12.5px;font-weight:600;min-height:34px;padding:5px 11px;border-radius:999px;cursor:pointer;
+.lc-try button{font:inherit;font-size:12.5px;font-weight:600;min-height:44px;padding:5px 11px;border-radius:999px;cursor:pointer;
   border:1px solid var(--border);background:var(--surface2);color:var(--white)}
 .lc-try button:hover{border-color:var(--aemt)}
 .lc-try button:focus-visible,.lc-add:focus-visible,.lc-more:focus-visible,.lc-clear:focus-visible,.lc-chipx button:focus-visible{outline:2px solid var(--aemt);outline-offset:2px}
@@ -983,20 +1007,20 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 .lc-flag{margin-top:7px;padding:7px 10px;border-left:3px solid var(--lc-amber);border-radius:0 8px 8px 0;background:var(--surface2);font-size:12.5px;line-height:1.45;color:var(--white)}
 .lc-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-top:9px}
 .lc-src{font-size:11px;color:var(--gray);line-height:1.35}
-.lc-add{font:inherit;font-size:12.5px;font-weight:700;min-height:36px;padding:6px 12px;border-radius:999px;cursor:pointer;
+.lc-add{font:inherit;font-size:12.5px;font-weight:700;min-height:44px;padding:6px 12px;border-radius:999px;cursor:pointer;
   border:1.5px solid var(--lc);background:var(--surface);color:var(--lc);margin-left:auto}
 .lc-add[aria-pressed="true"]{background:var(--lc);color:#fff}
-.lc-more{display:block;margin:10px auto 0;font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:8px 18px;border-radius:999px;
+.lc-more{display:block;margin:10px auto 0;font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:8px 18px;border-radius:999px;
   border:1.5px solid var(--aemt);background:var(--surface);color:var(--aemt);cursor:pointer}
 .lc-tray{margin:10px 12px 2px;padding:11px 12px;border-radius:12px;border:2px solid var(--lc);background:var(--lcb)}
 .lc-tray-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lc-tray-t{font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--white)}
-.lc-clear{font:inherit;font-size:12.5px;font-weight:700;min-height:34px;padding:4px 10px;border:0;border-radius:8px;background:transparent;color:var(--lc);cursor:pointer;text-decoration:underline}
+.lc-clear{font:inherit;font-size:12.5px;font-weight:700;min-height:44px;padding:4px 10px;border:0;border-radius:8px;background:transparent;color:var(--lc);cursor:pointer;text-decoration:underline}
 .lc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.lc-chipx{display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:2px 2px 2px 10px;border-radius:999px;background:var(--surface);
+.lc-chipx{display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:0 0 0 12px;border-radius:999px;background:var(--surface);
   border:1.5px solid var(--lc);color:var(--white);font-size:13px;font-weight:600}
 .lc-chipx > span{overflow-wrap:anywhere}
-.lc-chipx button{flex-shrink:0;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--lc);font-size:19px;line-height:1;cursor:pointer}
+.lc-chipx button{flex-shrink:0;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--lc);font-size:19px;line-height:1;cursor:pointer}
 .lc-tray-v{display:flex;align-items:flex-start;gap:9px;font-size:14px;font-weight:700;color:var(--white);line-height:1.4}
 .lc-tray .lc-cond{background:var(--surface)}
 .lc-rules{margin:14px 12px 4px;padding:12px 14px 10px;border-radius:12px;background:var(--info-bg);color:var(--white)}
@@ -1021,7 +1045,7 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
 .lc-row-f{font-size:12px;line-height:1.4;color:var(--white);padding-left:8px;border-left:3px solid var(--lc-amber)}
 .lc-foot-n{margin:18px 12px 6px;padding:12px 14px;border-radius:12px;background:var(--info-bg);font-size:12.5px;line-height:1.5;color:var(--white)}
 .lc-foot-n strong{color:var(--amr-blue)}
-.lc-quiz{display:inline-block;margin-top:8px;font-weight:700;color:var(--teal2);text-decoration:none}
+.lc-quiz{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;font-weight:700;color:var(--teal2);text-decoration:none}
 .lc-quiz:hover{text-decoration:underline}
 /* Home: the first On shift tile, full width, in the tab's blue */
 .stat-strip .stat-tile.tile-loc{grid-column:1/-1;padding:15px;gap:13px;border:0;color:#fff;
@@ -1165,14 +1189,12 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
     </div>
     <div class="hlinks">
       <button type="button" class="hlink hlink-dmo" id="hdr-dmo" onclick="openDmo()" aria-label="Medical control algorithm: base hospital first, backup line if unreachable"><span class="hlink-ic"><svg class="icon"><use href="#i-phone"></use></svg></span>DMO</button>
-      <a class="hlink" href="protocols.html" aria-label="Open the protocols"><span class="hlink-ic"><svg class="icon"><use href="#i-doc"></use></svg></span>PDF</a>
-      <a class="hlink" href="quiz.html" aria-label="Protocol quiz"><span class="hlink-ic"><svg class="icon"><use href="#i-cap"></use></svg></span>Quiz</a>
     </div>
   </div>
   <div class="sw">
     <span class="si">&#x2315;</span>
     <input id="srch" type="search" placeholder="Drug, dose, door code..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search medications, doses, and door codes">
-    <button id="sc" aria-label="Clear search">&#x2715;</button>
+    <button type="button" id="sc" aria-label="Clear search">&#x2715;</button>
   </div>
   <div id="offline-pill" hidden role="status">Offline &mdash; showing saved data</div>
 </div>
@@ -1196,7 +1218,7 @@ border-radius:12px;padding:12px;text-decoration:none;color:inherit;transition:bo
   <button class="nb ac-cyan" data-tab="hosp" aria-label="Hospital medications" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-droplet"></use></svg></span>Hosp Meds</button>
   <button class="nb ac-violet" data-tab="formulary" aria-label="Drug formulary" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-pill"></use></svg></span>Formulary</button>
   <button class="nb nb-home on" data-tab="home" aria-label="Home dashboard" aria-pressed="true"><span class="nb-home-circle" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></span><span>Home</span></button>
-  <button class="nb ac-sky" data-tab="vent" aria-label="Ventilator management" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-lungs"></use></svg></span>Ventilator</button>
+  <button class="nb ac-blue" data-tab="protocols" aria-label="Protocols" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>Protocols</button>
   <button class="nb ac-amber" data-tab="pcs" aria-label="PCS and door codes" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-key"></use></svg></span>PCS/Doors</button>
   <button class="nb ac-slate" data-tab="more" aria-label="More tools and resources" aria-pressed="false"><span class="nb-ic" aria-hidden="true"><svg class="icon"><use href="#i-dots"></use></svg></span>More</button>
 </nav>
@@ -1219,16 +1241,17 @@ try{
 }catch(e){}
 
 var TAB = 'home', QUERY = '', CURRENT = null, AGE = 'adult', WT = '';
-var TABS = ['home','calc','hosp','formulary','vent','pcs','more','ask','forms','videos','aemt'];
+var TABS = ['home','calc','hosp','formulary','protocols','pcs','more','vent','ask','forms','videos','aemt'];
 
 // Sub-pages open from more than one tab: the Caregiver form from Home and
-// More, AEMT Check from Home, Hosp Meds, More and search. Their Back button
-// returns to the tab they were opened from, at the same scroll position.
-// SUB_HOME is where each one belongs when it was opened by its address.
-var SUB_HOME = {forms:'more', ask:'more', videos:'more', aemt:'hosp'};
+// More, AEMT Check from Home, Hosp Meds, More and search, the ventilator from
+// Protocols (under V-6), More and search. Their Back button returns to the
+// tab they were opened from, at the same scroll position. SUB_HOME is where
+// each one belongs when it was opened by its address.
+var SUB_HOME = {forms:'more', ask:'more', videos:'more', aemt:'hosp', vent:'protocols'};
 var SUB_FROM = null;   // {tab, y}: where the open sub-page was opened from
 var TAB_NAMES = {home:'Home', calc:'Doses', hosp:'Hospital meds', formulary:'Formulary',
-                 vent:'Ventilator', pcs:'PCS/Doors', more:'More'};
+                 protocols:'Protocols', pcs:'PCS/Doors', more:'More'};
 function subOrigin(){ return (SUB_FROM && SUB_FROM.tab) || SUB_HOME[TAB] || 'home'; }
 function subBack(){
   var o = subOrigin();
@@ -1377,7 +1400,7 @@ function render(){
   // Remember the active tab in the URL (no history entry) so a refresh
   // or app relaunch comes back to the same place
   try{ history.replaceState(history.state, '', '#'+TAB); }catch(e){}
-  // Inside a sub-page (Ask, Forms, Skills Videos, AEMT Check) keep the tab
+  // Inside a sub-page (Ask, Forms, Skills Videos, AEMT Check, Ventilator) keep the tab
   // it was opened from lit, the tab its Back button returns to
   var navTab = SUB_HOME[TAB] ? subOrigin() : TAB;
   document.querySelectorAll('.nb').forEach(function(b){
@@ -1389,6 +1412,7 @@ function render(){
   if(TAB==='calc')      { renderCalc(); return; }
   if(TAB==='hosp')      { renderHosp(); return; }
   if(TAB==='formulary') { renderFormulary(); return; }
+  if(TAB==='protocols') { renderProtocols(); return; }
   if(TAB==='vent')      { renderV6Detail(); return; }
   if(TAB==='pcs')       { renderPCS(); return; }
   if(TAB==='more')      { renderMore(); return; }
@@ -1706,24 +1730,52 @@ function protoRow(e){
   return '<a class="pr-row" href="'+protoHref(e)+'"><span class="pr-code">'+(e.c||'&mdash;')+'</span>'
        + '<span class="pr-title">'+e.t+'</span><span class="pr-arr" aria-hidden="true">&#x203A;</span></a>';
 }
-function openProtoSection(id){
-  var sec = (window.PROTOCOL_SECTIONS||[]).filter(function(x){ return x.id===id; })[0];
-  if(!sec) return;
-  var items = (window.PROTOCOLS||[]).filter(function(e){ return e.s===id; });
-  $('dv-num').textContent = 'Protocols';
-  $('dv-title').textContent = sec.name;
-  $('dv-sub').textContent = items.length + ' protocol' + (items.length!==1?'s':'') + ' · opens at the page';
-  $('dv-body').removeAttribute('data-dmo');
-  $('dv-body').innerHTML = '<div class="pr-list">' + items.map(protoRow).join('') + '</div>'
-    + '<a class="pr-all" href="protocols.html">All protocols &amp; search &#x203A;</a>';
-  openDetailPanel();
-  if(!(history.state && history.state.detail)) history.pushState({detail:true}, '');
+// The Protocols tab: the PDF, the most used, then every protocol under its
+// section. Sections start closed, so the whole index is nine rows; the ones a
+// crew opens stay open for the session, so coming back from a protocol (the
+// viewer's Back, or the ventilator's) lands where they left, not on a page
+// that has shrunk under them.
+var PT_OPEN_KEY = 'amrkc_ptopen_v1';
+function ptOpen(){ try{ return JSON.parse(sessionStorage.getItem(PT_OPEN_KEY)) || {}; }catch(e){ return {}; } }
+function renderProtocols(){
+  var c = $('lv'), open = ptOpen(), h = '';
+  h += '<a class="pt-pdf" href="protocols.html"><span class="pt-ic" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>'
+     + '<span class="pt-txt"><span class="pt-t">Open the signed 2026 PDF</span><span class="pt-s">Contents, search and every page</span></span>'
+     + '<span class="pr-arr" aria-hidden="true">&#x203A;</span></a>';
+  h += '<div class="sec">Most used</div>' + protoFavorites();
+  h += '<div class="sec">Every protocol, by section</div>';
+  (window.PROTOCOL_SECTIONS||[]).forEach(function(sec){
+    var items = (window.PROTOCOLS||[]).filter(function(e){ return e.s===sec.id; });
+    if(!items.length) return;
+    h += '<details class="pt-sec" data-ptsec="'+sec.id+'"'+(open[sec.id]?' open':'')+'>'
+       + '<summary><span>'+sec.name+'</span><span class="pt-n">'+items.length+'</span></summary><div class="pr-list">';
+    items.forEach(function(e){
+      h += protoRow(e);
+      // The LTV 1200 tool that used to be a tab lives under its protocol
+      if(e.c==='V-6') h += '<button type="button" class="pt-tool" data-goto="vent"><svg class="icon" aria-hidden="true"><use href="#i-lungs"></use></svg>'
+                         + '<span>IBW &amp; tidal volume calculator, troubleshooting, setup, alarms</span><span class="pr-arr" aria-hidden="true">&#x203A;</span></button>';
+    });
+    h += '</div></details>';
+  });
+  c.innerHTML = h;
 }
-
-document.addEventListener('click', function(ev){
-  var b = ev.target.closest && ev.target.closest('[data-psec]');
-  if(b){ ev.preventDefault(); openProtoSection(b.getAttribute('data-psec')); }
-});
+// toggle doesn't bubble, so listen on the way down
+document.addEventListener('toggle', function(ev){
+  var d = ev.target;
+  if(!d || !d.classList || !d.classList.contains('pt-sec')) return;
+  var open = ptOpen();
+  if(d.open) open[d.dataset.ptsec] = 1; else delete open[d.dataset.ptsec];
+  try{ sessionStorage.setItem(PT_OPEN_KEY, JSON.stringify(open)); }catch(e){}
+}, true);
+function protoFavorites(){
+  var h = '<div class="proto-grid">';
+  (window.PROTOCOL_FAVORITES||[]).forEach(function(f){
+    var e = protoFind(f); if(!e) return;
+    h += '<a class="proto-tile" href="'+protoHref(e)+'"><span class="proto-code">'+(e.c||'')+'</span>'
+       + '<span class="proto-name">'+f.label+'</span><span class="proto-sub">'+f.sub+'</span></a>';
+  });
+  return h + '</div>';
+}
 function renderHome(){
   var c = $('lv');
   var h = '';
@@ -1731,7 +1783,6 @@ function renderHome(){
   // Masthead. Deliberately just the identity — a crew opening this needs to
   // know whose guide it is and get past it, not read inventory counts.
   h += '<div class="mast"><div class="mast-in">';
-  h += '<div class="mast-eyebrow">AMR Kansas City &middot; EMS</div>';
   h += '<div class="mast-title">Field Guide <span>2026</span></div>';
   h += '<div class="mast-sub">Standing orders under Dr. Ameet Deshmukh, MD.</div>';
   h += '</div>';
@@ -1753,26 +1804,13 @@ function renderHome(){
      + '<span class="dmo-sub" style="display:block">Base hospital first &middot; backup line if unreachable</span></span>'
      + '<span class="dmo-arr" aria-hidden="true">&#x203A;</span></button>';
 
-  // Protocols — the field guide's first job. Most-used first, then every
-  // section; each opens the signed PDF at the protocol's own page.
-  h += '<div class="sec home-sec">Protocols<a class="sec-link" href="protocols.html">All &amp; search &#x203A;</a></div>';
-  h += '<div class="proto-grid">';
-  (window.PROTOCOL_FAVORITES||[]).forEach(function(f){
-    var e = protoFind(f); if(!e) return;
-    h += '<a class="proto-tile" href="'+protoHref(e)+'"><span class="proto-code">'+(e.c||'')+'</span>'
-       + '<span class="proto-name">'+f.label+'</span><span class="proto-sub">'+f.sub+'</span></a>';
-  });
-  h += '</div>';
-  h += '<div class="proto-secs" role="list">';
-  (window.PROTOCOL_SECTIONS||[]).forEach(function(sec){
-    var n = (window.PROTOCOLS||[]).filter(function(e){ return e.s===sec.id; }).length;
-    if(!n) return;
-    h += '<button type="button" role="listitem" class="proto-sec" data-psec="'+sec.id+'">'+sec.name+'<span>'+n+'</span></button>';
-  });
-  h += '</div>';
+  // Protocols — the field guide's first job. The six most used; the rest are
+  // on the Protocols tab. Each opens the signed PDF at the protocol's own page.
+  h += '<div class="sec home-sec">Protocols<button type="button" class="sec-link" data-goto="protocols">All protocols &#x203A;</button></div>';
+  h += protoFavorites();
 
-  // The tab bar already carries doses, hospital meds, the formulary, the
-  // ventilator and door codes, and it is on screen the whole time. This page
+  // The tab bar already carries doses, hospital meds, the formulary,
+  // protocols and door codes, and it is on screen the whole time. This page
   // used to restate all six as a grid of tiles, below three screens of
   // training — so the first screen on a phone held a sign-up and an ad, and
   // no tool. Now it opens on the shift tools the tab bar does not have.
@@ -2553,10 +2591,10 @@ document.addEventListener('click', function(e) {
 
 
 function renderV6Detail() {
-  // Render inline into #lv (same as all other tabs) — no overlay, no Back button
+  // Render inline into #lv, as a sub-page: Back returns to where it was opened
   var lv = $('lv');
   // Inline title header
-  lv.innerHTML = '<div style="padding:14px 14px 10px;border-bottom:2px solid var(--teal)">' +
+  lv.innerHTML = subBack() + '<div style="padding:10px 14px 10px;border-bottom:2px solid var(--teal)">' +
     '<div style="font-family:var(--mono);font-size:11px;color:var(--gray)">V-6</div>' +
     '<div style="font-size:19px;font-weight:700;margin-top:2px;color:var(--white)">LTV 1200 Ventilator Management</div>' +
     '<span class="sbadge pm" style="display:inline-block;margin-top:6px">PM ONLY</span>' +
@@ -2567,11 +2605,11 @@ function renderV6Detail() {
 
   body.innerHTML = [
     '<div class="v6-tabs">',
-    '  <div class="v6-tab on" data-pane="ibw">IBW &amp; Tidal Volume</div>',
-    '  <div class="v6-tab" data-pane="trouble">Troubleshooting</div>',
-    '  <div class="v6-tab" data-pane="setup">Setup Steps</div>',
-    '  <div class="v6-tab" data-pane="alarms">Alarms</div>',
-    '  <div class="v6-tab" data-pane="settings">Clinical Settings</div>',
+    '  <button type="button" class="v6-tab on" data-pane="ibw" aria-pressed="true">IBW &amp; Tidal Volume</button>',
+    '  <button type="button" class="v6-tab" data-pane="trouble" aria-pressed="false">Troubleshooting</button>',
+    '  <button type="button" class="v6-tab" data-pane="setup" aria-pressed="false">Setup Steps</button>',
+    '  <button type="button" class="v6-tab" data-pane="alarms" aria-pressed="false">Alarms</button>',
+    '  <button type="button" class="v6-tab" data-pane="settings" aria-pressed="false">Clinical Settings</button>',
     '</div>',
 
     // ── IBW PANE ──────────────────────────────────────────────────────────
@@ -2633,9 +2671,10 @@ function renderV6Detail() {
   // Wire up tabs
   body.querySelectorAll('.v6-tab').forEach(function(tab) {
     tab.addEventListener('click', function() {
-      body.querySelectorAll('.v6-tab').forEach(function(t) { t.classList.remove('on'); });
+      body.querySelectorAll('.v6-tab').forEach(function(t) { t.classList.remove('on'); t.setAttribute('aria-pressed', 'false'); });
       body.querySelectorAll('.v6-pane').forEach(function(p) { p.classList.remove('on'); });
       tab.classList.add('on');
+      tab.setAttribute('aria-pressed', 'true');
       var pane = document.getElementById('v6-' + tab.dataset.pane);
       if (pane) pane.classList.add('on');
     });
@@ -2825,8 +2864,15 @@ function renderPCS(){
 
   if(!q){
     // Header banner
+    // The exceptions are counted from the list, so the key can't drift from it
+    var nNo = 0, nCond = 0;
+    PCS_DATA.forEach(function(f){ if(f.pcs === 'no') nNo++; else if(f.pcs === 'cond') nCond++; });
     h += '<div class="pcs-banner">';
     h += '<div class="pcs-rule">&#x26A0; If facility NOT listed → PCS required</div>';
+    h += '<div class="pcs-key">Listed facilities need one too, except:';
+    h += '<span class="pcs-key-i"><span class="pcs-badge pcs-no">NO PCS</span> '+nNo+' facilities</span>';
+    h += '<span class="pcs-key-i"><span class="pcs-badge pcs-cond">SEE NOTE</span> '+nCond+' depend on where you&rsquo;re going</span>';
+    h += '</div>';
     h += '<div class="pcs-rule-sub">Always check for a signature on the PCS</div>';
     h += '</div>';
 
@@ -2850,17 +2896,20 @@ function renderPCS(){
   c.innerHTML = h;
 }
 
+// Almost every facility needs a PCS, so that badge is quiet and the few that
+// don't, or only sometimes do, are the ones that stand out. It still says
+// PCS NEEDED rather than nothing: search results show these rows without the
+// banner, and a row with no badge could be read as "no PCS".
 function buildPCSList(items){
   var h = '';
   items.forEach(function(f){
     var pcsClass = f.pcs==='yes' ? 'pcs-yes' : f.pcs==='no' ? 'pcs-no' : f.pcs==='cond' ? 'pcs-cond' : 'pcs-none';
-    var pcsLabel = f.pcs==='yes' ? 'PCS' : f.pcs==='no' ? 'NO PCS' : f.pcs==='cond' ? 'SEE NOTE' : '';
-    h += '<div class="pcs-row">';
+    var pcsLabel = f.pcs==='yes' ? 'PCS NEEDED' : f.pcs==='no' ? 'NO PCS' : f.pcs==='cond' ? 'SEE NOTE' : '';
+    h += '<div class="pcs-row'+(f.pcs==='no' ? ' pcs-x-no' : f.pcs==='cond' ? ' pcs-x-cond' : '')+'">';
     h += '<div class="pcs-info">';
     h += '<div class="pcs-name">'+f.name+'</div>';
     if(f.door) h += '<div class="pcs-door"><span class="pcs-door-lbl"><svg class="icon"><use href="#i-key"></use></svg></span> '+f.door+'</div>';
     if(f.notes) h += '<div class="pcs-note">'+f.notes+'</div>';
-    if(f.pcs === '' && !f.door && !f.notes) h += '';
     h += '</div>';
     if(pcsLabel) h += '<div class="pcs-badge '+pcsClass+'">'+pcsLabel+'</div>';
     h += '</div>';
@@ -3341,7 +3390,9 @@ var MORE_ITEMS = {
     {href:'narcotics-logging.html', ac:'ac-amber', ico:'i-lock', title:'Narcotics Logging',
      sub:'Operative IQ &amp; Frontline walkthroughs &mdash; crew change, administration, audits &amp; restocking', keys:'controlled substances narcs'},
     {goto:'forms', ac:'ac-stone', ico:'i-edit', title:'Caregiver Signature Form',
-     sub:'Signed PDF for missing PCR signatures'}
+     sub:'Signed PDF for missing PCR signatures'},
+    {goto:'vent', ac:'ac-sky', ico:'i-lungs', title:'Ventilator Management',
+     sub:'LTV 1200 (V-6, Paramedic): IBW &amp; tidal volume calculator, troubleshooting, setup, alarms', keys:'vent ibw'}
   ],
   training: [
     {href:'ekg-reading.html', ac:'ac-rose', ico:'i-pulse', title:'EKG Rhythm Reading',
@@ -3362,6 +3413,8 @@ var MORE_ITEMS = {
      sub:'Familiarization &mdash; the three mission types, your role &amp; charting', keys:'donor'}
   ],
   quiz: [
+    {href:'quiz.html', ac:'ac-blue', ico:'i-cap', title:'Protocol Quiz',
+     sub:'EMT, AEMT &amp; Paramedic questions on the 2026 protocols, with explanations'},
     {href:'chart-rx.html#charting', ac:'ac-blue', ico:'i-clipboard', title:'Chart Rx',
      sub:'PCR documentation game &mdash; 8 charts, 3 minutes, find what&rsquo;s wrong'},
     {href:'chart-rx.html#aemt', ac:'ac-blue', ico:'i-clipboard', title:'AEMT Scope Check',
@@ -3413,22 +3466,20 @@ var CC_COURSES = [
 var APP_PLACES = [
   {dmo:true, ac:'ac-red', ico:'i-phone', title:'Medical Control',
    sub:'Need orders? Base hospital first &middot; backup line if unreachable', keys:'dmo direct medical oversight physician'},
-  {href:'protocols.html', ac:'ac-blue', ico:'i-doc', title:'All Protocols',
-   sub:'The signed 2026 protocol PDF, with contents and search', keys:'pdf'},
+  {goto:'protocols', ac:'ac-blue', ico:'i-doc', title:'Protocols',
+   sub:'Every protocol by section, and the six most used'},
+  {href:'protocols.html', ac:'ac-blue', ico:'i-doc', title:'Protocol PDF',
+   sub:'The signed 2026 protocol PDF, with contents and search', keys:'pdf all protocols'},
   {goto:'calc', ac:'ac-red', ico:'i-syringe', title:'Dose Calculator',
    sub:'Weight-based doses by age group &middot; transport vital targets', keys:'doses weight kg vitals'},
   {goto:'hosp', ac:'ac-cyan', ico:'i-droplet', title:'Hospital Medications',
    sub:'Drips and medications patients arrive on', keys:'hosp meds infusions'},
   {goto:'formulary', ac:'ac-violet', ico:'i-pill', title:'Formulary',
    sub:'The medications AMR KC ambulances carry', keys:'drugs meds'},
-  {goto:'vent', ac:'ac-sky', ico:'i-lungs', title:'Ventilator Management',
-   sub:'LTV 1200: IBW &amp; tidal volume calculator, troubleshooting, setup', keys:'vent ibw'},
   {goto:'pcs', ac:'ac-amber', ico:'i-key', title:'PCS &amp; Door Codes',
    sub:'Which facilities need a PCS, and their door codes', keys:'door doors facility facilities'},
   {goto:'videos', ac:'ac-rose', ico:'i-play', title:'Skills Videos',
-   sub:'Section V procedure demonstrations, by quarter and level', keys:'youtube procedures'},
-  {href:'quiz.html', ac:'ac-blue', ico:'i-cap', title:'Protocol Quiz',
-   sub:'EMT, AEMT &amp; Paramedic questions on the 2026 protocols, with explanations'}
+   sub:'Section V procedure demonstrations, by quarter and level', keys:'youtube procedures'}
 ];
 function searchPlaces(){
   var all = APP_PLACES.slice();
@@ -4021,7 +4072,10 @@ if('serviceWorker' in navigator){
 <style>
 .pcs-banner{margin:10px 12px 4px;background:var(--warn-bg);border:none;border-left:3px solid var(--warn);border-radius:0 10px 10px 0;padding:12px 14px}
 .pcs-rule{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--warn);letter-spacing:0.04em}
-.pcs-rule-sub{font-size:11px;color:var(--gray);margin-top:3px}
+.pcs-rule-sub{font-size:12px;color:var(--gray);margin-top:8px}
+.pcs-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12.5px;color:var(--white);line-height:1.4}
+.pcs-key-i{display:inline-flex;align-items:center;gap:6px}
+.pcs-key .pcs-badge{font-size:10px;padding:3px 6px}
 .pcs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-bottom:1px solid var(--dim)}
 .pcs-row:last-child{border-bottom:none}
@@ -4029,12 +4083,19 @@ if('serviceWorker' in navigator){
 .pcs-name{font-size:14px;font-weight:500;color:var(--white);line-height:1.3}
 .pcs-door{font-family:var(--mono);font-size:13px;color:var(--teal2);margin-top:3px}
 .pcs-door-lbl{font-size:11px}
-.pcs-note{font-size:11px;color:var(--warn);margin-top:4px;line-height:1.4}
-.pcs-badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.08em;
+.pcs-note{font-size:12.5px;font-weight:600;color:var(--warn);margin-top:4px;line-height:1.4}
+.pcs-badge{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.06em;
   padding:4px 8px;border-radius:6px;flex-shrink:0;white-space:nowrap}
-.pcs-yes{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger)}
-.pcs-no{background:var(--emt-bg);color:var(--emt);border:1px solid var(--emt)}
-.pcs-cond{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+/* The rule, on 74 of 86 rows: quiet, so it stops drowning out the exceptions */
+.pcs-yes{background:var(--surface);color:#475569;border:1px solid #cbd2db}
+/* The exceptions: solid badges and a tinted row with a coloured edge, so they
+   show up while scrolling past and not only when read */
+.pcs-no{background:#166534;color:#fff;border:1px solid #166534}
+.pcs-cond{background:#92400e;color:#fff;border:1px solid #92400e}
+.pcs-row.pcs-x-no{background:var(--emt-bg);box-shadow:inset 4px 0 0 #166534}
+.pcs-row.pcs-x-cond{background:var(--warn-bg);box-shadow:inset 4px 0 0 #92400e}
+.pcs-x-no .pcs-note{color:#166534}
+.pcs-x-cond .pcs-note{color:#8a4a06}
 </style>
 
 <div class="disc-footer">

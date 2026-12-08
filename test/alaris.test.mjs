@@ -44,9 +44,8 @@ let pass = 0, fail = 0; const fails = [];
 function ok(name, cond, extra) { if (cond) pass++; else { fail++; fails.push(name + (extra ? ('  [' + extra + ']') : '')); }
   console.log((cond ? 'PASS ' : 'FAIL ') + name + (!cond && extra ? ('  [' + extra + ']') : '')); }
 
-// The page pulls a webfont from Google and index.html pulls jsPDF from a CDN;
-// both are blocked here and neither is this page's logic, so only same-origin
-// request failures count against us.
+// The page pulls a webfont from Google, which is blocked here and is not this
+// page's logic, so only same-origin request failures count against us.
 async function fresh(url = PAGE) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();

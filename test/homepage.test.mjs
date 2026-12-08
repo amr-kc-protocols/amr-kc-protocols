@@ -111,7 +111,19 @@ async function home(w, h) {
 
   // Short enough that the trainings below it are on the first screen.
   const box = await p.locator('.mast').boundingBox();
-  ok('H3 the masthead stays compact', box.height <= 260, Math.round(box.height) + 'px tall');
+  ok('H3 the masthead stays compact', box.height <= 120, Math.round(box.height) + 'px tall');
+  await p.context().close(); }
+{ // On a phone it used to take 157 px to repeat the header, which already
+  // names AMR Kansas City, the guide and the medical director. Now it is a
+  // band, and all six most-used protocols are on the first screen.
+  const p = await home(390, 844);
+  const box = await p.locator('.mast').boundingBox();
+  ok('H3 on a phone the masthead is one band', box.height <= 80, Math.round(box.height) + 'px tall');
+  ok('H3 and does not repeat the header\'s AMR Kansas City', !/AMR Kansas City/i.test(await p.locator('.mast').textContent()));
+  const last = await p.locator('#lv .proto-tile').last().boundingBox();
+  const nav = await p.locator('#nav').boundingBox();
+  ok('H3 the six most-used protocols are on the first screen', await p.locator('#lv .proto-tile').count() === 6 && last.y + last.height <= nav.y,
+     Math.round(last.y + last.height) + ' vs tab bar at ' + Math.round(nav.y));
   await p.context().close(); }
 
 /* H4 — it lays out for the screen it is opened on */
@@ -191,7 +203,7 @@ for (const [label, w, h] of SCREENS) {
    one of the fifteen must still be on the homepage, on the tab bar, or listed
    in More — and the homepage must not restate the tab bar again. */
 { const p = await home(1366, 768);
-  const TAB_BAR = ['calc', 'hosp', 'formulary', 'vent', 'pcs', 'more'];
+  const TAB_BAR = ['calc', 'hosp', 'formulary', 'protocols', 'pcs', 'more'];
   const PAGES = ['lifepak-15.html', 'alaris-pump.html', 'med-math.html', 'vent-ltv1200.html',
                  'quiz-daily5.html', 'imagetrend-job-aid.html', 'narcotics-logging.html',
                  'https://gmrlearning.com/kansas/'];
@@ -199,8 +211,9 @@ for (const [label, w, h] of SCREENS) {
     ok(`H6 ${t} is on the tab bar`, (await p.locator(`#nav .nb[data-tab="${t}"]`).count()) === 1);
   const onHome = await p.evaluate(() =>
     [...document.querySelectorAll('#lv a[href]')].map(a => a.getAttribute('href')));
+  // Home's Protocols section leads on to the rest of them, on their tab
   const restated = await p.evaluate((tabs) =>
-    [...document.querySelectorAll('#lv [data-goto]')].map(e => e.dataset.goto)
+    [...document.querySelectorAll('#lv [data-goto]')].filter(e => !e.closest('.home-sec')).map(e => e.dataset.goto)
       .filter(g => tabs.includes(g) && g !== 'more'), TAB_BAR);
   ok('H6 the homepage does not restate the tab bar', restated.length === 0, JSON.stringify(restated));
 
@@ -310,7 +323,9 @@ for (const [label, w] of [['320', 320], ['360', 360], ['390', 390], ['430', 430]
   // Nothing may auto-scroll the strip off its own left padding on load.
   ok('H10 the strip starts at its first card, not past it', vt.scrollLeft === 0, vt.scrollLeft);
 
-  await p.click('.nb[data-tab="vent"]'); await p.waitForTimeout(400);
+  // The ventilator is under V-6 on the Protocols tab now
+  await p.click('.nb[data-tab="protocols"]'); await p.waitForTimeout(300);
+  await p.click('.pt-sec[data-ptsec="v"] summary'); await p.click('.pt-tool'); await p.waitForTimeout(400);
   const tabsBg = await p.evaluate(() => {
     const t = document.querySelector('.v6-tabs'); const cs = getComputedStyle(t);
     return { scrolls: t.scrollWidth > t.clientWidth + 1,
