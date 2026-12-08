@@ -467,6 +467,35 @@ for (const [label, w, h] of [['phone 390', 390, 844], ['Toughbook 1366', 1366, 7
   ok('H13 training sits below the shift tools under its own heading', m.shiftBeforeTraining);
   await p.context().close(); }
 
+/* H14 — the splash goes as soon as Home is drawn. It stayed a fixed 0.55 s
+   more, then faded for 0.3 s: 0.85 s on every launch and every return from
+   another page, over a page that was already there. */
+for (const reduce of ['no-preference', 'reduce']) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', reducedMotion: reduce });
+  await ctx.addInitScript(() => {
+    window.__splash = {};
+    document.addEventListener('DOMContentLoaded', () => {
+      const l = document.getElementById('loading'); if (!l) return;
+      new MutationObserver(() => {
+        if (l.style.pointerEvents === 'none' && window.__splash.inert == null) window.__splash.inert = performance.now();
+        if (l.style.display === 'none' && window.__splash.gone == null) window.__splash.gone = performance.now();
+      }).observe(l, { attributes: true });
+    });
+  });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(ORIGIN + '/index.html?h14=' + reduce);
+  await p.waitForTimeout(1200);
+  const sp = await p.evaluate(() => ({ ...window.__splash,
+    shown: getComputedStyle(document.getElementById('loading')).display,
+    fade: getComputedStyle(document.getElementById('loading')).transitionDuration }));
+  ok(`H14 (${reduce}) the splash stops catching taps once Home is drawn`, sp.inert != null, JSON.stringify(sp));
+  ok(`H14 (${reduce}) and is gone within 0.25 s of that`, sp.gone != null && sp.gone - sp.inert <= 250, JSON.stringify(sp));
+  ok(`H14 (${reduce}) and stays gone`, sp.shown === 'none', sp.shown);
+  ok(`H14 (${reduce}) its fade is ${reduce === 'reduce' ? 'off' : 'short'}`, reduce === 'reduce' ? sp.fade === '0s' : parseFloat(sp.fade) <= 0.2, sp.fade);
+  ok(`H14 (${reduce}) no errors`, errs.length === 0, errs.join('|'));
+  await ctx.close();
+}
+
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 if (fails.length) console.log('FAILURES:\n - ' + fails.join('\n - '));
 await browser.close(); srv.close();

@@ -57,8 +57,11 @@ html,body{min-height:100%;background:#cfccc3;font-family:var(--sans);color:var(-
 .hdr{background:#ffffff;border-bottom:3px solid var(--purple-dark);padding:10px 16px;
   display:flex;align-items:center;justify-content:space-between}
 .hdr-left{display:flex;align-items:center;gap:10px}
+/* On a 320 px phone the one-line Back needs the room: a little less padding keeps EDU ONLY on screen */
+@media (max-width:359px){.hdr{padding:10px 8px}.hdr-left{gap:6px}.hdr .back-btn{padding:5px 8px}}
 .back-btn{background:none;border:1px solid var(--border);color:var(--sub);padding:5px 10px;
-  border-radius:6px;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}
+  border-radius:6px;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;
+  white-space:nowrap;flex-shrink:0}
 .hdr-title{font-size:15px;font-weight:700;letter-spacing:0.04em}
 .hdr-sub{font-size:10px;color:var(--sub);margin-top:1px}
 .sim-badge{background:var(--alarm);color:#fff;font-size:9px;font-weight:700;

@@ -80,7 +80,8 @@ body{font-family:var(--sans);color:var(--white);min-height:100vh;line-height:1.5
 
 /* LOADING */
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
-align-items:center;justify-content:center;z-index:9999;transition:opacity 0.3s;overflow:hidden}
+align-items:center;justify-content:center;z-index:9999;transition:opacity 0.15s;overflow:hidden}
+@media (prefers-reduced-motion:reduce){#loading{transition:none}}
 .loading-skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:40vh;max-height:280px;
 color:var(--teal);opacity:0.10;pointer-events:none}
 .ll{font-family:var(--mono);font-size:52px;font-weight:600;color:var(--teal);letter-spacing:-0.02em;position:relative}
@@ -2309,11 +2310,14 @@ document.addEventListener('DOMContentLoaded', function(){
   // Leaving for another page: remember where, for its "← Field Guide" link
   window.addEventListener('pagehide', saveReturnPlace);
 
-  // Loading dismiss
-  setTimeout(function(){
-    var l = $('loading');
-    if(l){ l.style.opacity='0'; setTimeout(function(){ l.style.display='none'; }, 300); }
-  }, 550);
+  // The splash covers the page only while it loads. Home is drawn now, so it
+  // goes at once, and stops catching taps as it fades. It used to stay a fixed
+  // 0.55 s longer (0.85 s with the fade) on every launch and every return.
+  var l = $('loading');
+  if(l){
+    l.style.pointerEvents = 'none'; l.style.opacity = '0';
+    setTimeout(function(){ l.style.display = 'none'; }, 150);
+  }
 });
 
 // ── CROSS-TAB SEARCH ──────────────────────────────────────────────────
@@ -3417,7 +3421,7 @@ var MORE_ITEMS = {
      sub:'EMT, AEMT &amp; Paramedic questions on the 2026 protocols, with explanations'},
     {href:'chart-rx.html#charting', ac:'ac-blue', ico:'i-clipboard', title:'Chart Rx',
      sub:'PCR documentation game &mdash; 8 charts, 3 minutes, find what&rsquo;s wrong'},
-    {href:'chart-rx.html#aemt', ac:'ac-blue', ico:'i-clipboard', title:'AEMT Scope Check',
+    {href:'chart-rx.html#aemt', ac:'ac-blue', ico:'i-clipboard', title:'AEMT Scope Quiz',
      sub:'Which drips, devices and patients can an AEMT crew take? The KC level of care guide &mdash; with a certificate test'},
     {href:'aemt-practice.html', ac:'ac-teal', ico:'i-cap', title:'AEMT Midterm Practice',
      sub:'292 questions across 20 chapters &mdash; the answer and the reasoning for every one'},
@@ -3427,6 +3431,8 @@ var MORE_ITEMS = {
      sub:'Identify 12 EMS rhythms from ECG strips', keys:'ekg'},
     {href:'quiz-pals.html', ac:'ac-rose', ico:'i-heart', title:'PALS 2025 Quiz',
      sub:'Pediatric advanced life support &mdash; explains every answer'},
+    {href:'EVOC_Quiz.html', ac:'ac-orange', ico:'i-ambulance', title:'EVOC Knowledge Quiz',
+     sub:'Driving the rig, in two parts &mdash; following distance, distractions, fatigue, backing &amp; seat belts', keys:'driving evoc vehicle safety'},
     {href:'flashcards.html', ac:'ac-purple', ico:'i-cards', title:'Drug Flashcards',
      sub:'Formulary quick-review cards'},
     {href:'acls-2025-flashcards.html', ac:'ac-indigo', ico:'i-pulse', title:'ACLS Flashcards',
@@ -3836,7 +3842,7 @@ function renderAemt(){
   h += '<div class="lc-foot-n"><strong>From '+escHtml(g.title)+' ('+escHtml(g.date)+'), the dispatch guide.</strong> '
      + 'If the guide and the protocols differ, the protocols govern; report it to Clinical Education. '
      + 'Antibiotics not named in the guide are listed here by their class.'
-     + '<a class="lc-quiz" href="chart-rx.html#aemt">Practice it: AEMT Scope Check &#x203A;</a></div>';
+     + '<a class="lc-quiz" href="chart-rx.html#aemt">Practice it: AEMT Scope Quiz &#x203A;</a></div>';
   h += '</div>';
   c.innerHTML = h;
 

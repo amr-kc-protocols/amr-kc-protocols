@@ -15,8 +15,9 @@ These suites live here:
   real one served empty: the record that follows the PDF is what it checks.
 - **`fitform.test.mjs`** — the Respirator Fit Test form in
   [`immunization-forms.html`](../immunization-forms.html), filled and signed in
-  headless Chromium. jsPDF is stubbed (it loads from a blocked CDN here) but the
-  calls it receives are captured, so the PDF's *content* is still asserted.
+  headless Chromium. jsPDF is stubbed (the page's own copy is held back so
+  the stub stays) but the calls it receives are captured, so the PDF's
+  *content* is still asserted.
 - **`tbform.test.mjs`** — the TB Risk & Symptom Assessment in
   [`immunization-forms.html`](../immunization-forms.html), which reproduces GMR
   SR100.21.1 Appendix A (Rev 02, 18 JUN 2025). It checks that every question on
@@ -277,8 +278,8 @@ These suites live here:
   finds something, and typed markup is not run. **Offline,** with the real
   service worker: every On shift page on Home is saved and opens with no
   signal; the Caregiver form, filled and signed with no signal, saves a real
-  PDF with the letterhead, the signature and its own font; `index.html` loads
-  no script from another site; and a page that isn't saved shows
+  PDF with the letterhead, the signature and its own font; no page loads a
+  script from another site; and a page that isn't saved shows
   `offline.html`, whose links reach the guide even from a page in `vta/`.
   **Protocols tab:** it takes the Ventilator's slot and no other tab moves;
   the header keeps DMO only and fits the medical director's name; Home keeps
@@ -289,6 +290,11 @@ These suites live here:
   section still open (and after a reload); `#vent` still works; from More,
   the ventilator goes back to More; the Protocol Quiz is in More → Quizzes;
   and search finds the ventilator, the quiz, the tab and the PDF once each.
+  **Unlinked pages:** the EVOC Knowledge Quiz is in More → Quizzes once and
+  search finds it; Part 1 says it is part 1 of 2 and leads to Part 2, which
+  leads back; its chosen module tab can be seen; no page's CSS carries a
+  typographic dash or curly quote (`var(–navy)`); and the Impella & ECMO quiz
+  is gone.
 - **`usability.test.mjs`** — tap targets, the On shift pages, back links and
   the PCS badges. **Tap targets:**
   on a 390 px and a 320 px phone, every control on every tab, sub-page,
@@ -307,8 +313,9 @@ These suites live here:
   "see also" links are links a keyboard reaches that open the question they
   name without leaving the page; and all three pass axe-core. **Back links:**
   on every standalone page that links to `index.html#back`, that link is at
-  least 44×44 (one not on screen yet carries the same rule), and so is the
-  protocol viewer's Back button.
+  least 44×44 (one not on screen yet carries the same rule) with its label on
+  one line, the Ventilator Simulator's on a 320 px phone too with EDU ONLY
+  still on screen; and the protocol viewer's Back button is 44×44.
   **PCS badges:** each row's badge matches `PCS_DATA` (PCS NEEDED, NO PCS,
   SEE NOTE, none for AMR stations); the rule is a plain badge on a plain row
   and the exceptions are filled badges on tinted rows, No PCS and SEE NOTE
@@ -453,6 +460,7 @@ Grouped by the property being defended:
 | H5 | One featured panel, the newest training (EKG Rhythm Reading), full width on a Toughbook and after the shift tools on a phone |
 | H6 | Both trainings and all six quick actions are one tap away, and search still returns results |
 | H7 | Cache version bumped and the homepage still precached, so installed devices get it |
+| H14 | The splash goes as soon as Home is drawn: it stops catching taps at once and is gone within 0.25 s (it held a fixed 0.85 s); its fade is 0.15 s, and off with reduced motion |
 
 ## What's covered (`videos.test.mjs`)
 

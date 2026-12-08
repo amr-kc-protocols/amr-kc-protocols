@@ -27,6 +27,12 @@
  *       every protocol by section. The ventilator tool is a sub-page under
  *       V-6 (and in More, and found by search), and the header's Quiz button
  *       is a card in More → Quizzes, where the Protocol Quiz was missing.
+ *   N6. Pages nothing linked to. The two-part EVOC Knowledge Quiz was on no
+ *       menu, Part 1 did not lead to Part 2, and both pages' styles had been
+ *       pasted through a word processor (var(–navy), ‘Barlow Condensed’), so
+ *       the chosen module tab was invisible. It is in More → Quizzes, the parts
+ *       link both ways, and no page's CSS carries typographic punctuation.
+ *       The Impella & ECMO quiz, dropped from More in July, is gone.
  *
  * Run:  cd test && npm install && node navigation.test.mjs
  */
@@ -272,9 +278,13 @@ const cached = f => ASSETS.includes(`'./${f}'`);
   // The Caregiver form makes its PDF on the phone, on scene
   ok('N4 the Caregiver form\'s PDF library, letterhead and font are saved',
      ['jspdf.umd.min.js', 'amr-logo.png', 'fonts/KCFormSans-Bold.ttf'].every(cached));
-  const html = fs.readFileSync(join(ROOT, 'index.html'), 'utf8');
-  const offsite = [...html.matchAll(/<script[^>]*\ssrc="(https?:[^"]+)"/g)].map(m => m[1]);
-  ok('N4 the guide loads no script from another site (sw.js never saves one)', offsite.length === 0, offsite.join());
+  // Every page, not just the guide: Immunization Forms loaded jsPDF from cdnjs
+  // after the Caregiver form stopped, so it could not make a PDF with no signal
+  const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))
+    .concat(fs.readdirSync(join(ROOT, 'vta')).filter(f => f.endsWith('.html')).map(f => 'vta/' + f));
+  const offsite = pages.flatMap(f => [...fs.readFileSync(join(ROOT, f), 'utf8').matchAll(/<script[^>]*\ssrc="((?:https?:)?\/\/[^"]+)"/g)]
+    .map(m => f + ': ' + m[1]));
+  ok(`N4 no page loads a script from another site (sw.js never saves one; ${pages.length} pages)`, pages.length >= 35 && offsite.length === 0, offsite.join(' | '));
   await p.context().close(); }
 
 { const p = await newPage('allow'); await app(p);
@@ -416,6 +426,30 @@ let n5 = 0; const fresh = (p, hash) => app(p, '?n5=' + (++n5) + hash);
     ok(`N5 search "${q}" finds ${name}, once`, n === 1, n);
   }
   ok('N5 no script errors', p._errs.length === 0, p._errs.join(' | '));
+  await p.context().close(); }
+
+/* N6 — pages nothing linked to */
+console.log('\nN6 unlinked pages');
+{ const p = await newPage(); await app(p, '?n6=1#more');
+  const evoc = await p.$$eval('#lv a.more-card[href="EVOC_Quiz.html"]', els => els.map(a =>
+    [a.closest('.more-list') ? a.closest('.more-list').previousElementSibling.id : '', a.querySelector('.more-card-title').textContent]));
+  ok('N6 More → Quizzes has the EVOC Knowledge Quiz, once', evoc.length === 1 && evoc[0][0] === 'more-quiz' && evoc[0][1] === 'EVOC Knowledge Quiz', JSON.stringify(evoc));
+  await p.fill('#srch', 'evoc'); await p.waitForTimeout(250);
+  ok('N6 search "evoc" finds it', await p.locator('#lv a[href="EVOC_Quiz.html"]').count() === 1);
+  await p.goto(ORIGIN + '/EVOC_Quiz.html'); await p.waitForTimeout(300);
+  ok('N6 Part 1 says it is part 1 of 2', /part 1 of 2/i.test(await p.locator('header').innerText()));
+  ok('N6 Part 1 leads on to Part 2', await p.locator('a[href="EVOC_Quiz2.html"]').count() === 1);
+  await p.goto(ORIGIN + '/EVOC_Quiz2.html'); await p.waitForTimeout(300);
+  ok('N6 Part 2 leads back to Part 1', await p.locator('a[href="EVOC_Quiz.html"]').count() === 1);
+  const tab = await p.$eval('.tab.active', t => { const s = getComputedStyle(t); return [s.backgroundColor, s.color]; });
+  ok('N6 the chosen module tab can be seen (filled, not black on nothing)', tab[0] !== 'rgba(0, 0, 0, 0)', tab.join(' / '));
+  ok('N6 the Impella & ECMO quiz is gone', !fs.existsSync(join(ROOT, 'quiz-impella-ecmo.html')));
+  const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))
+    .concat(fs.readdirSync(join(ROOT, 'vta')).filter(f => f.endsWith('.html')).map(f => 'vta/' + f));
+  const bad = pages.flatMap(f => [...fs.readFileSync(join(ROOT, f), 'utf8').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+    .flatMap(m => (m[1].match(/var\(\s*[\u2013\u2014]|[\u2018\u2019\u201C\u201D]/g) || []).map(x => f + ' ' + x)));
+  ok(`N6 no page's CSS has typographic dashes or curly quotes (${pages.length} pages)`, bad.length === 0, [...new Set(bad)].slice(0, 6).join(' | '));
+  ok('N6 no script errors', p._errs.length === 0, p._errs.join(' | '));
   await p.context().close(); }
 
 await browser.close(); srv.close();
