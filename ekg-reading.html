@@ -106,7 +106,7 @@ a{color:var(--teal2)}
 
 /* COMMON */
 .back{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11.5px;
-  font-weight:700;letter-spacing:.05em;color:var(--teal2);padding:6px 0;margin-bottom:4px;text-decoration:none}
+  font-weight:700;letter-spacing:.05em;color:var(--teal2);padding:0 8px 0 0;min-height:44px;margin-bottom:0;text-decoration:none}
 .t-kick{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}
 .t-title{font-size:21px;font-weight:700;line-height:1.2;margin:3px 0 12px}
 .blk{background:#fff;border:1px solid var(--border);border-radius:13px;padding:14px 15px;margin-bottom:10px}
@@ -125,7 +125,7 @@ a{color:var(--teal2)}
 .btn.rose{background:var(--rose)}
 .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--white)}
+.chip{font-size:13px;font-weight:600;min-height:44px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--white)}
 .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .chip[aria-pressed="true"] .acc{color:#dbe4f0}
 .lbl{display:block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gray);margin:12px 0 6px}
@@ -142,7 +142,10 @@ a{color:var(--teal2)}
 .strip{background:#fff;border:1px solid var(--border);border-radius:13px;padding:10px 10px 8px;margin-bottom:10px}
 .strip-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .strip-lbl{flex:1;min-width:0;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--gray);text-transform:uppercase}
-.strip-btn{font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--teal)}
+.strip-btn{font-size:12px;font-weight:600;min-height:44px;padding:5px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--teal)}
+/* A row of links (not links in a sentence): each one is a 44 px target */
+.lnk{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px}
+.lnk a{display:inline-flex;align-items:center;min-height:44px}
 .strip-btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .strip-scroll{overflow-x:auto;overflow-y:hidden;border-radius:6px;-webkit-overflow-scrolling:touch;background:var(--paper)}
 .strip-scroll canvas{display:block}
@@ -1280,7 +1283,7 @@ var LESSONS = [
     ['p', '<b>Pads on and ready to pace:</b> symptomatic bradycardia, Mobitz II and third-degree block (Protocol II-1). <b>Fast and unstable with a pulse:</b> synchronized cardioversion under Protocols II-2 to II-4.'],
     ['p', 'Reading the rhythm is every level\'s job (V-14). The drugs, synchronized cardioversion (V-15) and pacing (V-16) are Paramedic scope; an AEMT identifies the rhythm and reports it to the Paramedic.'],
     ['check', 'An organized rhythm on the monitor, and no pulse. What is it, and what do you do?', ['VF: defibrillate', 'PEA: CPR, not a shock', 'Sinus rhythm: monitor', 'Asystole: pace'], 1, 'Any organized rhythm without a pulse is PEA. Start CPR; PEA is not shockable.'],
-    ['p', '<a href="protocols.html?p=17&amp;y=549">Open Protocols II-1 to II-4</a> &middot; <a href="protocols.html?p=100&amp;y=89">V-14 Cardiac monitoring</a> &middot; <a href="protocols.html?p=101&amp;y=191">V-15 Synchronized cardioversion</a> &middot; <a href="protocols.html?p=102&amp;y=302">V-16 Transcutaneous pacing</a>']
+    ['links', '<a href="protocols.html?p=17&amp;y=549">Open Protocols II-1 to II-4</a> &middot; <a href="protocols.html?p=100&amp;y=89">V-14 Cardiac monitoring</a> &middot; <a href="protocols.html?p=101&amp;y=191">V-15 Synchronized cardioversion</a> &middot; <a href="protocols.html?p=102&amp;y=302">V-16 Transcutaneous pacing</a>']
   ]}
 ];
 function viewLearn(){
@@ -1303,6 +1306,7 @@ function viewLesson(i){
   var strips = [], checks = 0;
   L.b.forEach(function(b, j){
     if(b[0] === 'p') h += '<div class="blk"><p>' + b[1] + '</p></div>';
+    else if(b[0] === 'links') h += '<div class="blk"><p class="lnk">' + b[1] + '</p></div>';
     else if(b[0] === 'strip'){
       var id = 'ls' + j;
       h += stripHTML(id, null, '<button type="button" class="strip-btn" data-again="' + j + '">New example</button>');
@@ -1379,7 +1383,7 @@ function viewRhythm(id){
     + '<div class="blk"><h2>The clue</h2><p>' + esc(x.clue) + '</p></div>'
     + '<div class="blk note"><h2>Watch out</h2><p>' + esc(x.pit) + '</p></div>'
     + (x.field ? '<div class="blk"><h2>In the field</h2><p>' + esc(x.field) + '</p>' + protoLinks(x.field + ' ' + x.pit) + '</div>' : (protoLinks(x.pit) ? '<div class="blk">' + protoLinks(x.pit) + '</div>' : ''))
-    + '<div class="blk"><h2>Often confused with</h2><p>' + x.conf.map(function(c){ return '<a href="#rhythm/' + c + '">' + esc(BY[c].name) + '</a>'; }).join(' &middot; ') + '</p></div>'
+    + '<div class="blk"><h2>Often confused with</h2><p class="lnk">' + x.conf.map(function(c){ return '<a href="#rhythm/' + c + '">' + esc(BY[c].name) + '</a>'; }).join(' &middot; ') + '</p></div>'
     + '<div class="btn-row"><button type="button" class="btn rose" data-drill>Practice this one against its look-alikes</button></div>';
   app.innerHTML = h;
   var mk = false;
@@ -1397,7 +1401,7 @@ var PROTO = [[/II-[1-4]/, 'protocols.html?p=17&amp;y=549', 'Protocols II-1 to II
   [/V-16/, 'protocols.html?p=102&amp;y=302', 'V-16 Transcutaneous pacing']];
 function protoLinks(text){
   var l = PROTO.filter(function(x){ return x[0].test(text); });
-  return l.length ? '<p class="cap">' + l.map(function(x){ return '<a href="' + x[1] + '">Open ' + x[2] + '</a>'; }).join(' &middot; ') + '</p>' : '';
+  return l.length ? '<p class="cap lnk">' + l.map(function(x){ return '<a href="' + x[1] + '">Open ' + x[2] + '</a>'; }).join(' &middot; ') + '</p>' : '';
 }
 function zoomOf(id){ var b = document.querySelector('[data-zoom="' + id + '"]'); return b && b.getAttribute('aria-pressed') === 'true' ? 2 : 1; }
 function zoomClick(e){
@@ -1479,7 +1483,7 @@ function playName(){
       + '<dl class="facts">' + facts(S).map(function(f){ return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>'
       + '<p><b>The clue:</b> ' + esc(x.clue) + '</p>'
       + (!ok ? '<p><b>' + esc(picked.name) + '</b> would need: ' + esc(picked.clue) + '</p>' : '')
-      + '<p><a href="#rhythm/' + x.id + '">Read about ' + esc(x.name) + '</a></p></div>'
+      + '<p class="lnk"><a href="#rhythm/' + x.id + '">Read about ' + esc(x.name) + '</a></p></div>'
       + '<div class="legend">' + LEGEND + '</div>'
       + '<div class="next-row"><button type="button" class="btn rose" data-next>Next strip &rarr;</button></div>';
     document.getElementById('fb').innerHTML = h;

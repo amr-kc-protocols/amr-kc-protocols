@@ -67,19 +67,19 @@ body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1
 .about-n{font-size:11.5px;color:var(--gray);line-height:1.5;margin-top:6px;padding-left:9px;border-left:2px solid var(--border)}
 .about-d{margin-top:9px}
 .about-l{font-size:11.5px;color:var(--gray);line-height:1.5;margin-top:6px}
-.about-d>summary{font-size:11.5px;color:var(--teal2);font-weight:700;cursor:pointer;list-style:none}
+.about-d>summary{display:flex;align-items:center;min-height:44px;font-size:11.5px;color:var(--teal2);font-weight:700;cursor:pointer;list-style:none}
 .about-d>summary::-webkit-details-marker{display:none}
 .about-d>summary::before{content:'\25B8';display:inline-block;margin-right:6px;transition:transform .15s}
 .about-d[open]>summary::before{transform:rotate(90deg)}
 .ch-d{border-top:1px solid var(--border)}
 .ch-d:first-of-type{border-top:none}
-.ch-sum{display:flex;align-items:center;gap:9px;padding:11px 2px;cursor:pointer;list-style:none;font-size:13px}
+.ch-sum{display:flex;align-items:center;gap:9px;min-height:44px;padding:11px 2px;cursor:pointer;list-style:none;font-size:13px}
 .ch-sum::-webkit-details-marker{display:none}
 .ch-n{font-weight:700;color:var(--teal2);min-width:34px}
 .ch-t{flex:1;color:var(--ink)}
 .ch-p{font-size:11px;color:var(--gray);font-variant-numeric:tabular-nums}
 .ch-p.all{color:var(--ok);font-weight:700}
-.ch-b{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--dim);border:none;border-radius:7px;padding:9px 11px;margin:0 0 5px 0;cursor:pointer;font:inherit;font-size:12.5px}
+.ch-b{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;background:var(--dim);border:none;border-radius:7px;padding:9px 11px;margin:0 0 5px 0;cursor:pointer;font:inherit;font-size:12.5px}
 .ch-b:last-child{margin-bottom:10px}
 .ch-b.done{opacity:.62}
 .ch-bi{font-weight:700;color:var(--gray);min-width:38px;font-variant-numeric:tabular-nums}
@@ -270,6 +270,12 @@ body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1
 .tc-word.len-l .tc-gap{width:9px}
 .tc-gap::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:2px;height:26px;border-radius:2px;background:#c3cddb}
+/* The gaps sit between letters, so a gap can't be 44 px wide without spreading the word apart.
+   Each gap's hit area reaches over half of each neighbouring letter instead: a tap anywhere on
+   the word lands on the nearest gap. Later gaps paint over earlier ones where they meet. */
+.tc-gap::before{content:"";position:absolute;top:0;bottom:0;left:-11px;right:-11px}
+.tc-word.len-m .tc-gap::before{left:-9px;right:-9px}
+.tc-word.len-l .tc-gap::before{left:-7px;right:-7px}
 .tc-gap.on::after{background:var(--teal2);width:3px;height:34px}
 .tc-hint{font-size:12.5px;color:var(--gray);line-height:1.5;margin-bottom:9px}
 .tc-row{display:flex;flex-direction:column;gap:7px;padding:10px 0;border-top:1px solid var(--border)}

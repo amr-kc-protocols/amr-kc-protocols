@@ -171,7 +171,8 @@ console.log('\nP4 academy mode ends when a level starts');
 { const p = await open('?scenario=agitation');
   const r = await p.evaluate(() => {
     openLevelSelect(); startLevel(3);
-    const a = { academyMode, assess: assessMode(), back: document.querySelector('.scen-back-btn').getAttribute('onclick'),
+    const a = { academyMode, assess: assessMode(), back: document.querySelector('#mission-bar .scen-back-btn')?.getAttribute('onclick') ?? null,
+                levels: document.querySelector('.hdr .hdr-levels')?.getAttribute('onclick') ?? '',
                 kicker: document.querySelector('.intro-kicker').textContent };
     try { localStorage.removeItem(PROGRESS_KEY); } catch (_) {}
     scenarioIdx = SCENARIO_LEVELS[3].length - 1; advanceStage();
@@ -182,7 +183,7 @@ console.log('\nP4 academy mode ends when a level starts');
   });
   ok('P4 the level is not in academy mode', r.academyMode === false, JSON.stringify(r));
   ok('P4 Level 3 is assessed again', r.assess === true);
-  ok('P4 the back button goes to the level chooser, not the academy', /openLevelSelect/.test(r.back), r.back);
+  ok('P4 the card has no way back to the academy; the header\'s LEVELS button opens the level chooser', r.back === null && /openLevelSelect/.test(r.levels), r.back + ' / ' + r.levels);
   ok('P4 the intro is the level\'s, not the academy\'s', !/Academy/.test(r.kicker), r.kicker);
   ok('P4 finishing the level shows the victory card and saves progress', r.victory && r.saved, JSON.stringify(r));
   await p.close(); }

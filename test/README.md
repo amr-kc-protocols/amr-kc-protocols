@@ -236,8 +236,8 @@ These suites live here:
   revert 20 s later onto the next case's FiO₂), turning O₂% during a flush
   keeps the dialled value, and no goal or ARDSnet grade is passed by the
   flush's temporary 100%. Leaving an academy mission for a level leaves
-  academy mode, so Level 3 is assessed and a finished level still saves
-  progress. A deep link to a case that doesn't exist opens the level chooser.
+  academy mode, so Level 3 is assessed, its card offers no way back to the
+  academy, and a finished level still saves progress. A deep link to a case that doesn't exist opens the level chooser.
   The teaching card's −/+ obey Control Lock and Standby and show values as the
   windows do (IPAP in NPPV, OFF). The inspiratory-time cap is checked at every
   rate from 1 to 80 against both of its limits (no more inverse than 4:1, at
@@ -322,6 +322,21 @@ These suites live here:
   unlike each other; the banner still states the rule and the signature check
   and counts the exceptions from the list; search results keep the badges;
   and axe-core finds nothing on the tab, contrast included.
+- **`training.test.mjs`** — tap targets on every training page. Every
+  standalone page except the On shift pages (above) and the two educator desk
+  tools (Kansas Class Builder, Educator Dashboard), plus an academy mission in
+  the Ventilator Simulator, is tapped through 40 times on a 390 px touch
+  phone: each step taps the control tapped least so far, never a link away or
+  a reset, delete, print or send, and `Math.random` is seeded, so the path is
+  the same every run. Every control seen on the way is at least 44×44 px, by
+  its box or by where a tap lands (a checkbox or radio by its label; a link
+  inside a sentence is exempt), and nothing scrolls sideways. Each page is
+  also loaded at 320 px and held to the same. The AEMT series split game's
+  gaps are 44 px tall, their tap zones reach past the gap to at least 16 px,
+  and a tap anywhere on the word lands on a gap. The Ventilator Simulator's
+  header keeps Back, LEVELS, sound and EDU ONLY on a 320 px screen; a level's
+  card has no second "‹ Level Select" (the header's LEVELS opens the
+  chooser); and an academy mission's "‹ Back to Academy" is 44 px.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 
