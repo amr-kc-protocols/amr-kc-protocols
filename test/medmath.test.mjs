@@ -361,7 +361,7 @@ const PRACTICE_IDS = ['draw','peds','drip','drops'];
 /* M11 — reachable from the Field Guide, and precached */
 { const p = await fresh();
   ok('M11 back link returns to the Field Guide',
-     (await p.locator('.hdr-back').getAttribute('href')) === 'index.html');
+     (await p.locator('.hdr-back').getAttribute('href')) === 'index.html#back');
   await p.context().close(); }
 
 { const p = await fresh(ORIGIN + '/index.html');

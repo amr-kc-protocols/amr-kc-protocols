@@ -294,7 +294,7 @@ const TOPIC_IDS = ['titrate','alarms','bag','piggyback','handoff','limits','tran
 /* A12 — reachable from the Field Guide, and precached for a dead-signal bedside */
 { const p = await fresh();
   ok('A12 back link returns to the Field Guide',
-     (await p.locator('.hdr-back').getAttribute('href')) === 'index.html');
+     (await p.locator('.hdr-back').getAttribute('href')) === 'index.html#back');
   await p.context().close(); }
 
 { const p = await fresh(ORIGIN + '/index.html');

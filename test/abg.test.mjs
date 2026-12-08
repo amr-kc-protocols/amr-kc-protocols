@@ -87,7 +87,7 @@ const oxy = p => p >= 80 ? 'normal' : p >= 60 ? 'mild' : p >= 40 ? 'moderate' : 
   ok('A1 stats start at zero', (await p.locator('#stGas').textContent()) === '0' &&
      (await p.locator('#stCases').textContent()) === '0/12');
   ok('A1 normals on the home screen', /7\.35–7\.45/.test(await p.locator('.norms').textContent()));
-  ok('A1 back link to the Field Guide', (await p.locator('.hdr-back').getAttribute('href')) === 'index.html');
+  ok('A1 back link to the Field Guide', (await p.locator('.hdr-back').getAttribute('href')) === 'index.html#back');
   ok('A1 no errors on load', p._errs.length === 0, p._errs.join('|'));
   await p.context().close(); }
 

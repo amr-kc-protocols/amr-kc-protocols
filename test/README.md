@@ -262,6 +262,21 @@ These suites live here:
   case, stops on a pass; out of time scores nothing and shows a debrief; the
   results and best score show; the clock can be switched off and remembers;
   and on a 320 px phone the clock never takes a tap or covers the knob dock.
+- **`navigation.test.mjs`** — getting around the app. **Back:** no page
+  links back to a plain `index.html`; a quiz opened from More → Quizzes
+  comes back to Quizzes at the same scroll position, the featured EKG training
+  comes back to Home, and a page opened with nothing saved goes Home; the
+  Caregiver form, Ask and AEMT Check go back to the tab they were opened from
+  and keep it lit. **Medical control:** the algorithm comes first, the backup
+  line is on the first screen of a 390×844 phone, and nothing was dropped
+  (all 8 "when to contact" items, all 12 base hospitals). **Search:** "st
+  lukes", "childrens", "afib", "vtach", "peds", "ekg" and the app's own tool
+  names find what they should, "rsi" no longer lists nursing homes, every card
+  in More is found by its title, every abbreviation in `SEARCH_SYN` still
+  finds something, and typed markup is not run. **Offline,** with the real
+  service worker: every On shift page on Home is saved and opens with no
+  signal, and a page that isn't saved shows `offline.html`, whose links reach
+  the guide even from a page in `vta/`.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 
