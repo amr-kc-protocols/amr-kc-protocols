@@ -289,13 +289,26 @@ These suites live here:
   section still open (and after a reload); `#vent` still works; from More,
   the ventilator goes back to More; the Protocol Quiz is in More → Quizzes;
   and search finds the ventilator, the quiz, the tab and the PDF once each.
-- **`usability.test.mjs`** — tap targets and the PCS badges. **Tap targets:**
+- **`usability.test.mjs`** — tap targets, the On shift pages, back links and
+  the PCS badges. **Tap targets:**
   on a 390 px and a 320 px phone, every control on every tab, sub-page,
   detail view, the medical control screen, search results, each ventilator
   sub-tab and AEMT Check with a drip added is at least 44×44 px (a link inside
   a sentence is exempt), and no screen scrolls sideways. The ventilator's
   sub-tabs are buttons that say which one is on, and Enter opens one. The
   Protocols tab with every section open, and the ventilator, pass axe-core.
+  **On shift pages:** the IFT Call Guide (each tab, every call open, a
+  search), the ImageTrend Job Aid (every topic and question open, reference
+  tables, a search) and Narcotics Logging have no control under 44×44 at
+  390 and 320 px and don't scroll sideways; their call, topic and question
+  headers are buttons marked closed, Enter opens one and Space closes it, and
+  `aria-expanded` follows (search results open and say so); ImageTrend's
+  quick answers are buttons that open their topic and question, and its
+  "see also" links are links a keyboard reaches that open the question they
+  name without leaving the page; and all three pass axe-core. **Back links:**
+  on every standalone page that links to `index.html#back`, that link is at
+  least 44×44 (one not on screen yet carries the same rule), and so is the
+  protocol viewer's Back button.
   **PCS badges:** each row's badge matches `PCS_DATA` (PCS NEEDED, NO PCS,
   SEE NOTE, none for AMR stations); the rule is a plain badge on a plain row
   and the exceptions are filled badges on tinted rows, No PCS and SEE NOTE
@@ -469,7 +482,7 @@ Grouped by the property being defended:
 | A6 | `aemt-check.js` is loaded and precached |
 | A7 | The tab: title and dates, labelled search, the rules, eight browse sections, search results and status line, Try chips, a misspelling, an unknown drug, a likely antibiotic, Show all, clearing the search |
 | A8 | The caller's list on the page: add, remove, clear, the verdict and its reason, and focus kept for keyboard users |
-| A9 | The ways in: the first full-width tile under On shift on Home, the Hosp Meds banner, badges (read out with the card) and drug page, More → On shift, the header search; Hosp Meds stays lit; Back returns; the address keeps `#aemt` |
+| A9 | The ways in: the first full-width tile under On shift on Home, the Hosp Meds banner, badges (read out with the card, after the words on screen, and a starred one as "only under a condition") and drug page, More → On shift, the header search; Hosp Meds stays lit; Back returns; the address keeps `#aemt` |
 | A10 | 320, 390, 820 and 1366 px with every list open, results and a caller's list: no sideways scroll, nothing cut off, tap targets 32 px or more, no errors |
 | A11 | axe-core finds no violation on the tab (lists open; results and list; a close spelling) or on Hosp Meds |
 

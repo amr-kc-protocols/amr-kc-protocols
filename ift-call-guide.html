@@ -17,7 +17,7 @@
 :root{
   --bg:#ffffff;--surface:#ffffff;--surface2:#f4f6f9;--border:#e2e6ec;
   --teal:#173a68;--teal2:#1b63c4;--white:#152238;--gray:#66707c;--dim:#f1f4f8;
-  --danger:#dc2626;--danger-bg:#fdecec;--warn:#a1590b;--warn-bg:#fef3e2;--info-bg:#eaf4fc;
+  --danger:#b91c1c;--danger-bg:#fdecec;--warn:#a1590b;--warn-bg:#fef3e2;--info-bg:#eaf4fc;
   --emt:#15803d;--emt-bg:#eafbf1;--aemt:#1d4ed8;--aemt-bg:#eaf1fd;--pm:#6d28d9;--pm-bg:#f3ecfd;
   --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --mono:'IBM Plex Sans',sans-serif;
@@ -34,16 +34,16 @@ letter-spacing:0.08em;text-transform:uppercase;color:var(--teal2);text-decoratio
 .hdr-title{font-size:20px;font-weight:700;margin-top:6px}
 .hdr-sub{font-size:12px;color:var(--gray);margin-top:3px;line-height:1.5}
 .sw{margin-top:12px;position:relative}
-#srch{width:100%;height:42px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;
-color:var(--white);font-family:var(--sans);font-size:15px;padding:0 38px 0 36px;outline:none;-webkit-appearance:none;transition:border-color 0.15s}
+#srch{width:100%;height:44px;background:var(--dim);border:1.5px solid var(--border);border-radius:8px;
+color:var(--white);font-family:var(--sans);font-size:15px;padding:0 46px 0 36px;outline:none;-webkit-appearance:none;transition:border-color 0.15s}
 #srch:focus{border-color:var(--teal)}
 #srch::placeholder{color:var(--gray)}
 .si{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gray);font-size:15px;pointer-events:none}
-#sc{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--gray);font-size:16px;cursor:pointer;display:none;line-height:1;padding:6px}
+#sc{position:absolute;right:0;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--gray);font-size:18px;cursor:pointer;display:none;width:44px;height:44px;line-height:44px;text-align:center;padding:0}
 
 .tabs{display:flex;gap:6px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab-btn{flex-shrink:0;padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);
+.tab-btn{flex-shrink:0;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--border);
 background:var(--dim);color:var(--gray);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)}
 .tab-btn.on{border-color:var(--teal);color:#fff;background:var(--teal)}
 
@@ -71,6 +71,8 @@ background:var(--dim);color:var(--gray);font-size:12px;font-weight:600;cursor:po
 .callout.info .callout-t{color:var(--teal2)}
 .callout-b{font-size:13px;line-height:1.6;color:var(--white)}
 .jumplink{display:inline-flex;align-items:center;gap:5px;color:var(--teal2);text-decoration:none;font-weight:600}
+/* A jump link on a line of its own is a 44 px target; one inside a sentence stays text-sized */
+.jumplink.solo{display:flex;width:max-content;min-height:44px}
 
 /* Responsibility split */
 .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -84,7 +86,10 @@ background:var(--dim);color:var(--gray);font-size:12px;font-weight:600;cursor:po
 /* Call-type list */
 .cat-block{margin-bottom:6px}
 .call{margin:0 12px 6px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
-.call-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+/* The header is a real button, so it takes Tab, Enter and Space and says whether it is open */
+.call-hdr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:12px 14px;cursor:pointer;
+background:none;border:0;color:inherit;font:inherit;text-align:left}
+.call-hdr:focus-visible{outline:2px solid var(--teal2);outline-offset:-2px;border-radius:10px}
 .call-name{flex:1;font-size:14px;font-weight:600;line-height:1.3}
 .badge{flex-shrink:0;padding:3px 8px;border-radius:4px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:0.04em}
 .badge.als{background:var(--pm-bg);color:var(--pm);border:1px solid var(--pm)}
@@ -124,21 +129,26 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
 .footer-note{margin:24px 16px 0;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:11px;color:var(--gray);line-height:1.7;text-align:center}
 .footer-note a{color:var(--teal2);text-decoration:none;font-weight:600}
 </style>
+<style>
+/* The way back to the Field Guide is a 44 px target on every page */
+:where(a[href$="index.html#back"]){display:inline-flex}
+a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;align-items:center}
+</style>
 </head>
 <body>
 
-<a class="backlink" href="index.html#back">&#x2190; Field Guide</a>
-<div id="hdr">
-  <div class="hdr-title">IFT Call Guide</div>
+<nav aria-label="Back"><a class="backlink" href="index.html#back">&#x2190; Field Guide</a></nav>
+<header id="hdr">
+  <h1 class="hdr-title">IFT Call Guide</h1>
   <div class="hdr-sub">How to run &amp; document the transfers you'll see in KC &mdash; logistics, monitoring, and charting</div>
   <div class="sw">
     <span class="si">&#x2315;</span>
-    <input id="srch" type="text" placeholder="Search a call type&hellip; (STEMI, ECMO, dialysis)" autocomplete="off">
-    <button id="sc">&times;</button>
+    <input id="srch" type="text" placeholder="Search a call type&hellip; (STEMI, ECMO, dialysis)" autocomplete="off" aria-label="Search call types">
+    <button id="sc" type="button" aria-label="Clear search">&times;</button>
   </div>
-</div>
+</header>
 
-<div id="main">
+<main id="main">
   <div class="tabs">
     <button class="tab-btn on" data-tab="howto">How-To</button>
     <button class="tab-btn" data-tab="calls">Call Types</button>
@@ -155,7 +165,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
     physician's written orders, those control. Charting steps reference the
     <a href="imagetrend-job-aid.html">ImageTrend Job Aid</a>.
   </div>
-</div>
+</main>
 
 <script>
 function $(id){ return document.getElementById(id); }
@@ -248,7 +258,7 @@ function renderHowto(){
      + '<li>For a treated-and-transported patient, complete the <b>ABA</b> (Ambulance Billing Authorization) worksheet.</li>'
      + '</ul>'
      + '<div style="margin-top:10px;font-size:12.5px;color:var(--gray);line-height:1.6">Need the disposition combo, the ABA signature path, or how to fix a validation rule? '
-     + '<a class="jumplink" href="imagetrend-job-aid.html">Open the ImageTrend Job Aid &#x203A;</a></div>'
+     + '<a class="jumplink solo" href="imagetrend-job-aid.html">Open the ImageTrend Job Aid &#x203A;</a></div>'
      + '</div>';
   h += '<div class="callout"><div class="callout-t">If it wasn\'t documented, it didn\'t happen</div>'
      + '<div class="callout-b">Chart objectively, use the patient\'s own words in quotes, and note relevant negatives. '
@@ -508,11 +518,11 @@ var CALLS = [
 
 function callHtml(c,q,open){
   var h = '<div class="call'+(open?' open':'')+'" data-call="'+esc(c.name)+'">';
-  h += '<div class="call-hdr" data-toggle-call>';
-  h += '<div class="call-name">'+hl(c.name,q)+'</div>';
+  h += '<button type="button" class="call-hdr" data-toggle-call aria-expanded="'+(open?'true':'false')+'">';
+  h += '<span class="call-name">'+hl(c.name,q)+'</span>';
   if(c.urgent) h += '<span class="badge urgent">URGENT</span>';
   h += lvl(c.lvl);
-  h += '<div class="call-chevron">&#x203A;</div></div>';
+  h += '<span class="call-chevron" aria-hidden="true">&#x203A;</span></button>';
   h += '<div class="call-body">';
   h += '<div class="call-field"><div class="call-field-l">Why the transfer</div><div class="call-field-v">'+hl(c.why,q)+'</div></div>';
   if(c.run) h += '<div class="call-field"><div class="call-field-l">What’s running</div><div class="call-field-v">'+hl(c.run,q)+'</div></div>';
@@ -522,7 +532,7 @@ function callHtml(c,q,open){
   if(c.doc){ h += '<div class="call-field"><div class="call-field-l doc">Document</div><div class="call-field-v"><ul>';
     c.doc.forEach(function(d){ h += '<li>'+hl(d,q)+'</li>'; }); h += '</ul></div></div>'; }
   if(c.urgent) h += '<div class="urgent-note">&#9888; Non-emergent response &mdash; time-critical patient.</div>';
-  if(c.train) h += '<div class="call-field"><a class="jumplink" href="'+esc(c.train)+'">Full training &#x2192;</a></div>';
+  if(c.train) h += '<div class="call-field"><a class="jumplink solo" href="'+esc(c.train)+'">Full training &#x2192;</a></div>';
   h += '</div></div>';
   return h;
 }
@@ -608,7 +618,11 @@ document.addEventListener('click', function(ev){
   }
 
   var toggle = ev.target.closest('[data-toggle-call]');
-  if(toggle){ toggle.closest('.call').classList.toggle('open'); return; }
+  if(toggle){
+    var open = toggle.closest('.call').classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return;
+  }
 });
 
 $('srch').addEventListener('input', function(){
