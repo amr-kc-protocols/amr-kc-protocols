@@ -89,6 +89,8 @@ async function open(sharing = true) {
     if (m.type() === "error" && !/net::ERR/.test(m.text())) page._errs.push("CONSOLE:" + m.text());
   });
   await page.addInitScript(STUB, sharing);
+  // The page's own jsPDF would replace the stub when it loads
+  await page.route("**/jspdf.umd.min.js", r => r.fulfill({ body: "", contentType: "text/javascript" }));
   await page.goto("http://127.0.0.1:8098/immunization-forms.html", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => typeof openForm === "function");
   return page;

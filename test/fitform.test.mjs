@@ -63,6 +63,8 @@ const STUB = () => {
 
 async function open(page) {
   await page.addInitScript(STUB);
+  // The page's own jsPDF would replace the stub when it loads
+  await page.route("**/jspdf.umd.min.js", r => r.fulfill({ body: "", contentType: "text/javascript" }));
   await page.goto("http://127.0.0.1:8097/immunization-forms.html", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => typeof openForm === "function");
 }

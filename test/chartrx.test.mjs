@@ -1022,7 +1022,7 @@ console.log('\nD9 nothing is ever taken away');
   ok('D9 and the summary still points to what is next', (await p.locator('.goals li').count()) > 0);
   await p.context().close(); }
 
-/* ── E — AEMT scope check and the final tests ───────────────────────── */
+/* ── E — AEMT scope quiz and the final tests ───────────────────────── */
 const AEMT = JSON.parse(await readFile(join(ROOT, 'chart-rx/aemt-scope.json'), 'utf8'));
 const AQ = AEMT.questions;
 console.log('\nE1 AEMT scope bank');
@@ -1100,7 +1100,7 @@ console.log('\nE2 two tracks, separate progress');
 { const p = await open({ w: 1280, h: 900 }); await p.goto(ORIGIN + '/index.html'); await p.waitForTimeout(800);
   await p.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find(x => /^More/.test((x.textContent || '').trim())); if (b) b.click(); });
   await p.waitForTimeout(400);
-  ok('E2 the Field Guide lists the AEMT Scope Check', (await p.locator('a[href="chart-rx.html#aemt"]').count()) >= 1);
+  ok('E2 the Field Guide lists the AEMT Scope Quiz', (await p.locator('a[href="chart-rx.html#aemt"]').count()) >= 1);
   await p.context().close(); }
 
 console.log('\nE3 the final tests');

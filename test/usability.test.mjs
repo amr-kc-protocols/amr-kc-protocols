@@ -25,6 +25,7 @@
  *       pink URGENT badge, which was 4.2:1, now 5.7:1).
  *   B1. The "← Field Guide" link back into the guide was as small as 83 x 16
  *       px on some pages. On every standalone page it is at least 44 x 44,
+ *       with its label on one line (the Ventilator Simulator's broke in two),
  *       and so is the protocol PDF viewer's Back button.
  *   P1. PCS badges. 74 of 86 door-code rows carried the same red PCS badge, so
  *       the 12 rows that are different (three No PCS, nine that depend on
@@ -325,12 +326,26 @@ console.log('\nB1 back links');
     await page(p, f);
     const links = await p.$$eval('a[href$="index.html#back"]', els => els.map(a => {
       const r = a.getBoundingClientRect(), s = getComputedStyle(a);
-      return r.width && r.height ? { shown: true, w: Math.round(r.width), h: Math.round(r.height) }
+      // Its words on one line: the simulator's "← Back" used to break in two
+      const range = document.createRange(); range.selectNodeContents(a);
+      const lines = new Set([...range.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size;
+      return r.width && r.height ? { shown: true, w: Math.round(r.width), h: Math.round(r.height), lines }
         // One not on screen yet (a results screen) carries the same rule
         : { shown: false, w: parseFloat(s.minWidth) || 0, h: parseFloat(s.minHeight) || 0 };
     }));
     ok(`B1 ${f}: back link is at least 44 x 44`, links.length > 0 && links.every(l => l.w >= 44 && l.h >= 44), JSON.stringify(links));
+    ok(`B1 ${f}: and its label is on one line`, links.every(l => !l.shown || l.lines === 1), JSON.stringify(links));
   }
+  // The simulator's header is the most crowded: on a 320 px phone too
+  { const q = await newPage(320, 640); await page(q, 'vent-ltv1200.html');
+    const v = await q.evaluate(() => { const a = document.querySelector('.back-btn'), b = document.querySelector('.sim-badge');
+      const range = document.createRange(); range.selectNodeContents(a);
+      return { lines: new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top))).size,
+               h: Math.round(a.getBoundingClientRect().height), badge: Math.round(b.getBoundingClientRect().right),
+               side: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    ok('B1 vent-ltv1200.html at 320 px: "← Back" on one line, 44 px tall', v.lines === 1 && v.h >= 44, JSON.stringify(v));
+    ok('B1 vent-ltv1200.html at 320 px: EDU ONLY still on screen, nothing scrolls sideways', v.badge <= 320 && v.side <= 0, JSON.stringify(v));
+    await q.context().close(); }
   await page(p, 'protocols.html');
   const bk = await p.$eval('#back', b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
   ok('B1 protocols.html: Back is at least 44 x 44', bk[0] >= 44 && bk[1] >= 44, bk.join('x'));

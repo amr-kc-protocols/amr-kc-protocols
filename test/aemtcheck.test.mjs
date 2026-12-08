@@ -333,6 +333,12 @@ console.log('\nA9 the ways in');
     const list = l && l.nextElementSibling; const c = list && list.firstElementChild;
     return c ? c.getAttribute('data-goto') : null; });
   ok('A9 More → On shift opens with AEMT Check', first === 'aemt', first);
+  // The lookup and the quiz used to be "AEMT Check" and "AEMT Scope Check", one word apart
+  const titles = await p.$$eval('.more-card', els => els.map(c => [c.getAttribute('data-goto') || c.getAttribute('href'),
+    c.querySelector('.more-card-title').textContent]));
+  const named = t => titles.filter(([, n]) => /AEMT Check|Scope Check/i.test(n)).map(([h]) => h);
+  ok('A9 only the lookup is called AEMT Check', named().join() === 'aemt', JSON.stringify(named()));
+  ok('A9 the practice test is the AEMT Scope Quiz', titles.some(([h, n]) => h === 'chart-rx.html#aemt' && n === 'AEMT Scope Quiz'), JSON.stringify(titles.filter(([h]) => /chart-rx/.test(h))));
   await p.context().close(); }
 
 /* A10 — layout */
