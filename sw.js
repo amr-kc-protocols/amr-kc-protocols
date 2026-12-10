@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v119';
+const CACHE = 'amrkc-2026-v120';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -51,6 +51,9 @@ const ASSETS = [
   './new-hire-exam.html', './new-hire-exam-bank.js',
   // AEMT Midterm Practice: original questions on the midterm's 20 chapters
   './aemt-practice.html', './aemt-practice-bank.js',
+  // Independence 911 Quiz: the follow-up to the Independence mutual-aid class;
+  // the bank is a separate file, and both have to be here to run offline
+  './independence-quiz.html', './independence-quiz-bank.js',
   // AEMT Check — the dispatch level of care lists, for index.html#aemt
   './aemt-check.js',
   // Certificates are made on the device, so the PDF library has to be here offline too
