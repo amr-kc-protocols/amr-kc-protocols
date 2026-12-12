@@ -78,12 +78,13 @@ Approved by the Medical Director, Dr. Ameet Deshmukh, MD. The revisions are in e
 
 ### Addition after approval (December 2026): V-17A, AHA 2025 LVAD guidance
 
-Requested by the protocol owner and added after the December 1 approval. It is **pending Medical Director approval**, and page 179 says so.
+Requested by the protocol owner and added after the December 1 revision. **Approved by the Medical Director**; page 179 says so. AMR units do not carry a Doppler, so the pages say to use the cuff if it reads or the arterial line if one is in place, and otherwise to rely on the other perfusion signs.
 
 | Where | What changed |
 |---|---|
-| p.179 (new) | **V-17A Supplement, LVAD — Unresponsive Patient** (all levels). It follows the 2025 AHA Guidelines, Part 10. Judge perfusion, not pulse: perfusion is adequate with normal skin color and temperature, normal capillary refill, MAP >50 mm Hg (Doppler or arterial line if the cuff fails), or ETCO2 >20 mm Hg. With impaired perfusion, start compressions immediately, while a second provider checks the device (hum, alarm, driveline, power). Defibrillate VF/pVT as usual; never disconnect the driveline. With adequate perfusion, do not compress. Contact the LVAD center and DMO early. |
-| p.104 | The first V-17A critical note now says a missing pulse or cuff BP alone is not arrest, lists the perfusion signs, and links to p.179. |
+| p.179 (new) | **V-17A Supplement, LVAD — Unresponsive Patient** (all levels). It follows the 2025 AHA Guidelines, Part 10. Judge perfusion, not pulse: perfusion is adequate with normal skin color and temperature, normal capillary refill, MAP >50 mm Hg (cuff, or arterial line if in place; no Doppler is carried), or ETCO2 >20 mm Hg. With impaired perfusion, start compressions immediately, while a second provider checks the device (hum, alarm, driveline, power). Defibrillate VF/pVT as usual; never disconnect the driveline. With adequate perfusion, do not compress. Contact the LVAD center and DMO early. |
+| p.103 | V-17A equipment: "Doppler device if available" now reads "Doppler: not carried on AMR units. Judge perfusion by signs", with a link to p.179. |
+| p.104 | The first V-17A critical note now says a missing pulse or cuff BP alone is not arrest, lists the perfusion signs (MAP by cuff or arterial line; no Doppler is carried), and links to p.179. |
 | p.5 | New contents row: Section V, Procedure Supplement, V-17A, p.179. Viewer entry in `protocols-index.js` (`V-17A Suppl.`, so it does not take over the V-17A video link). |
 
 **Strength of evidence**, as printed on p.179: compressions for an unresponsive LVAD patient with impaired perfusion are AHA 2025 Class 1, Level C-LD. Starting compressions immediately while assessing the device is "may be reasonable" (Class 2b). AHA notes that no study shows an LVAD algorithm improves outcomes, and no study reported dislodgement after compressions. The MAP 50 and ETCO2 20 thresholds are expert consensus from the 2017 AHA scientific statement (Peberdy et al., Circulation 2017;135:e1115–e1134).
