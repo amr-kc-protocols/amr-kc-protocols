@@ -76,6 +76,21 @@ Approved by the Medical Director, Dr. Ameet Deshmukh, MD. The revisions are in e
 - **KBEMS list version:** this update relies on the June 6, 2025 list, which appeared in a Board packet. The October 2025 Board added IV acetaminophen for the AEMT. Confirm the current list on ksbems.org.
 - **Midazolam IM dose for behavioral sedation:** 5 mg IM, the same as the seizure IM dose. Confirm with the Medical Director.
 
+### Addition after approval (December 2026): V-17A, AHA 2025 LVAD guidance
+
+Requested by the protocol owner and added after the December 1 revision. **Approved by the Medical Director**; page 179 says so. AMR units do not carry a Doppler, so the pages say to use the cuff if it reads or the arterial line if one is in place, and otherwise to rely on the other perfusion signs.
+
+| Where | What changed |
+|---|---|
+| p.179 (new) | **V-17A Supplement, LVAD — Unresponsive Patient** (all levels). It follows the 2025 AHA Guidelines, Part 10. Judge perfusion, not pulse: perfusion is adequate with normal skin color and temperature, normal capillary refill, MAP >50 mm Hg (cuff, or arterial line if in place; no Doppler is carried), or ETCO2 >20 mm Hg. With impaired perfusion, start compressions immediately, while a second provider checks the device (hum, alarm, driveline, power). Defibrillate VF/pVT as usual; never disconnect the driveline. With adequate perfusion, do not compress. Contact the LVAD center and DMO early. |
+| p.103 | V-17A equipment: "Doppler device if available" now reads "Doppler: not carried on AMR units. Judge perfusion by signs", with a link to p.179. |
+| p.104 | The first V-17A critical note now says a missing pulse or cuff BP alone is not arrest, lists the perfusion signs (MAP by cuff or arterial line; no Doppler is carried), and links to p.179. |
+| p.5 | New contents row: Section V, Procedure Supplement, V-17A, p.179. Viewer entry in `protocols-index.js` (`V-17A Suppl.`, so it does not take over the V-17A video link). |
+
+**Strength of evidence**, as printed on p.179: compressions for an unresponsive LVAD patient with impaired perfusion are AHA 2025 Class 1, Level C-LD. Starting compressions immediately while assessing the device is "may be reasonable" (Class 2b). AHA notes that no study shows an LVAD algorithm improves outcomes, and no study reported dislodgement after compressions. The MAP 50 and ETCO2 20 thresholds are expert consensus from the 2017 AHA scientific statement (Peberdy et al., Circulation 2017;135:e1115–e1134).
+
+**Check before publishing:** cpr.heart.org and ahajournals.org could not be read from this environment, so the recommendation wording, the Class 1/C-LD grade (from the Part 1 executive summary) and the algorithm thresholds come from published excerpts of the AHA documents, not the full text. Check them against Part 10 (doi:10.1161/CIR.0000000000001380) and the AHA durable LVAD algorithm before release. The Class 2b grade follows from AHA's fixed wording ("may be reasonable"); its level of evidence was not confirmed and is not printed.
+
 ---
 
 ## A. Contradictions where the PDF already says which side wins

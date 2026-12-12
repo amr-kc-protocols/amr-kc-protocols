@@ -68,6 +68,7 @@ var PROTOCOLS = [
 {"c": "V-15", "t": "Synchronized Cardioversion", "s": "v", "p": 101, "y": 191},
 {"c": "V-16", "t": "Transcutaneous Pacing", "s": "v", "p": 102, "y": 302},
 {"c": "V-17", "t": "Specialty Device Monitoring: LVAD, Chest Tube, Arterial Line", "s": "v", "p": 103, "y": 407},
+{"c": "V-17A Suppl.", "t": "LVAD — Unresponsive Patient (AHA 2025)", "s": "v", "p": 179, "y": 724},
 {"c": "V-18", "t": "OPA and NPA Insertion", "s": "v", "p": 107, "y": 691},
 {"c": "V-19", "t": "iGel Supraglottic Airway (SGA)", "s": "v", "p": 108, "y": 729},
 {"c": "V-20", "t": "Glucometry (Blood Glucose Measurement)", "s": "v", "p": 109, "y": 708},
