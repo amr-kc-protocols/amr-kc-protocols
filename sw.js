@@ -54,6 +54,9 @@ const ASSETS = [
   // Independence 911 Quiz: the follow-up to the Independence mutual-aid class;
   // the bank is a separate file, and both have to be here to run offline
   './independence-quiz.html', './independence-quiz-bank.js',
+  // The Economics of EMS: the page, its lessons and its calculators are three
+  // files, and all three have to be here for a lesson or the Lab to open offline
+  './economics-of-ems.html', './economics-of-ems-content.js', './economics-of-ems-calc.js',
   // AEMT Check — the dispatch level of care lists, for index.html#aemt
   './aemt-check.js',
   // Certificates are made on the device, so the PDF library has to be here offline too

@@ -337,6 +337,32 @@ These suites live here:
   header keeps Back, LEVELS, sound and EDU ONLY on a 320 px screen; a level's
   card has no second "‹ Level Select" (the header's LEVELS opens the
   chooser); and an academy mission's "‹ Back to Academy" is 44 px.
+- **`economics.test.mjs`** — The Economics of EMS. **Calculations:**
+  every known value in the course specification, to ±0.001 on ratios and
+  ±$0.01 on dollars: the revenue waterfall ($410), payer mix (NRT $520;
+  $450 and −$70,000 after a 10-point shift), urban and rural readiness gaps,
+  TUHU 0.333 with WUHU 0.416667 and 0.75, PUHU 2.125 and 2.208333, $138.13
+  per unit hour, break-even TUHU 0.290520 and the 15% target 0.341788 (4 and
+  5 whole trips, $195.37 short at capacity), and the wage case at −$20,000,
+  −$140,000 and +$60,000. **Rules:** blank, negative and fractional counts
+  refused with a message; zero denominators N/A; margin at least 0 and below
+  100%; workload no more than 100%; payer shares within 0.01 point of 100 and
+  normalized only on request; half-up rounding. **Content:** nine lessons
+  with their times, each with an example or interaction and an explained
+  check; the 15 questions and the answer key B C C A C B C D A B B C A D B,
+  with a formula for every calculation; the glossary; sources [1]–[10], every
+  citation pointing at one. Nothing presented as true calls TUHU a percent
+  busy, says rural always costs more per trip, makes 60–70% workload a hard
+  threshold, calls lifestyle moral hazard, calls EBITDA cash or profit, or
+  says a PCS guarantees payment. **In a browser:** the landing page,
+  Previous / Contents / Next on every lesson, Glossary and Sources and back,
+  citations, checks, every calculator (errors, N/A, Normalize, presets, the
+  slider by keyboard), the assessment (11 of 15 fails, 12 passes, reshuffled
+  options with stable ids, review, retake, a run surviving a reload,
+  completion), progress across a reload under `amrkc_economics_v1` with no
+  Lab numbers in it, Reset clearing that key only, storage refused, no
+  sideways scroll at 375 and 1280 px, the Lab side by side on a desktop,
+  axe-core on 18 screens, and the More card and offline cache.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 

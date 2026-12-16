@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<!--
+  The Economics of EMS · AMR KC Field Guide
+  A self-paced learning module: nine lessons, the Economics Lab (six
+  calculators and a sensitivity panel), a 15-question assessment, a glossary
+  and the sources. About 50-65 minutes. Not a CE course.
+
+  Lessons, questions, glossary and sources live in economics-of-ems-content.js;
+  the math lives in economics-of-ems-calc.js (pure functions, tested in
+  test/economics.test.mjs). Edit those files, not this one.
+
+  Routes (the hash): #home, #lesson/1-9, #lab, #lab/<calculator>[/<preset>],
+  #assessment, #results, #review, #glossary, #sources[/n].
+
+  Stored on the device (localStorage "amrkc_economics_v1"): lessons opened,
+  knowledge checks answered, the latest step, the assessment in progress, the
+  last and best results, and the date the course was completed. Numbers typed
+  into the Lab are never stored. "Reset my progress" clears this key only.
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Economics of EMS">
+<meta name="theme-color" content="#0056a2">
+<meta name="description" content="The Economics of EMS: why EMS costs what it costs, how an agency is paid, the metrics leaders use, break-even and business cases, and why clinical quality and safety come first. Nine lessons, an Economics Lab and a final assessment.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>The Economics of EMS · AMR KC 2026</title>
+<link rel="stylesheet" href="quiz-kit.css">
+<style>
+  :root{--eco-rev:#0056a2;--eco-cost:#f47230;--eco-neutral:#8a96a6;--eco-grid:#e6ebf1;--eco-warn:#8a4b00;--eco-warn-bg:#fff4e5}
+  .eco-main{max-width:760px}
+  .eco-main.eco-wide{max-width:1120px}
+  a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px}
+  [tabindex="-1"]:focus{outline:none}
+  .eco-h1{font-size:24px;line-height:1.2;margin:2px 0 10px;outline:none;letter-spacing:-.01em}
+  .qk-hero h1{outline:none}
+  .eco-eyebrow{font-family:var(--qk-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--qk-muted)}
+  .qk-card h2{font-size:18px;line-height:1.3;margin:0 0 8px}
+  .qk-card p{margin:0 0 10px}
+  .qk-card > :last-child{margin-bottom:0}
+  .eco-kind{display:inline-block;font-family:var(--qk-mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;margin-bottom:8px;background:var(--qk-surface2);border:1px solid var(--qk-line);color:var(--qk-muted)}
+  .eco-card-evidence{border-left:5px solid var(--qk-accent)}
+  .eco-card-evidence .eco-kind{color:var(--qk-accent)}
+  .eco-card-example{border-left:5px solid #b7791f}
+  .eco-card-example .eco-kind{color:#8a5a00}
+  .eco-card-try{border-left:5px solid #6d28d9}
+  .eco-card-try .eco-kind{color:#6d28d9}
+  .eco-card-guard,.eco-guard{border-left:5px solid var(--qk-no)}
+  .eco-card-guard .eco-kind,.eco-guard .eco-kind{color:var(--qk-no)}
+  .eco-card-lab{border-left:5px solid var(--qk-ok)}
+  .eco-card-lab .eco-kind{color:var(--qk-ok)}
+  .eco-small{font-size:13.5px;color:var(--qk-muted)}
+  .eco-callout{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:10px 12px;font-size:14.5px}
+  .eco-list{margin:0 0 10px;padding-left:22px}
+  .eco-list li{margin:5px 0}
+  .eco-dl{margin:0 0 10px}
+  .eco-dl dt{font-weight:750;margin-top:10px}
+  .eco-dl dt:first-child{margin-top:0}
+  .eco-dl dd{margin:2px 0 0}
+  .eco-cite{color:var(--qk-accent);font-weight:700;font-size:.88em;text-decoration:none;white-space:nowrap}
+  .eco-cite:hover{text-decoration:underline}
+  .eco-src{font-size:13px;color:var(--qk-muted);margin-top:10px}
+  .eco-formulas{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:10px 12px;font-family:var(--qk-mono);font-size:13px}
+  .eco-formulas p{margin:4px 0}
+  .eco-lablink{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--qk-accent);text-decoration:none}
+  .eco-lablink:hover{text-decoration:underline}
+  .eco-labp{margin:6px 0 0}
+
+  /* course navigation */
+  .eco-sub{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .eco-sub a,.eco-labnav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--qk-line);
+    background:var(--qk-surface);color:var(--qk-accent);font-weight:650;font-size:13.5px;text-decoration:none}
+  .eco-sub a[aria-current="page"],.eco-labnav a[aria-current="page"]{background:var(--qk-accent);border-color:var(--qk-accent);color:#fff}
+  .eco-labnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .eco-backto{display:inline-flex;margin:0 0 12px}
+  .eco-foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:18px 0 0}
+  .eco-foot .qk-btn{font-size:14.5px;padding:8px 10px;text-align:center}
+  .eco-foot .eco-off{visibility:hidden}
+
+  /* landing */
+  .eco-lessons{list-style:none;margin:0;padding:0}
+  .eco-lrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;border-top:1px solid var(--qk-line);color:var(--qk-ink);text-decoration:none}
+  .eco-lessons li:first-child .eco-lrow{border-top:0}
+  .eco-num{flex-shrink:0;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--qk-surface2);border:1px solid var(--qk-line);font-weight:800;font-size:14px}
+  .eco-lrow.done .eco-num{background:var(--qk-ok);border-color:var(--qk-ok);color:#fff}
+  .eco-lrow.seen .eco-num{border:2px solid var(--qk-accent);color:var(--qk-accent)}
+  .eco-ltitle{flex:1;min-width:0;font-weight:650;line-height:1.3}
+  .eco-lmeta{display:block;font-size:12.5px;color:var(--qk-muted);font-weight:500;margin-top:2px}
+  .eco-chev{color:var(--qk-muted);font-size:20px;flex-shrink:0}
+  .eco-crit{list-style:none;margin:0;padding:0}
+  .eco-crit li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14.5px}
+  .eco-crit i{font-style:normal;font-weight:800;flex-shrink:0;width:22px;text-align:center}
+  .eco-crit .yes i{color:var(--qk-ok)}
+  .eco-crit .no i{color:var(--qk-muted)}
+  .eco-links{list-style:none;margin:0;padding:0}
+  .eco-links a{display:flex;align-items:center;min-height:48px;border-top:1px solid var(--qk-line);color:var(--qk-accent);font-weight:650;text-decoration:none}
+  .eco-links li:first-child a{border-top:0}
+  .eco-objectives{margin:0;padding-left:22px;font-size:14.5px}
+  .eco-objectives li{margin:5px 0}
+
+  /* statuses: an icon and words, never color alone */
+  .eco-status{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14px;margin:0 0 10px}
+  .eco-status i{font-style:normal;font-weight:800;flex-shrink:0}
+  .eco-status.ok{background:var(--qk-ok-bg);color:var(--qk-ok)}
+  .eco-status.warn{background:var(--eco-warn-bg);color:var(--eco-warn)}
+  .eco-status.no{background:var(--qk-no-bg);color:var(--qk-no)}
+  .eco-status.info{background:var(--qk-surface2);color:var(--qk-ink);border:1px solid var(--qk-line)}
+
+  /* tables */
+  .eco-table-wrap{overflow-x:auto;margin:0 0 10px;-webkit-overflow-scrolling:touch}
+  .eco-table-wrap:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px}
+  .eco-table{border-collapse:collapse;width:100%;font-size:14px}
+  .eco-table caption{text-align:left;font-weight:700;font-size:13px;color:var(--qk-muted);padding-bottom:6px}
+  .eco-table th,.eco-table td{border-bottom:1px solid var(--qk-line);padding:7px 8px;text-align:left;vertical-align:top}
+  .eco-table thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--qk-muted);vertical-align:bottom}
+  .eco-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .eco-table tr.total th,.eco-table tr.total td{font-weight:800;border-top:2px solid var(--qk-ink)}
+  .eco-data{margin-top:8px}
+  .eco-data summary,.eco-pnl summary{cursor:pointer}
+  .eco-data summary{display:flex;align-items:center;min-height:44px;font-weight:650;font-size:14px;color:var(--qk-accent)}
+  .eco-data[open] summary{margin-bottom:4px}
+
+  /* charts */
+  .eco-fig{margin:12px 0 0}
+  .eco-fig figcaption{font-weight:700;font-size:14px;margin-bottom:8px}
+  .eco-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--qk-muted);margin:0 0 8px}
+  .eco-legend span{display:inline-flex;align-items:center;gap:6px}
+  .eco-sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+  .eco-sw.c-hollow{background:#fff;border:1.5px solid var(--eco-rev)}
+  .eco-sw-dash{width:18px;height:0;border-radius:0;border-top:2px dashed #5f6b78}
+  .eco-sw-cap{background:rgba(95,107,120,.18);border:1px dashed #5f6b78}
+  .eco-sw-dia{width:10px;height:10px;border-radius:0;background:var(--eco-rev);transform:rotate(45deg);margin:0 2px}
+  .eco-bar-row{margin:0 0 9px}
+  .eco-bar-lab{font-size:13px;margin-bottom:2px}
+  .eco-bar-track{display:flex;align-items:center;min-height:22px}
+  .eco-bar-track i{display:block;height:20px;border-radius:4px;flex-shrink:0}
+  .eco-bar-track i.base{border-radius:0 4px 4px 0}
+  .eco-bar-track b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:6px}
+  .eco-bar-row.strong .eco-bar-lab{font-weight:750}
+  .c-rev{background:var(--eco-rev)} .c-cost{background:var(--eco-cost)} .c-neutral{background:var(--eco-neutral)}
+  .eco-div-row{margin:0 0 10px}
+  .eco-div-head{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+  .eco-div-head b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .eco-div-track{position:relative;height:20px;margin-top:3px;background:linear-gradient(var(--qk-muted),var(--qk-muted)) center/1px 100% no-repeat}
+  .eco-div-track i{position:absolute;top:3px;height:14px;border-radius:4px}
+  .eco-div-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--qk-muted);margin:2px 0 12px}
+  .eco-tl-row{margin:0 0 12px}
+  .eco-tl-head{font-size:13.5px;margin-bottom:4px}
+  .eco-tl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+  .eco-tl i{display:block;height:26px;border-radius:3px;border:1.5px solid var(--eco-rev);background:#fff}
+  .eco-tl i.busy{background:var(--eco-rev)}
+  .eco-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--qk-muted);margin-top:2px}
+  .eco-prop{display:flex;height:24px;border:1.5px solid var(--eco-rev);border-radius:5px;background:#fff;overflow:hidden}
+  .eco-prop i{display:block;background:var(--eco-rev)}
+  .eco-chart{width:100%;min-height:280px}
+  .eco-svg{display:block;font-family:var(--qk-font)}
+  .eco-svg text{font-size:12px;fill:var(--qk-ink)}
+  .eco-svg .muted{fill:var(--qk-muted)}
+  .eco-svg .grid{stroke:var(--eco-grid);stroke-width:1}
+  .eco-svg .axis{stroke:#aab4c1;stroke-width:1}
+  .eco-readout{font-size:14px;margin:6px 0 0;min-height:2.6em}
+  .eco-range{display:block;width:100%;height:44px;margin:0;accent-color:var(--qk-accent)}
+  .eco-explore label{display:block;font-weight:650;font-size:14px;margin-top:8px}
+
+  /* lesson figures */
+  .eco-market{display:grid;gap:12px;margin-top:8px}
+  .eco-panel{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:10px 12px}
+  .eco-panel h3{font-size:14.5px;margin:0 0 6px}
+  .eco-panel svg{display:block;width:100%;max-width:320px;height:auto;margin:0 auto}
+  .eco-panel svg text{font-size:11px;fill:var(--qk-ink)}
+  .eco-flow{display:grid;gap:6px}
+  .eco-flow div{background:#fff;border:1px solid var(--qk-line);border-radius:8px;padding:7px 9px;font-size:13.5px}
+  .eco-flow .to{background:none;border:0;padding:0;text-align:center;color:var(--qk-muted);font-weight:800}
+  .eco-flow .clin{border:2px solid var(--qk-ok);font-weight:650}
+  .eco-matrix{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .eco-matrix .rowh{grid-column:1 / -1;font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--qk-muted);margin-top:6px}
+  .eco-matrix .cell{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:9px 10px;font-size:13.5px}
+  .eco-matrix .cell b{display:block;font-size:14px;margin:2px 0}
+  .eco-matrix .cell .imp{font-size:11.5px;color:var(--qk-muted);font-weight:700}
+  .eco-matrix .cell.hot{border:2px solid var(--qk-no)}
+  .eco-dash{display:grid;gap:8px;margin-bottom:10px}
+  .eco-dash div{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:9px 11px}
+  .eco-dash h3{margin:0 0 2px;font-size:14px}
+  .eco-dash p{margin:0;font-size:13.5px}
+  .eco-pnl{margin-top:6px;border-bottom:1px solid var(--qk-line)}
+  .eco-pnl details{border-top:1px solid var(--qk-line)}
+  .eco-pnl summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 2px;list-style:none;font-size:14.5px}
+  .eco-pnl summary::-webkit-details-marker{display:none}
+  .eco-pnl summary::before{content:"+";flex-shrink:0;width:20px;height:20px;border-radius:5px;border:1px solid var(--qk-line);background:var(--qk-surface2);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--qk-accent)}
+  .eco-pnl details[open] summary::before{content:"\2212"}
+  .eco-pnl .amt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap;text-align:right}
+  .eco-pnl .amt s{color:var(--qk-muted);font-weight:500;margin-right:6px}
+  .eco-pnl .sub summary{font-weight:800}
+  .eco-pnl .why{margin:0;padding:0 4px 10px 30px;font-size:14px}
+  .eco-pnl .chg{font-size:11px;font-weight:800;font-family:var(--qk-mono);color:var(--eco-warn);background:var(--eco-warn-bg);border-radius:5px;padding:1px 5px}
+  .eco-toggles{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .qk-chip[aria-pressed="true"]{background:var(--qk-accent);border-color:var(--qk-accent);color:#fff}
+  .qk-chip:disabled{opacity:.5;cursor:default}
+  .qk-chip{color:var(--qk-ink)}
+
+  /* knowledge checks */
+  .eco-q{font-weight:650;font-size:16px;margin:0 0 10px}
+  .eco-choice + .eco-choice{margin-top:18px}
+  .qk-opt[aria-disabled="true"]{cursor:default}
+  .qk-opt[aria-disabled="true"]:hover{border-color:var(--qk-line)}
+  .qk-opt.correct[aria-disabled="true"]:hover{border-color:var(--qk-ok)}
+  .qk-opt.wrong[aria-disabled="true"]:hover{border-color:var(--qk-no)}
+  .eco-fbwrap:empty{display:none}
+
+  /* the lab */
+  .eco-calc{display:grid;gap:12px}
+  .eco-form{margin:0}
+  .eco-fields{display:grid;gap:12px}
+  .eco-field label,.eco-field .eco-flabel{display:block;font-weight:650;font-size:14px;margin-bottom:4px}
+  .eco-u{font-weight:500;color:var(--qk-muted)}
+  .eco-in{display:flex;align-items:center;gap:6px;border:1px solid #8d99a8;border-radius:10px;background:#fff;padding:0 10px}
+  .eco-in:focus-within{outline:3px solid var(--qk-accent2);outline-offset:1px}
+  .eco-in input{flex:1;min-width:0;width:100%;border:0;background:transparent;font:inherit;font-size:16px;min-height:44px;color:var(--qk-ink);padding:0;outline:none}
+  .eco-in input:focus-visible{outline:none}
+  .eco-pre,.eco-suf{color:var(--qk-muted);font-size:14px;white-space:nowrap}
+  .eco-field.bad .eco-in{border:2px solid var(--qk-no)}
+  .eco-err{color:var(--qk-no);font-weight:650;font-size:13.5px;margin:4px 0 0}
+  .eco-err:empty{display:none}
+  .eco-hint{font-size:12.5px;color:var(--qk-muted);margin:3px 0 0}
+  .eco-payer{border:1px solid var(--qk-line);border-radius:10px;padding:8px 10px 10px;margin:0}
+  .eco-payer legend{font-weight:750;font-size:14px;padding:0 4px}
+  .eco-payer .eco-fields{grid-template-columns:1fr 1fr;gap:8px}
+  .eco-sum{margin:2px 0 0}
+  .eco-formbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .eco-formbtns .qk-btn{min-height:48px;font-size:14.5px;padding:8px 14px}
+  .eco-results{background:var(--qk-surface);border:1px solid var(--qk-line);border-radius:var(--qk-radius);padding:14px;min-width:0}
+  .eco-results h2{font-size:17px;margin:0 0 10px}
+  .eco-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+  .eco-key div{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:8px 10px}
+  .eco-key b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .eco-key span{display:block;font-size:12px;color:var(--qk-muted);margin-top:2px}
+  .eco-labcards{display:grid;gap:10px}
+  .eco-labcard{display:block;text-decoration:none;color:var(--qk-ink);background:var(--qk-surface);border:1px solid var(--qk-line);border-radius:var(--qk-radius);padding:12px 14px;min-height:44px}
+  .eco-labcard b{display:block;color:var(--qk-accent);font-size:15.5px}
+  .eco-labcard span{display:block;font-size:13.5px;color:var(--qk-muted);margin-top:2px}
+
+  /* assessment */
+  .eco-verdict{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:750;font-size:15px}
+  .eco-verdict.pass{background:var(--qk-ok-bg);color:var(--qk-ok)}
+  .eco-verdict.fail{background:var(--qk-no-bg);color:var(--qk-no)}
+  .eco-score{font-size:40px;font-weight:800;line-height:1.1;margin:4px 0 0;font-variant-numeric:tabular-nums}
+  .eco-formula{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--qk-surface2);font-family:var(--qk-mono);font-size:13px}
+  .eco-rev-item{padding:12px 0;border-top:1px solid var(--qk-line)}
+  .eco-rev-item:first-of-type{border-top:0;padding-top:0}
+  .eco-rev-q{font-weight:650}
+  .eco-rev-you{font-size:14px;margin-top:4px}
+  .eco-rev-you.right{color:var(--qk-ok)} .eco-rev-you.wrong{color:var(--qk-no)}
+  .eco-rev-ans{font-size:14px;font-weight:700;color:var(--qk-ok)}
+  .eco-rev-item p{margin:6px 0 0;font-size:14px}
+
+  /* sources and glossary */
+  .eco-sources{list-style:none;margin:0;padding:0}
+  .eco-sources li{padding:10px 8px;border-top:1px solid var(--qk-line);border-radius:8px;outline:none}
+  .eco-sources li:first-child{border-top:0}
+  .eco-sources li.hl{background:#fff8db;box-shadow:inset 4px 0 0 #b7791f}
+  .eco-ext{display:flex;align-items:center;min-height:44px;color:var(--qk-accent);font-weight:650;text-decoration:none;overflow-wrap:anywhere;font-size:14px}
+  .eco-ext:hover{text-decoration:underline}
+  .eco-gloss dt{font-weight:800;margin-top:12px}
+  .eco-gloss dt:first-child{margin-top:0}
+  .eco-gloss dd{margin:2px 0 0;font-size:14.5px}
+
+  @media (min-width:620px){
+    .eco-market{grid-template-columns:1fr 1fr}
+    .eco-dash{grid-template-columns:1fr 1fr}
+    .eco-fields.two{grid-template-columns:1fr 1fr}
+    .eco-labcards{grid-template-columns:1fr 1fr}
+  }
+  @media (min-width:900px){
+    .eco-calc{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}
+    .eco-results{position:sticky;top:78px}
+  }
+  @media (max-width:480px){
+    .eco-table th,.eco-table td{padding:7px 5px}
+    .eco-table{font-size:13.5px}
+  }
+  @media (max-width:360px){
+    .eco-foot .qk-btn{font-size:13.5px;padding:8px 6px}
+    .eco-payer .eco-fields{grid-template-columns:1fr}
+  }
+</style>
+<style>
+/* The way back to the Field Guide is a 44 px target on every page */
+:where(a[href$="index.html#back"]){display:inline-flex}
+a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;align-items:center}
+</style>
+</head>
+<body>
+<header class="qk-bar">
+  <a class="qk-back" href="index.html#back" aria-label="Back to the Field Guide">&#x2190; Field Guide</a>
+  <div class="qk-bar-title"><span>AMR Kansas City</span>The Economics of EMS</div>
+  <div class="qk-bar-sp"></div>
+</header>
+<main class="qk-main eco-main" id="main"></main>
+<div class="qk-sr" aria-live="polite" id="live"></div>
+<script src="economics-of-ems-calc.js"></script>
+<script src="economics-of-ems-content.js"></script>
+<script>
+(function () {
+'use strict';
+
+var C = window.EcoCalc, E = window.ECO;
+var main = document.getElementById('main');
+function $(id) { return document.getElementById(id); }
+if (!C || typeof E === 'undefined') {
+  main.innerHTML = '<section class="qk-card"><b>The course did not load.</b><p class="eco-small">Check your connection and reload the page.</p></section>';
+  return;
+}
+
+/* ── Helpers ───────────────────────────────────────────────────────── */
+var KEY = 'amrkc_economics_v1';
+var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+var NL = E.lessons.length, NQ = E.assessment.length;
+var money = C.money, ratio = C.ratio, pct = C.pct, count = C.count, signed = C.signedMoney;
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function longDate(s) {
+  var p = String(s || '').split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d) ? String(s || '') : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+function live(t) { var l = $('live'); l.textContent = ''; setTimeout(function () { l.textContent = t; }, 40); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+// The same order every time for one check, so a learner coming back sees the same layout
+function seeded(id, n) {
+  var h = 2166136261; for (var i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  var rnd = function () { h = h + 0x6D2B79F5 | 0; var t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  var a = []; for (var k = 0; k < n; k++) a.push(k);
+  for (var j = n - 1; j > 0; j--) { var r = Math.floor(rnd() * (j + 1)), x = a[j]; a[j] = a[r]; a[r] = x; }
+  return a;
+}
+var SRC = {}; E.sources.forEach(function (s) { SRC[s.n] = s; });
+// [[3]] or [[4,5,6]] in content becomes links to the Sources page
+function cite(html) {
+  return String(html).replace(/\[\[([\d,\s]+)\]\]/g, function (m, list) {
+    return list.split(',').map(function (n) { n = n.trim();
+      return '<a class="eco-cite" href="#sources/' + n + '" aria-label="Source ' + n + (SRC[n] ? ': ' + esc(SRC[n].short) : '') + '">[' + n + ']</a>';
+    }).join('');
+  });
+}
+function srcLine(list) {
+  return '<p class="eco-src">Source: ' + list.map(function (n) {
+    return '<a class="eco-cite" href="#sources/' + n + '">[' + n + '] ' + esc(SRC[n] ? SRC[n].short : '') + '</a>';
+  }).join('; ') + '</p>';
+}
+
+/* ── Saved progress ────────────────────────────────────────────────── */
+// Only this course's key. Numbers typed into the Lab are never saved.
+var storeOK = true;
+try { localStorage.setItem(KEY + '_probe', '1'); localStorage.removeItem(KEY + '_probe'); } catch (e) { storeOK = false; }
+function blank() { return { v: 1, visited: {}, checks: {}, last: '', run: null, attempts: 0, best: null, result: null, passedAt: null, completedAt: null }; }
+function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+var P = (function () {
+  var p = blank();
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && typeof s === 'object') {
+      p.visited = obj(s.visited); p.checks = obj(s.checks);
+      p.last = typeof s.last === 'string' ? s.last : '';
+      p.run = s.run && s.run.order && s.run.answers ? s.run : null;
+      p.attempts = +s.attempts || 0; p.best = s.best == null ? null : +s.best;
+      p.result = s.result && s.result.answers ? s.result : null;
+      p.passedAt = s.passedAt || null; p.completedAt = s.completedAt || null;
+    }
+  } catch (e) { storeOK = false; }
+  return p;
+})();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { storeOK = false; } }
+function lessonsOpened() { return E.lessons.filter(function (L) { return P.visited[L.n]; }).length; }
+function checkDone(n) { var c = P.checks['l' + n + 'c1']; return !!(c && c.done); }
+function checkComplete() {
+  if (!P.completedAt && P.passedAt && lessonsOpened() === NL) { P.completedAt = today(); save(); return true; }
+  return false;
+}
+
+/* ── Session state (not saved) ─────────────────────────────────────── */
+var S = { cur: null, from: null, calc: {}, wrong: {}, be: {}, beT: {}, pnlExtra: false, payerShift: false, shiftScn: 'base', wageCase: 'base' };
+
+/* ── Routing ───────────────────────────────────────────────────────── */
+function route() {
+  var h = decodeURIComponent(location.hash.replace(/^#/, '')), p = h.split('/');
+  return { name: p[0] || 'home', a: p[1], b: p[2], raw: h || 'home' };
+}
+function go(h) { if (location.hash === h) render(); else location.hash = h; }
+window.addEventListener('hashchange', function () { render(); });
+
+var SECTIONS = [['home', 'Contents'], ['lab', 'Lab'], ['assessment', 'Assessment'], ['glossary', 'Glossary'], ['sources', 'Sources']];
+function subnav(cur) {
+  return '<nav class="eco-sub" aria-label="Course">' + SECTIONS.map(function (s) {
+    return '<a href="#' + s[0] + '"' + (s[0] === cur ? ' aria-current="page"' : '') + '>' + s[1] + '</a>';
+  }).join('') + '</nav>';
+}
+function backTo() {
+  if (!S.from) return '';
+  var n = +S.from.split('/')[1];
+  return '<a class="qk-btn eco-backto" href="#' + S.from + '">&#x2039; Back to Lesson ' + n + '</a>';
+}
+
+function render() {
+  var r = route(), prev = S.cur;
+  S.cur = r.raw;
+  if (/^(glossary|sources|lab)$/.test(r.name)) { if (prev && /^lesson\/\d+$/.test(prev)) S.from = prev; }
+  else S.from = null;
+  main.className = 'qk-main eco-main' + (r.name === 'lab' && r.a ? ' eco-wide' : '');
+  var title;
+  switch (r.name) {
+    case 'lesson': title = viewLesson(+r.a); break;
+    case 'lab': title = viewLab(r.a, r.b); break;
+    case 'assessment': title = viewAssessment(); break;
+    case 'results': title = viewResults(); break;
+    case 'review': title = viewReview(); break;
+    case 'glossary': title = viewGlossary(); break;
+    case 'sources': title = viewSources(+r.a); break;
+    default: title = viewHome();
+  }
+  if (title === false) return;
+  if (/^(lesson|lab|assessment)$/.test(r.name)) { P.last = r.raw; save(); }
+  mountWidgets();
+  var target = r.name === 'sources' && r.a ? $('src-' + r.a) : null;
+  if (target) { target.scrollIntoView({ block: 'center' }); target.focus({ preventScroll: true }); }
+  else {
+    window.scrollTo(0, 0);
+    var h = $('eco-title'); if (h) h.focus({ preventScroll: true });
+  }
+  live(title || '');
+}
+
+/* ── Landing ───────────────────────────────────────────────────────── */
+function resumeLabel() {
+  if (P.run && P.last === 'assessment') return 'Resume the assessment: question ' + (Math.min(P.run.i, NQ - 1) + 1) + ' of ' + NQ;
+  var m = /^lesson\/(\d+)$/.exec(P.last || '');
+  if (m && E.lessons[+m[1] - 1]) return 'Resume: Lesson ' + m[1] + ', ' + E.lessons[+m[1] - 1].title;
+  if (/^lab/.test(P.last || '')) return 'Resume: the Economics Lab';
+  if (P.last === 'assessment') return 'Resume: the final assessment';
+  return null;
+}
+function viewHome() {
+  var opened = lessonsOpened(), passed = !!P.passedAt, done = !!P.completedAt;
+  var resume = resumeLabel();
+  var h = '<section class="qk-hero"><div class="qk-eyebrow">Training &middot; Leadership and operations</div>'
+    + '<h1 id="eco-title" tabindex="-1">' + E.title + '</h1>'
+    + '<p>' + E.purpose + '</p>'
+    + '<div class="qk-stats"><div><b>' + E.minutes + '</b><span>Minutes</span></div>'
+    + '<div><b>' + opened + '/' + NL + '</b><span>Lessons opened</span></div>'
+    + '<div><b>' + (passed ? '&#10003;' : P.best != null ? P.best + '/' + NQ : '&mdash;') + '</b><span>' + (passed ? 'Assessment passed' : 'Best score') + '</span></div></div>'
+    + '</section>';
+  if (!storeOK) h += '<p class="eco-status warn" role="status"><i aria-hidden="true">&#9888;</i><span>This browser isn&rsquo;t saving progress (private browsing, or storage is full or turned off). Everything still works, but your place won&rsquo;t be kept.</span></p>';
+  if (done) h += '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Course complete on this device, ' + esc(longDate(P.completedAt)) + '. This is a local record only: it isn&rsquo;t CE credit and isn&rsquo;t sent anywhere.</span></p>';
+  h += '<div class="qk-actions">'
+    + (resume ? '<a class="qk-btn primary" href="#' + esc(P.last) + '">' + esc(resume) + '</a>' : '<a class="qk-btn primary" href="#lesson/1">Start Lesson 1</a>')
+    + '<a class="qk-btn" href="#lab">Economics Lab</a>'
+    + '<a class="qk-btn" href="#assessment">Final assessment</a></div>';
+
+  h += '<section class="qk-card" style="margin-top:12px"><div class="qk-label">Who it&rsquo;s for</div><p>' + E.audience + '</p>'
+    + '<p class="eco-small">About ' + E.minutes + ' minutes with the exercises. Ground EMS first, with a short air comparison. This isn&rsquo;t a CE course and doesn&rsquo;t award CE credit.</p></section>';
+  h += '<section class="qk-card eco-guard"><div class="eco-kind">Safety comes first</div><p>' + E.guardrail + '</p></section>';
+  h += '<section class="qk-card"><div class="qk-label">By the end you can</div><ol class="eco-objectives">'
+    + E.objectives.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ol></section>';
+
+  h += '<section class="qk-card"><div class="qk-label">Lessons</div><ol class="eco-lessons">' + E.lessons.map(function (L) {
+    var st = checkDone(L.n) ? 'done' : P.visited[L.n] ? 'seen' : '';
+    var word = st === 'done' ? 'Check answered' : st === 'seen' ? 'Opened' : 'Not started';
+    return '<li><a class="eco-lrow ' + st + '" href="#lesson/' + L.n + '"><span class="eco-num" aria-hidden="true">' + (st === 'done' ? '&#10003;' : L.n) + '</span>'
+      + '<span class="eco-ltitle">Lesson ' + L.n + ': ' + L.title + '<span class="eco-lmeta">' + L.minutes + ' min &middot; ' + word + '</span></span>'
+      + '<span class="eco-chev" aria-hidden="true">&#x203A;</span></a></li>';
+  }).join('') + '</ol></section>';
+
+  var res = P.result;
+  h += '<section class="qk-card"><div class="qk-label">Your progress</div><ul class="eco-crit">'
+    + crit(opened === NL, 'Open all nine lessons (' + opened + ' of ' + NL + ' opened)')
+    + crit(passed, 'Pass the final assessment: ' + E.passCount + ' of ' + NQ + ' correct'
+        + (res ? ' (last attempt ' + res.score + ' of ' + NQ + (P.attempts > 1 ? ', ' + P.attempts + ' attempts' : '') + ')' : ''))
+    + '</ul><p class="eco-small">Progress is saved on this device only. Nothing is sent anywhere.</p>'
+    + '<div class="eco-formbtns"><button type="button" class="qk-btn" data-act="reset">Reset my progress</button></div></section>';
+
+  h += '<section class="qk-card"><div class="qk-label">Reference</div><ul class="eco-links">'
+    + '<li><a href="#glossary">Glossary &#x203A;</a></li><li><a href="#sources">Sources &#x203A;</a></li><li><a href="#lab">Economics Lab: six calculators and a sensitivity panel &#x203A;</a></li></ul></section>';
+  main.innerHTML = h;
+  return E.title + ': contents';
+}
+function crit(ok, text) {
+  return '<li class="' + (ok ? 'yes' : 'no') + '"><i aria-hidden="true">' + (ok ? '&#10003;' : '&#9675;') + '</i><span><span class="qk-sr">' + (ok ? 'Done: ' : 'Not yet: ') + '</span>' + text + '</span></li>';
+}
+
+/* ── Lessons ───────────────────────────────────────────────────────── */
+var KINDS = { evidence: 'Evidence', example: 'Synthetic example', 'try': 'Try it', guard: 'Safety limit' };
+var CHOICES = {};
+E.lessons.forEach(function (L) { L.checks.forEach(function (c) { CHOICES[c.id] = c.opts; }); });
+CHOICES.l8ift = E.ift.opts; CHOICES.l9cap = E.capstone.opts;
+var WIDGET_CHOICE = { iftExercise: 'l8ift', capstone: 'l9cap' };
+
+function viewLesson(n) {
+  var L = E.lessons[n - 1];
+  if (!L) { go('#home'); return false; }
+  if (!P.visited[n]) { P.visited[n] = today(); save(); }
+  checkComplete();
+  var h = subnav('') + '<div class="eco-eyebrow">Lesson ' + n + ' of ' + NL + ' &middot; ' + L.minutes + ' min</div>'
+    + '<h1 class="eco-h1" id="eco-title" tabindex="-1">' + L.title + '</h1>';
+  L.cards.forEach(function (c) {
+    var k = KINDS[c.kind];
+    h += '<section class="qk-card eco-card-' + (c.kind || 'read') + '">' + (k ? '<div class="eco-kind">' + k + '</div>' : '')
+      + '<h2>' + c.h + '</h2>' + cite(c.html)
+      + (c.widget ? (WIDGET_CHOICE[c.widget] ? choiceHTML(WIDGET_CHOICE[c.widget], null) : '<div class="eco-widget" data-widget="' + c.widget + '"></div>') : '')
+      + (c.src ? srcLine(c.src) : '')
+      + (c.lab ? '<p class="eco-labp"><a class="eco-lablink" href="#lab/' + c.lab + '">Try it in the Lab: ' + CALCS[c.lab].title + ' &#x203A;</a></p>' : '')
+      + '</section>';
+  });
+  h += '<section class="qk-card eco-card-lab"><div class="eco-kind">Economics Lab</div><h2>' + (L.lab ? CALCS[L.lab].title : 'Six calculators and a sensitivity panel') + '</h2>'
+    + '<p>' + L.labNote + '</p><a class="eco-lablink" href="#lab' + (L.lab ? '/' + L.lab : '') + '">Open ' + (L.lab ? 'the ' + CALCS[L.lab].title + ' calculator' : 'the Economics Lab') + ' &#x203A;</a></section>';
+  h += '<section class="qk-card"><div class="eco-kind">Knowledge check</div><h2>Check your understanding</h2>'
+    + L.checks.map(function (c) { return choiceHTML(c.id, c.q); }).join('') + '</section>';
+  var prev = n > 1 ? E.lessons[n - 2] : null, next = n < NL ? E.lessons[n] : null;
+  h += '<nav class="eco-foot" aria-label="Lessons">'
+    + (prev ? '<a class="qk-btn" href="#lesson/' + (n - 1) + '" aria-label="Previous: Lesson ' + (n - 1) + ', ' + esc(strip(prev.title)) + '">&#x2039; Previous</a>' : '<a class="qk-btn" href="#home" aria-label="Previous: contents">&#x2039; Previous</a>')
+    + '<a class="qk-btn" href="#home">Contents</a>'
+    + (next ? '<a class="qk-btn primary" href="#lesson/' + (n + 1) + '" aria-label="Next: Lesson ' + (n + 1) + ', ' + esc(strip(next.title)) + '">Next &#x203A;</a>' : '<a class="qk-btn primary" href="#assessment" aria-label="Next: the final assessment">Assessment &#x203A;</a>')
+    + '</nav>';
+  main.innerHTML = h;
+  return 'Lesson ' + n + ': ' + strip(L.title);
+}
+function strip(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+
+// A question with one right answer, explained whichever option is chosen
+function choiceHTML(id, q) {
+  var opts = CHOICES[id], order = seeded(id, opts.length), done = P.checks[id] && P.checks[id].done;
+  return '<div class="eco-choice" data-choice="' + id + '">'
+    + (q ? '<p class="eco-q" id="q-' + id + '">' + q + '</p>' : '')
+    + '<div class="qk-opts" role="group" ' + (q ? 'aria-labelledby="q-' + id + '"' : 'aria-label="Choose a response"') + '>'
+    + order.map(function (k, pos) {
+      return '<button type="button" class="qk-opt" data-act="pick" data-c="' + id + '" data-k="' + k + '"><span class="qk-key" aria-hidden="true">' + LETTERS[pos] + '</span><span class="qk-opt-t">' + opts[k].t + '</span></button>';
+    }).join('') + '</div>'
+    + '<div class="eco-fbwrap" id="fb-' + id + '" aria-live="polite"></div>'
+    + (done ? '<p class="eco-small" style="margin-top:8px">&#10003; You answered this correctly before. Try it again any time.</p>' : '')
+    + '</div>';
+}
+function pick(id, k) {
+  var opts = CHOICES[id], o = opts[k], box = main.querySelector('[data-choice="' + id + '"]');
+  if (!o || !box) return;
+  var btn = box.querySelector('[data-k="' + k + '"]');
+  if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
+  var fb = $('fb-' + id), key = btn.querySelector('.qk-key');
+  if (o.ok) {
+    box.querySelectorAll('.qk-opt').forEach(function (b) { b.setAttribute('aria-disabled', 'true'); if (b !== btn && !b.classList.contains('wrong')) b.classList.add('dim'); });
+    btn.classList.add('correct'); key.innerHTML = '&#10003;';
+    btn.insertAdjacentHTML('beforeend', '<span class="qk-sr"> (correct)</span>');
+    fb.innerHTML = '<div class="qk-fb ok"><div class="qk-fb-h">&#10003; Correct</div><p>' + o.why + '</p></div>';
+    P.checks[id] = { done: true, first: !S.wrong[id] }; save();
+  } else {
+    btn.classList.add('wrong'); btn.setAttribute('aria-disabled', 'true'); key.innerHTML = '&#10007;';
+    btn.insertAdjacentHTML('beforeend', '<span class="qk-sr"> (incorrect)</span>');
+    S.wrong[id] = (S.wrong[id] || 0) + 1;
+    fb.innerHTML = '<div class="qk-fb no"><div class="qk-fb-h">&#10007; Not quite</div><p>' + o.why + '</p><p class="eco-small">Try another answer.</p></div>';
+  }
+}
+
+/* ── Charts (HTML and SVG, each with a data table) ─────────────────── */
+// Horizontal bars: rows [{ label, value, cls, text, strong }]; a value label rides each tip
+var TIP = '7.5em';
+function barsHTML(rows, max) {
+  max = max || Math.max.apply(null, rows.map(function (r) { return Math.abs(r.value) || 0; }).concat([1e-9]));
+  return rows.map(function (r) {
+    var f = Math.max(0, Math.min(1, Math.abs(r.value) / max));
+    return '<div class="eco-bar-row' + (r.strong ? ' strong' : '') + '"><div class="eco-bar-lab">' + r.label + '</div><div class="eco-bar-track">'
+      + '<i class="base ' + r.cls + '" style="width:calc((100% - ' + TIP + ') * ' + f.toFixed(5) + ')"></i><b>' + r.text + '</b></div></div>';
+  }).join('');
+}
+// Floating bars from start to end on one scale
+function floatHTML(rows, max) {
+  return rows.map(function (r) {
+    var a = Math.max(0, r.start / max), w = Math.max(0, (r.end - r.start) / max);
+    return '<div class="eco-bar-row' + (r.strong ? ' strong' : '') + '"><div class="eco-bar-lab">' + r.label + '</div><div class="eco-bar-track">'
+      + '<i class="' + r.cls + '" style="margin-left:calc((100% - ' + TIP + ') * ' + a.toFixed(5) + ');width:calc((100% - ' + TIP + ') * ' + w.toFixed(5) + ')"></i><b>' + r.text + '</b></div></div>';
+  }).join('');
+}
+// Bars that go left (a cost) or right (a gain) of zero
+function divergingHTML(lines) {
+  var max = Math.max.apply(null, lines.map(function (l) { return Math.abs(l.amount); }).concat([1e-9]));
+  return lines.map(function (l) {
+    var w = Math.abs(l.amount) / max * 50, pos = l.amount >= 0;
+    var word = l.amount > 0 ? 'adds' : l.amount < 0 ? 'costs' : 'no change';
+    return '<div class="eco-div-row"><div class="eco-div-head"><span>' + esc(l.label) + '</span><b>' + signed(l.amount, 0) + ' <span class="eco-small">(' + word + ')</span></b></div>'
+      + '<div class="eco-div-track" aria-hidden="true">' + (l.amount ? '<i class="' + (pos ? 'c-rev' : 'c-cost') + '" style="' + (pos ? 'left:50%' : 'right:50%') + ';width:' + w.toFixed(3) + '%"></i>' : '') + '</div></div>';
+  }).join('') + '<div class="eco-div-axis" aria-hidden="true"><span>&#x2190; costs</span><span>0</span><span>adds &#x2192;</span></div>';
+}
+function legend(items) {
+  return '<div class="eco-legend">' + items.map(function (i) { return '<span><i class="eco-sw ' + i[0] + '" aria-hidden="true"></i>' + i[1] + '</span>'; }).join('') + '</div>';
+}
+function table(caption, head, rows, opts) {
+  opts = opts || {};
+  return '<div class="eco-table-wrap"><table class="eco-table">' + (caption ? '<caption>' + caption + '</caption>' : '')
+    + '<thead><tr>' + head.map(function (c, i) { return '<th scope="col"' + (i ? ' class="num"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + rows.map(function (r) {
+      return '<tr' + (r.total ? ' class="total"' : '') + '>' + r.cells.map(function (c, i) { return i ? '<td class="num">' + c + '</td>' : '<th scope="row">' + c + '</th>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function dataTable(caption, head, rows) {
+  return '<details class="eco-data"><summary>Show the data as a table</summary>' + table(caption, head, rows) + '</details>';
+}
+
+function waterfallFigure(x, caption) {
+  var max = x.charge || 1;
+  var rows = [
+    { label: 'Billed charge', start: 0, end: x.charge, cls: 'c-neutral', text: money(x.charge) },
+    { label: 'Contractual reduction', start: x.allowed, end: x.charge, cls: 'c-cost', text: money(-x.allowance) },
+    { label: 'Allowed amount', start: 0, end: x.allowed, cls: 'c-neutral', text: money(x.allowed) },
+    { label: 'Primary payer pays', start: 0, end: x.primary, cls: 'c-rev', text: money(x.primary) },
+    { label: 'Expected patient or secondary payment', start: x.primary, end: x.primary + x.patient, cls: 'c-rev', text: '+' + money(x.patient) },
+    { label: 'Expected noncollection', start: x.net, end: x.allowed, cls: 'c-cost', text: money(-x.noncollection) },
+    { label: 'Expected net transport revenue', start: 0, end: x.net, cls: 'c-rev', text: money(x.net), strong: true }
+  ];
+  return '<figure class="eco-fig"><figcaption>' + (caption || 'From the charge to expected net revenue') + '</figcaption>'
+    + legend([['c-neutral', 'Charge and allowed amount'], ['c-rev', 'Paid or expected'], ['c-cost', 'Reductions (minus sign)']])
+    + floatHTML(rows, max)
+    + dataTable('One transport claim', ['Step', 'Amount'], rows.map(function (r) { return { cells: [r.label, r.text], total: r.strong }; }))
+    + '</figure>';
+}
+
+// The break-even chart: dollars per unit hour against TUHU
+function beFigure(v, key) {
+  S.be[key] = v;
+  if (S.beT[key] == null || S.beT[key] > C.breakEvenSeries(v).max) S.beT[key] = v.breakEvenTUHU != null ? v.breakEvenTUHU : 0;
+  if (!(v.nrt > 0)) return '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>Enter an NRT above zero to draw the break-even chart.</span></p>';
+  var ser = C.breakEvenSeries(v), rows = ser.points.map(function (p) { return { t: p.tuhu, name: '' }; });
+  rows.push({ t: v.breakEvenTUHU, name: 'Break-even' });
+  if (v.targetTUHU != null && v.margin > 0) rows.push({ t: v.targetTUHU, name: pct(v.margin, 0) + ' margin target' });
+  if (v.capacity != null) rows.push({ t: v.capacity, name: 'Modeled capacity' });
+  rows.sort(function (a, b) { return a.t - b.t; });
+  var other = v.hours > 0 ? v.other / v.hours : 0;
+  return '<figure class="eco-fig"><figcaption>Revenue and cost per unit hour as TUHU rises</figcaption>'
+    + legend([['c-rev', 'Revenue per unit hour'], ['c-cost', 'Cost per unit hour']]
+        .concat(v.margin > 0 && v.margin < 1 ? [['eco-sw-dash', 'Revenue for a ' + pct(v.margin, 0) + ' margin: ' + money(v.cost / (1 - v.margin)) + ' per UH'],
+          ['eco-sw-dia', 'Target: TUHU ' + ratio(v.targetTUHU)]] : [])
+        .concat(v.capacity != null ? [['eco-sw-cap', 'Beyond modeled capacity']] : []))
+    + '<div class="eco-chart" data-bechart="' + key + '" role="img" aria-label="Break-even chart. Cost is ' + money(v.cost) + ' per unit hour. Revenue rises ' + money(v.nrt) + ' per unit hour for each 1.0 of TUHU. Break-even TUHU ' + ratio(v.breakEvenTUHU) + '."></div>'
+    + '<div class="eco-explore"><label for="ex-' + key + '">Explore a TUHU</label>'
+    + '<input class="eco-range" type="range" id="ex-' + key + '" data-explore="' + key + '" min="0" max="' + ser.max + '" step="0.001" value="' + S.beT[key] + '">'
+    + '<p class="eco-readout" id="ro-' + key + '" aria-live="polite"></p></div>'
+    + dataTable('Revenue and cost per unit hour', ['TUHU', 'Revenue per UH', 'Cost per UH', 'Difference'], rows.map(function (r) {
+      var rev = r.t * v.nrt + other;
+      return { cells: [ratio(r.t) + (r.name ? ' (' + r.name + ')' : ''), money(rev), money(v.cost), signed(rev - v.cost)] };
+    }))
+    + '</figure>';
+}
+function niceStep(top, n) {
+  var raw = top / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function drawBE(key) {
+  var v = S.be[key], box = main.querySelector('[data-bechart="' + key + '"]');
+  if (!v || !box) return;
+  var W = Math.max(280, Math.floor(box.clientWidth)), H = 290, m = { l: 50, r: 14, t: 22, b: 44 };
+  var ser = C.breakEvenSeries(v), xmax = ser.max, other = v.hours > 0 ? v.other / v.hours : 0;
+  var tgt = v.margin > 0 && v.margin < 1 ? v.cost / (1 - v.margin) : null;
+  var top = Math.max(v.cost, tgt || 0, xmax * v.nrt + other, 1) * 1.1, ys = niceStep(top, 4);
+  top = Math.ceil(top / ys) * ys;
+  var X = function (t) { return m.l + t / xmax * (W - m.l - m.r); }, Y = function (d) { return H - m.b - d / top * (H - m.t - m.b); };
+  var s = '<svg class="eco-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" focusable="false">';
+  for (var d = 0; d <= top + 1e-9; d += ys) {
+    s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(d) + '" y2="' + Y(d) + '"/>'
+      + '<text class="muted" x="' + (m.l - 6) + '" y="' + (Y(d) + 4) + '" text-anchor="end">$' + Math.round(d) + '</text>';
+  }
+  var xs = xmax > 0.6 ? 0.2 : 0.1;
+  for (var t = 0; t <= xmax + 1e-9; t += xs) {
+    s += '<line class="axis" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + (H - m.b) + '" y2="' + (H - m.b + 4) + '"/>'
+      + '<text class="muted" x="' + X(t) + '" y="' + (H - m.b + 16) + '" text-anchor="middle">' + (Math.round(t * 100) / 100) + '</text>';
+  }
+  s += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + (H - m.b) + '" y2="' + (H - m.b) + '"/>'
+    + '<text class="muted" x="' + (m.l + (W - m.l - m.r) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">TUHU (transports per unit hour)</text>';
+  // beyond modeled capacity
+  if (v.capacity != null && v.capacity < xmax) {
+    var xc = X(v.capacity);
+    s += '<rect x="' + xc + '" y="' + m.t + '" width="' + (W - m.r - xc) + '" height="' + (H - m.b - m.t) + '" fill="rgba(95,107,120,.10)"/>'
+      + '<line x1="' + xc + '" x2="' + xc + '" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="#5f6b78" stroke-width="1.5" stroke-dasharray="6 4"/>';
+    var capRight = xc + 100 < W - m.r;
+    s += '<text x="' + (capRight ? xc + 5 : xc - 5) + '" y="' + (m.t - 6) + '" text-anchor="' + (capRight ? 'start' : 'end') + '" class="muted">Capacity ' + ratio(v.capacity) + '</text>';
+  }
+  // the shortfall: revenue below cost, left of break-even
+  if (v.breakEvenTUHU != null && v.breakEvenTUHU > 0 && other < v.cost) {
+    var xb = X(Math.min(v.breakEvenTUHU, xmax));
+    s += '<polygon points="' + X(0) + ',' + Y(other) + ' ' + xb + ',' + Y(Math.min(v.cost, xmax * v.nrt + other)) + ' ' + X(0) + ',' + Y(v.cost) + '" fill="rgba(244,114,48,.16)"/>';
+    var lx = X(Math.min(v.breakEvenTUHU, xmax) * 0.22), ly = (Y(v.cost) + Y(Math.min(v.breakEvenTUHU, xmax) * 0.22 * v.nrt + other)) / 2 + 4;
+    if (xb - X(0) > 90) s += '<text x="' + lx + '" y="' + ly + '" class="muted">Shortfall</text>';
+  }
+  // the target margin as a reference line (named in the legend)
+  if (tgt != null && tgt <= top) {
+    s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(tgt) + '" y2="' + Y(tgt) + '" stroke="#5f6b78" stroke-width="1.5" stroke-dasharray="6 4"/>';
+  }
+  // cost and revenue
+  s += '<line x1="' + X(0) + '" x2="' + X(xmax) + '" y1="' + Y(v.cost) + '" y2="' + Y(v.cost) + '" stroke="var(--eco-cost)" stroke-width="2" stroke-linecap="round"/>'
+    + '<line x1="' + X(0) + '" x2="' + X(xmax) + '" y1="' + Y(other) + '" y2="' + Y(xmax * v.nrt + other) + '" stroke="var(--eco-rev)" stroke-width="2" stroke-linecap="round"/>'
+    + '<text x="' + (m.l + 6) + '" y="' + (Y(v.cost) - 5) + '" font-weight="700">Cost ' + money(v.cost) + '</text>'
+    + '<text x="' + (X(xmax) - 12) + '" y="' + (Y(xmax * v.nrt + other) - 4) + '" text-anchor="end" font-weight="700">Revenue</text>';
+  // markers: break-even labeled below and right of its point; the target is a diamond named in the legend
+  function dot(t, d) { return '<circle cx="' + X(t) + '" cy="' + Y(d) + '" r="5" fill="var(--eco-rev)" stroke="#fff" stroke-width="2"/>'; }
+  if (v.breakEvenTUHU != null && v.breakEvenTUHU > 0 && v.breakEvenTUHU <= xmax) {
+    var bl = 'Break-even ' + ratio(v.breakEvenTUHU), bx = Math.min(X(v.breakEvenTUHU) + 8, W - m.r - bl.length * 6.6);
+    s += dot(v.breakEvenTUHU, v.cost) + '<text x="' + bx + '" y="' + (Y(v.cost) + 22) + '" font-weight="700">' + bl + '</text>';
+  }
+  if (tgt != null && v.targetTUHU != null && v.targetTUHU <= xmax && Math.abs(v.targetTUHU - v.breakEvenTUHU) > 1e-6)
+    s += '<rect x="' + (X(v.targetTUHU) - 5) + '" y="' + (Y(tgt) - 5) + '" width="10" height="10" fill="var(--eco-rev)" stroke="#fff" stroke-width="2" transform="rotate(45 ' + X(v.targetTUHU) + ' ' + Y(tgt) + ')"/>';
+  // the explored point
+  var et = Math.min(S.beT[key] || 0, xmax), er = et * v.nrt + other;
+  s += '<line x1="' + X(et) + '" x2="' + X(et) + '" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="var(--qk-ink)" stroke-width="1"/>'
+    + '<circle cx="' + X(et) + '" cy="' + Y(er) + '" r="5" fill="#fff" stroke="var(--qk-ink)" stroke-width="2"/>';
+  s += '</svg>';
+  box.innerHTML = s;
+  var diff = er - v.cost, ro = $('ro-' + key);
+  if (ro) ro.innerHTML = 'At TUHU <b>' + ratio(et) + '</b> (' + count(et * v.hours, 2) + ' expected trips in ' + count(v.hours, 1) + ' hours): revenue <b>' + money(er) + '</b> and cost <b>' + money(v.cost) + '</b> per unit hour, '
+    + (Math.abs(diff) < 0.005 ? 'about break-even.' : diff > 0 ? 'a surplus of <b>' + signed(diff) + '</b> per unit hour.' : 'a shortfall of <b>' + signed(diff) + '</b> per unit hour.');
+  box._x = function (clientX) { var r = box.getBoundingClientRect(); return Math.max(0, Math.min(xmax, (clientX - r.left - m.l) / (W - m.l - m.r) * xmax)); };
+}
+function setExplore(key, t) {
+  S.beT[key] = Math.round(t * 1000) / 1000;
+  var sl = $('ex-' + key); if (sl) sl.value = S.beT[key];
+  drawBE(key);
+}
+
+/* ── Lesson widgets ────────────────────────────────────────────────── */
+var WIDGETS = {
+  market: function () {
+    return '<figure class="eco-fig"><div class="eco-market">'
+      + '<div class="eco-panel"><h3>An ordinary market</h3>'
+      + '<svg viewBox="0 0 260 170" role="img" aria-label="Illustrative supply and demand: a rising supply line and a falling demand line cross where price and quantity settle.">'
+      + '<line x1="30" y1="10" x2="30" y2="140" stroke="#aab4c1"/><line x1="30" y1="140" x2="250" y2="140" stroke="#aab4c1"/>'
+      + '<line x1="40" y1="130" x2="240" y2="25" stroke="var(--eco-cost)" stroke-width="2"/><line x1="40" y1="25" x2="240" y2="130" stroke="var(--eco-rev)" stroke-width="2"/>'
+      + '<circle cx="140" cy="77.5" r="5" fill="var(--qk-ink)" stroke="#fff" stroke-width="2"/>'
+      + '<text x="236" y="20" text-anchor="end">Supply</text><text x="236" y="124" text-anchor="end">Demand</text>'
+      + '<text x="140" y="100" text-anchor="middle">Price settles here</text>'
+      + '<text x="140" y="160" text-anchor="middle" fill="#5f6b78">Quantity</text><text x="14" y="78" fill="#5f6b78" transform="rotate(-90 14 78)" text-anchor="middle">Price</text></svg></div>'
+      + '<div class="eco-panel"><h3>EMS</h3><div class="eco-flow">'
+      + '<div><b>Patient need:</b> sudden, urgent, can&rsquo;t be scheduled</div>'
+      + '<div><b>Payment rules:</b> fee schedules, contracts and subsidies set what is paid</div>'
+      + '<div><b>Readiness:</b> staffed units have to exist before the call</div>'
+      + '<div class="to" aria-hidden="true">&#x2193;</div>'
+      + '<div class="clin">The transport decision stays clinical</div></div></div>'
+      + '</div><figcaption class="eco-small" style="margin-top:8px;font-weight:500">Illustrative only. No demand curve can tell you what coverage is safe.</figcaption></figure>';
+  },
+  medpac: function () {
+    var rows = [
+      { label: 'Lowest transport-volume quartile', value: 2878, cls: 'c-cost', text: '$2,878' },
+      { label: 'Highest transport-volume quartile', value: 918, cls: 'c-cost', text: '$918' }
+    ];
+    return '<figure class="eco-fig"><figcaption>Mean cost per ground ambulance transport, 2022&ndash;23 data [3]</figcaption>' + barsHTML(rows)
+      + dataTable('Mean cost per transport by volume quartile (MedPAC, June 2026)', ['Organizations', 'Mean cost per transport'], rows.map(function (r) { return { cells: [r.label, r.text] }; }))
+      + '</figure>';
+  },
+  urbanRural: function () {
+    var u = C.readiness(C.defaults.readiness.urban).values, r = C.readiness(C.defaults.readiness.rural).values;
+    var max = Math.max(u.annualCost, u.totalRevenue, r.annualCost, r.totalRevenue);
+    var bars = '<div class="eco-small" style="font-weight:700;color:var(--qk-ink);margin-top:4px">Urban model</div>'
+      + barsHTML([{ label: 'Annual cost', value: u.annualCost, cls: 'c-cost', text: money(u.annualCost, 0) }, { label: 'Transport revenue', value: u.transportRevenue, cls: 'c-rev', text: money(u.transportRevenue, 0) }], max)
+      + '<p class="eco-small" style="margin:-2px 0 10px">Gap before other revenue: <b>' + money(u.fundingGap, 0) + '</b></p>'
+      + '<div class="eco-small" style="font-weight:700;color:var(--qk-ink)">Rural model</div>'
+      + barsHTML([{ label: 'Annual cost', value: r.annualCost, cls: 'c-cost', text: money(r.annualCost, 0) }, { label: 'Transport revenue', value: r.transportRevenue, cls: 'c-rev', text: money(r.transportRevenue, 0) }], max)
+      + '<p class="eco-small" style="margin:-2px 0 0">Gap before other revenue: <b>' + money(r.fundingGap, 0) + '</b></p>';
+    return '<figure class="eco-fig"><figcaption>One unit, 8,760 unit hours, cost and transport revenue</figcaption>'
+      + legend([['c-cost', 'Annual cost'], ['c-rev', 'Transport revenue']]) + bars
+      + dataTable('Urban and rural models (synthetic)', ['Measure', 'Urban', 'Rural'], [
+        { cells: ['Unit hours', count(u.hours), count(r.hours)] },
+        { cells: ['Expected transports', count(u.transports, 2), count(r.transports, 2)] },
+        { cells: ['Annual cost', money(u.annualCost, 0), money(r.annualCost, 0)] },
+        { cells: ['Transport revenue', money(u.transportRevenue, 0), money(r.transportRevenue, 0)] },
+        { cells: ['Gap before other revenue', money(u.fundingGap, 0), money(r.fundingGap, 0)] },
+        { cells: ['Cost per expected transport', money(u.costPerTrip), money(r.costPerTrip)] }])
+      + '</figure><p class="eco-labp"><a class="eco-lablink" href="#lab/readiness/rural">Open the rural model in the Lab &#x203A;</a></p>';
+  },
+  waterfallExample: function () {
+    return waterfallFigure(C.waterfall(C.defaults.waterfall).values, 'The worked example, step by step');
+  },
+  payerShift: function () {
+    var base = C.payerMix({ rows: C.defaults.payers, transports: 1000 }).values;
+    var rows = C.defaults.payers.map(function (p) { return Object.assign({}, p, { share: p.id === 'commercial' ? p.share - 10 : p.id === 'medicaid' ? p.share + 10 : p.share }); });
+    var shifted = C.payerMix({ rows: rows, transports: 1000 }).values, v = S.payerShift ? shifted : base;
+    return '<div class="eco-toggles" role="group" aria-label="Payer mix">'
+      + '<button type="button" class="qk-chip" data-act="payershift" data-v="0" aria-pressed="' + !S.payerShift + '">The lesson&rsquo;s mix</button>'
+      + '<button type="button" class="qk-chip" data-act="payershift" data-v="1" aria-pressed="' + S.payerShift + '">Shift 10 points from commercial to Medicaid</button></div>'
+      + table('Synthetic payer mix' + (S.payerShift ? ', shifted' : ''), ['Payer', 'Share of trips', 'Revenue per trip', 'Contribution per trip'],
+        v.rows.map(function (r) { return { cells: [esc(r.label), ratio(r.share, 0) + '%', money(r.rate, 0), money(r.contribution)] }; })
+          .concat([{ cells: ['Weighted NRT', '100%', '', money(v.nrt)], total: true }]))
+      + '<p class="eco-status ' + (S.payerShift ? 'warn' : 'info') + '"><i aria-hidden="true">' + (S.payerShift ? '&#x2193;' : '&#9432;') + '</i><span>At 1,000 transports: net transport revenue <b>' + money(v.ntr, 0) + '</b>'
+      + (S.payerShift ? ', a change of <b>' + signed(shifted.ntr - base.ntr, 0) + '</b> with everything else the same.' : '.') + '</span></p>';
+  },
+  pnl: function () {
+    var p = C.pnl(S.pnlExtra ? 20 : 0), b = C.pnl(0);
+    function k(x) { var r = C.roundHalfUp(x, 0); return (r < 0 ? '\u2212' : '') + Math.abs(r).toLocaleString('en-US'); }
+    function line(label, key, why, sub, fmt) {
+      fmt = fmt || k;
+      var changed = S.pnlExtra && p[key] !== b[key];
+      return '<details' + (sub ? ' class="sub"' : '') + '><summary><span>' + label + (changed ? ' <span class="chg">changed</span>' : '') + '</span><span class="amt">'
+        + (changed ? '<s aria-label="was">' + fmt(b[key]) + '</s>' : '') + fmt(p[key]) + '</span></summary><p class="why">' + why + '</p></details>';
+    }
+    var mg = function (x) { return pct(x, 2); };
+    return '<div class="eco-toggles"><button type="button" class="qk-chip" data-act="pnlextra" aria-pressed="' + S.pnlExtra + '">Add $20k of agency expense</button></div>'
+      + '<div class="eco-pnl" role="group" aria-label="Simplified profit and loss, in thousands of dollars">'
+      + line('Gross transport charges', 'gross', 'Every transport billed at the agency&rsquo;s charge rates. Moves with volume, service level, mileage and the charge schedule. A higher charge doesn&rsquo;t raise payment when the allowed amount is fixed.')
+      + line('Contractual reductions', 'contractual', 'The difference between charges and what payers allow under fee schedules and contracts. Grows when charges rise faster than allowed amounts.')
+      + line('Estimated uncollectible amounts and other revenue adjustments', 'uncollectible', 'Amounts not expected to be collected, such as unpaid patient balances, and other adjustments. Revised as payments arrive.')
+      + line('Net transport revenue', 'ntr', 'What the agency expects to collect for transports. Divided by 2,000 transports, NRT is ' + money(p.nrt, 0) + '.', true)
+      + line('Subsidy, standby and other net revenue', 'other', 'Money not tied to individual transports: subsidies, standby, events and service agreements.')
+      + line('Total net revenue', 'total', 'Net transport revenue plus other net revenue. Margin is measured against this line, never against gross charges.', true)
+      + line('Crew compensation and benefits', 'crew', 'Wages, overtime, premiums, benefits and employer taxes for crews. Moves with staffed hours, pay rates and overtime.')
+      + line('Fleet, supplies, facilities, administrative and other operating costs', 'opex', 'Vehicles, fuel, maintenance, medical supplies, stations, dispatch, billing, insurance and administration.' + (S.pnlExtra ? ' The added $20k lands here.' : ''))
+      + line('EBITDA (simplified)', 'ebitda', 'Total net revenue minus operating costs, before interest, taxes, depreciation and amortization. Not cash, and not net profit.', true)
+      + line('EBITDA margin', 'margin', 'EBITDA divided by total net revenue: ' + k(p.ebitda) + ' &divide; ' + k(p.total) + ' = ' + mg(p.margin) + '.', true, mg)
+      + line('Depreciation and amortization', 'da', 'The cost of vehicles and equipment spread over their useful life, and of intangible assets.')
+      + line('Interest', 'interest', 'The cost of borrowing.')
+      + line('Taxes (illustrative)', 'taxes', 'Illustrative only: taxes depend on the organization&rsquo;s structure and tax status.')
+      + line('Net income (simplified)', 'netIncome', 'What&rsquo;s left after everything above. Still not the same as cash flow.', true)
+      + '</div><p class="eco-small" style="margin-top:8px">Amounts in thousands of dollars. ' + (S.pnlExtra ? 'With $20k more expense and the same revenue, EBITDA falls to ' + k(p.ebitda) + ' and the margin to ' + mg(p.margin) + '.' : 'NRT = 800,000 &divide; 2,000 transports = $400.') + '</p>';
+  },
+  timelines: function () {
+    var A = { busy: [1, 2, 3, 7, 8, 12, 13, 17, 18, 19], v: C.workload(C.defaults.workloadA).values };
+    var B = { busy: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 21, 22], v: C.workload(C.defaults.workload).values };
+    function row(name, s) {
+      var cells = ''; for (var i = 0; i < 24; i++) cells += '<i' + (s.busy.indexOf(i) >= 0 ? ' class="busy"' : '') + '></i>';
+      return '<div class="eco-tl-row"><div class="eco-tl-head"><b>' + name + ':</b> ' + s.v.transports + ' transports, ' + count(s.v.taskHours) + ' task hours &middot; TUHU <b>' + ratio(s.v.tuhu) + '</b> &middot; WUHU <b>' + pct(s.v.wuhu) + '</b></div>'
+        + '<div class="eco-tl" aria-hidden="true">' + cells + '</div><div class="eco-ticks" aria-hidden="true"><span>0 h</span><span>3</span><span>6</span><span>9</span><span>12 h</span></div></div>';
+    }
+    return '<figure class="eco-fig"><figcaption>Two 12-hour shifts in half-hour blocks</figcaption>'
+      + legend([['c-rev', 'On a task (transport, other call, return to service)'], ['c-hollow', 'Available']])
+      + row('Shift A', A) + row('Shift B', B)
+      + dataTable('Same TUHU, different workload', ['Shift', 'Transports', 'Task hours', 'Busy half-hours', 'TUHU', 'WUHU'], [
+        { cells: ['Shift A', '4', '5', '10 of 24', ratio(A.v.tuhu), pct(A.v.wuhu)] },
+        { cells: ['Shift B', '4', '9', '18 of 24', ratio(B.v.tuhu), pct(B.v.wuhu)] }])
+      + '</figure>';
+  },
+  shiftScenarios: function () {
+    var base = C.defaults.shift, scn = {
+      base: ['Baseline', base],
+      post60: ['Post-shift 60 min', Object.assign({}, base, { postMin: 60 })],
+      wage75: ['Wage $75 an hour', Object.assign({}, base, { wage: 75 })]
+    };
+    var b = C.shiftLabor(base).values, cur = scn[S.shiftScn] || scn.base, v = C.shiftLabor(cur[1]).values, same = S.shiftScn === 'base';
+    function rowp(label, key, fmt) { return { cells: [label, fmt(b[key]), same ? '' : fmt(v[key]), same ? '' : (key === 'puhu' || key === 'payroll' ? deltaNum(v[key] - b[key], key === 'puhu' ? 4 : 1) : signed(v[key] - b[key]))] }; }
+    var head = same ? ['Measure', 'Baseline'] : ['Measure', 'Baseline', cur[0], 'Change'];
+    var rows = [rowp('Payroll person-hours', 'payroll', function (x) { return count(x, 1); }), rowp('PUHU', 'puhu', function (x) { return ratio(x, 4); }),
+      rowp('Crew wages', 'wages', money), rowp('Crew wages per unit hour', 'wagesPerUH', money), rowp('Crew wages per transport', 'wagesPerTransport', money)];
+    if (same) rows.forEach(function (r) { r.cells = r.cells.slice(0, 2); });
+    var note = S.shiftScn === 'post60' ? 'PUHU rose with the same pay rate: more paid time per deployed hour.'
+      : S.shiftScn === 'wage75' ? 'PUHU didn&rsquo;t move but wages per unit hour did: the pay rate or mix changed, not the hours.'
+      : 'Pick a change to compare with the baseline.';
+    return '<div class="eco-toggles" role="group" aria-label="Scenario">' + Object.keys(scn).map(function (k) {
+      return '<button type="button" class="qk-chip" data-act="shiftscn" data-v="' + k + '" aria-pressed="' + (S.shiftScn === k) + '">' + scn[k][0] + '</button>';
+    }).join('') + '</div>' + table('Synthetic shift: 2 crew, 12 deployed hours, 7 transports', head, rows)
+      + '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>' + note + '</span></p>';
+  },
+  breakEvenChart: function () {
+    return beFigure(C.breakEven(C.defaults.breakEven).values, 'l7');
+  },
+  riskMatrix: function () {
+    function cell(i) { var r = E.risk[i]; return '<div class="cell' + (r.impact === 'Higher' && r.reverse === 'Harder' ? ' hot' : '') + '"><span class="imp">' + r.impact + ' financial impact</span><b>' + r.ex + '</b>' + r.note + (r.impact === 'Higher' && r.reverse === 'Harder' ? '<br><b style="color:var(--qk-no);font-size:13px;margin-top:4px">&#9888; Highest decision risk</b>' : '') + '</div>'; }
+    return '<div class="eco-matrix" role="group" aria-label="Decision risk: financial impact against how hard a decision is to reverse">'
+      + '<div class="rowh">Harder to reverse</div>' + cell(2) + cell(3)
+      + '<div class="rowh">Easier to reverse</div>' + cell(0) + cell(1) + '</div>';
+  },
+  wageCase: function () {
+    var k = S.wageCase, res = C.sensitivity(C.defaults.sensitivity[k]).values;
+    var names = { base: 'Base', adverse: 'Adverse', optimistic: 'Optimistic' };
+    var x = C.defaults.sensitivity[k];
+    return '<div class="eco-toggles" role="group" aria-label="Case">' + Object.keys(names).map(function (n) {
+      return '<button type="button" class="qk-chip" data-act="wagecase" data-v="' + n + '" aria-pressed="' + (k === n) + '">' + names[n] + '</button>';
+    }).join('') + '</div>'
+      + '<p class="eco-small">' + names[k] + ' case: ' + count(x.addedTrips) + ' added transports at ' + money(x.contribution, 0) + ' contribution each, ' + money(x.otSavings, 0) + ' overtime savings, ' + money(x.penaltiesSaved, 0) + ' penalties avoided. All values a year.</p>'
+      + '<figure class="eco-fig"><figcaption>What each assumption adds or costs, per year</figcaption>' + divergingHTML(res.lines.filter(function (l) { return l.amount; }))
+      + '</figure>' + netStatus(res.net);
+  }
+};
+function deltaNum(x, d) { var r = C.roundHalfUp(x, d); return (r > 0 ? '+' : '') + ratio(x, d); }
+function netStatus(net) {
+  var cls = net > 0.005 ? 'ok' : net < -0.005 ? 'warn' : 'info';
+  return '<p class="eco-status ' + cls + '"><i aria-hidden="true">' + (net > 0.005 ? '+' : net < -0.005 ? '&minus;' : '=') + '</i><span>Net change: <b>' + signed(net, 0) + ' a year</b> '
+    + (net > 0.005 ? '(a net gain under these assumptions).' : net < -0.005 ? '(a net cost under these assumptions).' : '(about even).') + ' A projection, not a promise.</span></p>';
+}
+function mountWidgets() {
+  main.querySelectorAll('[data-widget]').forEach(function (el) {
+    var f = WIDGETS[el.getAttribute('data-widget')];
+    if (f) el.innerHTML = f();
+  });
+  Object.keys(S.be).forEach(drawBE);
+  markScrollers();
+}
+// A table too wide for the screen scrolls in its own box; keyboard users can reach that box
+function markScrollers() {
+  main.querySelectorAll('.eco-table-wrap').forEach(function (w) {
+    if (w.scrollWidth > w.clientWidth + 1) {
+      var c = w.querySelector('caption');
+      w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region');
+      w.setAttribute('aria-label', (c ? c.textContent : 'Table') + ', scrolls sideways');
+    } else { w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label'); }
+  });
+}
+function remount(name) {
+  var el = main.querySelector('[data-widget="' + name + '"]'); if (!el) return;
+  var act = document.activeElement, sel = act && act.getAttribute && act.getAttribute('data-act') ? '[data-act="' + act.getAttribute('data-act') + '"][data-v="' + (act.getAttribute('data-v') || '') + '"]' : null;
+  el.innerHTML = WIDGETS[name]();
+  markScrollers();
+  if (sel) { var b = el.querySelector(sel) || el.querySelector('[data-act="' + act.getAttribute('data-act') + '"]'); if (b) b.focus(); }
+}
+
+/* ── The Economics Lab ─────────────────────────────────────────────── */
+function strs(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k] === '' || o[k] == null ? '' : String(o[k]); }); return r; }
+function eqVals(a, b, keys) { return keys.every(function (k) { return C.parse(a[k]) === C.parse(b[k]); }); }
+var PAYERS = C.defaults.payers;
+function payerVals(rows) { var v = { transports: '1000' }; rows.forEach(function (p, i) { v['share' + i] = String(p.share); v['rate' + i] = String(p.rate); }); return v; }
+var SHIFTED = PAYERS.map(function (p) { return Object.assign({}, p, { share: p.id === 'commercial' ? p.share - 10 : p.id === 'medicaid' ? p.share + 10 : p.share }); });
+var SENS_KEYS = Object.keys(C.defaults.sensitivity.base);
+
+var CALCS = {
+  waterfall: {
+    title: 'Revenue waterfall', lesson: 3,
+    blurb: 'One covered transport claim, from the billed charge to expected net revenue, with an optional check against cash actually received.',
+    init: function () { return strs(C.defaults.waterfall); },
+    fields: [
+      { k: 'charge', label: 'Billed charge', unit: '$', range: [0, 4000, 10] },
+      { k: 'allowed', label: 'Allowed (approved) amount', unit: '$', range: [0, 2000, 5] },
+      { k: 'primary', label: 'Primary payer payment', unit: '$', range: [0, 2000, 5] },
+      { k: 'patient', label: 'Expected patient or secondary payment', unit: '$', range: [0, 500, 1], hint: 'The amount expected to be collected from what the patient or a secondary payer owes.' },
+      { k: 'cash', label: 'Actual cash received (optional)', unit: '$', hint: 'Leave blank, or enter what was actually collected to see the variance.' }
+    ],
+    run: function (v) { return C.waterfall(v); },
+    view: function (res) {
+      var x = res.values, h = keyStats([[money(x.net), 'Expected net transport revenue'], [money(-x.allowance), 'Contractual reduction'], [money(-x.noncollection), 'Expected noncollection']]);
+      if (x.cash != null) {
+        var d = x.variance, w = Math.abs(d) < 0.005 ? 'Cash received matches the expected revenue.' : d > 0 ? 'Cash received is ' + money(d) + ' more than expected.' : 'Cash received is ' + money(-d) + ' less than expected.';
+        h += '<p class="eco-status ' + (Math.abs(d) < 0.005 ? 'ok' : 'info') + '"><i aria-hidden="true">' + (d > 0.005 ? '+' : d < -0.005 ? '&minus;' : '=') + '</i><span>Variance (cash &minus; expected): <b>' + signed(d) + '</b>. ' + w + '</span></p>';
+      }
+      h += table('Per transport', ['Line', 'Amount'], [
+        { cells: ['Billed charge', money(x.charge)] }, { cells: ['Contractual reduction', money(-x.allowance)] },
+        { cells: ['Allowed amount', money(x.allowed)] }, { cells: ['Primary payer payment', money(x.primary)] },
+        { cells: ['Remaining patient or secondary liability', money(x.remaining)] }, { cells: ['Expected patient or secondary payment', money(x.patient)] },
+        { cells: ['Expected noncollection', money(-x.noncollection)] }, { cells: ['Expected net transport revenue', money(x.net)], total: true }]
+        .concat(x.cash != null ? [{ cells: ['Actual cash received', money(x.cash)] }, { cells: ['Variance (cash &minus; expected)', signed(x.variance)] }] : []));
+      return h + waterfallFigure(x) + '<p class="eco-small">A simplified covered claim with estimated collections, not a billing workflow. An approved amount isn&rsquo;t profit.</p>';
+    }
+  },
+  payer: {
+    title: 'Payer mix', lesson: 3,
+    blurb: 'Five made-up payer groups. Each share of trips times its expected collected revenue per trip adds up to NRT.',
+    init: function () { return payerVals(PAYERS); },
+    payer: true,
+    fields: [{ k: 'transports', label: 'Transports in the period', unit: 'transports', range: [0, 5000, 50] }],
+    presets: [
+      { id: 'lesson', label: 'The lesson&rsquo;s mix', apply: function () { return payerVals(PAYERS); }, on: function (v) { return eqVals(v, payerVals(PAYERS), Object.keys(payerVals(PAYERS))); } },
+      { id: 'shift', label: 'Shift 10 points: commercial to Medicaid', apply: function () { return payerVals(SHIFTED); }, on: function (v) { return eqVals(v, payerVals(SHIFTED), Object.keys(payerVals(SHIFTED))); } }
+    ],
+    run: function (v) {
+      return C.payerMix({ rows: PAYERS.map(function (p, i) { return { id: p.id, label: p.label, share: v['share' + i], rate: v['rate' + i] }; }), transports: v.transports });
+    },
+    view: function (res) {
+      var x = res.values, base = C.payerMix({ rows: PAYERS, transports: x.transports }).values;
+      var h = keyStats([[money(x.nrt), 'Weighted NRT per transport'], [money(x.ntr, 0), 'Net transport revenue for ' + count(x.transports, 2).replace(/\.00$/, '') + ' transports']]);
+      if (Math.abs(x.nrt - base.nrt) > 0.0049)
+        h += '<p class="eco-status ' + (x.nrt < base.nrt ? 'warn' : 'info') + '"><i aria-hidden="true">' + (x.nrt < base.nrt ? '&#x2193;' : '&#x2191;') + '</i><span>Compared with the lesson&rsquo;s mix: NRT <b>' + signed(x.nrt - base.nrt) + '</b>, revenue <b>' + signed(x.ntr - base.ntr, 0) + '</b> for the period, all else the same.</span></p>';
+      h += table('Contribution of each payer', ['Payer', 'Share of trips', 'Revenue per trip', 'Contribution per trip', 'Share of revenue'],
+        x.rows.map(function (r) { return { cells: [esc(r.label), ratio(r.share, 2) + '%', money(r.rate), money(r.contribution), r.revenueShare == null ? C.NA : pct(r.revenueShare)] }; })
+          .concat([{ cells: ['Total', ratio(x.sum, 2) + '%', '', money(x.nrt), x.nrt > 0 ? '100.0%' : C.NA], total: true }]));
+      h += '<figure class="eco-fig"><figcaption>Contribution to NRT, dollars per transport</figcaption>'
+        + barsHTML(x.rows.map(function (r) { return { label: esc(r.label) + ' (' + ratio(r.share, 1) + '% of trips)', value: r.contribution, cls: 'c-rev', text: money(r.contribution) }; })) + '</figure>';
+      return h + '<p class="eco-small">Payer mix counts trips; share of revenue is a different measure. Fictional payers and rates. Never steer care by payer.</p>';
+    }
+  },
+  readiness: {
+    title: 'Readiness funding', lesson: 2,
+    blurb: 'What it costs to keep units ready for a period, what transports are expected to bring in, and the gap other funding has to fill.',
+    init: function (preset) { return strs(C.defaults.readiness[preset === 'rural' ? 'rural' : 'urban']); },
+    fields: [
+      { k: 'units', label: 'Units deployed', unit: 'units', range: [0, 10, 1] },
+      { k: 'hoursPerDay', label: 'Hours per day', unit: 'hours', range: [0, 24, 1] },
+      { k: 'days', label: 'Days in the period', unit: 'days', range: [0, 366, 1] },
+      { k: 'costPerUH', label: 'Cost per unit hour', unit: '$', range: [0, 400, 1] },
+      { k: 'tuhu', label: 'TUHU', unit: 'transports per unit hour', range: [0, 1, 0.001], hint: 'A rate, not a percent of time.' },
+      { k: 'nrt', label: 'NRT', unit: '$ per transport', range: [0, 1200, 1] },
+      { k: 'other', label: 'Other revenue for the period', unit: '$', range: [0, 2000000, 10000], hint: 'Subsidy, standby, guarantees. 0 shows the gap before other revenue.' }
+    ],
+    presets: [
+      { id: 'urban', label: 'Urban example', apply: function () { return strs(C.defaults.readiness.urban); }, on: function (v) { return eqVals(v, C.defaults.readiness.urban, Object.keys(C.defaults.readiness.urban)); } },
+      { id: 'rural', label: 'Rural example', apply: function () { return strs(C.defaults.readiness.rural); }, on: function (v) { return eqVals(v, C.defaults.readiness.rural, Object.keys(C.defaults.readiness.rural)); } }
+    ],
+    run: function (v) { return C.readiness(v); },
+    view: function (res, v) {
+      var x = res.values, per = 'for ' + count(C.parse(v.days)) + ' days';
+      var h = keyStats([[x.fundingGap > 0 ? money(x.fundingGap, 0) : signed(x.earnings, 0), x.fundingGap > 0 ? 'Funding gap ' + per : 'Modeled earnings ' + per],
+        [money(x.costPerTrip), 'Cost per expected transport'], [count(x.transports, 2), 'Expected transports']]);
+      h += x.fundingGap > 0
+        ? '<p class="eco-status warn"><i aria-hidden="true">&#9888;</i><span>Modeled revenue falls <b>' + money(x.fundingGap, 0) + '</b> short of the cost of readiness ' + per + '. Subsidy, standby revenue, tax support, minimum guarantees or cross-subsidy fill gaps like this; transports alone may never close it.</span></p>'
+        : '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Modeled revenue covers the cost of readiness ' + per + ', with earnings of <b>' + signed(x.earnings, 0) + '</b>.</span></p>';
+      h += table('Readiness ' + per, ['Line', 'Amount'], [
+        { cells: ['Unit hours (H)', count(x.hours, 1)] }, { cells: ['Expected transports (TUHU &times; H)', count(x.transports, 2)] },
+        { cells: ['Annual cost (cost per UH &times; H)', money(x.annualCost, 0)] }, { cells: ['Transport revenue (transports &times; NRT)', money(x.transportRevenue, 0)] },
+        { cells: ['Other revenue', money(x.otherRevenue, 0)] }, { cells: ['Total revenue', money(x.totalRevenue, 0)] },
+        { cells: ['Modeled earnings', signed(x.earnings, 0)], total: true }, { cells: ['Funding gap', money(x.fundingGap, 0)] },
+        { cells: ['Cost per expected transport', money(x.costPerTrip)] }, { cells: ['Revenue per unit hour', money(x.revenuePerUH)] }]);
+      h += '<figure class="eco-fig"><figcaption>Cost and revenue ' + per + '</figcaption>' + legend([['c-cost', 'Cost'], ['c-rev', 'Revenue']])
+        + barsHTML([{ label: 'Cost of readiness', value: x.annualCost, cls: 'c-cost', text: money(x.annualCost, 0) },
+          { label: 'Transport revenue', value: x.transportRevenue, cls: 'c-rev', text: money(x.transportRevenue, 0) },
+          { label: 'Total revenue, with other revenue', value: x.totalRevenue, cls: 'c-rev', text: money(x.totalRevenue, 0) }]) + '</figure>';
+      return h + '<p class="eco-small">Illustrative. Rural payment isn&rsquo;t always lower, and cost per transport depends on volume, geography, service intensity and funding. Not a local staffing or response target.</p>';
+    }
+  },
+  workload: {
+    title: 'Workload', lesson: 5,
+    blurb: 'TUHU and WUHU for one shift: how many transports per unit hour, and how much of the shift was spent on tasks.',
+    init: function () { var v = strs(C.defaults.workload); v.reviewLevel = ''; v._compare = ''; return v; },
+    fields: [
+      { k: 'hours', label: 'Deployed unit hours', unit: 'hours', range: [0, 24, 0.5] },
+      { k: 'transports', label: 'Completed transports', unit: 'transports', range: [0, 12, 1], hint: 'A count of trips that happened: a whole number.' },
+      { k: 'taskHours', label: 'Task hours', unit: 'hours', range: [0, 24, 0.5], hint: 'Transports, calls with no transport and return to service. Count overlapping time on one unit once.' },
+      { k: 'reviewLevel', label: 'Local review level (optional)', unit: '%', hint: 'Your agency&rsquo;s own level for a workload review, if it has one. There is no universal threshold.' }
+    ],
+    presets: [
+      { id: 'compare', label: 'Compare with shift A (5 task hours)', toggle: true, apply: function (v) { var n = Object.assign({}, v); n._compare = v._compare ? '' : '1'; return n; }, on: function (v) { return !!v._compare; } }
+    ],
+    run: function (v) { return C.workload(v); },
+    view: function (res, v) {
+      var x = res.values, A = C.workload(C.defaults.workloadA).values;
+      var h = keyStats([[ratio(x.tuhu), 'TUHU: transports per unit hour (a rate, not a percent)'], [x.wuhu == null ? C.NA : pct(x.wuhu), 'WUHU: share of deployed time on tasks'], [count(x.available, 2), 'Hours available']]);
+      if (x.review === true) h += '<p class="eco-status warn"><i aria-hidden="true">&#9888;</i><span>WUHU is at or above the local review level you entered (' + ratio(x.reviewLevel, 1).replace(/\.0$/, '') + '%). Review with safety and dispatch leadership: workload, fatigue, breaks and coverage. Never a revenue target.</span></p>';
+      else if (x.review === false) h += '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Below the local review level you entered (' + ratio(x.reviewLevel, 1).replace(/\.0$/, '') + '%). Fatigue can still matter: time of day, sleep, consecutive shifts and breaks count too.</span></p>';
+      else h += '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>No universal workload threshold exists. Enter your agency&rsquo;s local review level to flag this shift.</span></p>';
+      function prop(name, s) { return '<div class="eco-bar-row"><div class="eco-bar-lab"><b>' + name + ':</b> ' + count(s.taskHours, 2).replace(/\.00$/, '') + ' of ' + count(s.hours, 2).replace(/\.00$/, '') + ' hours on tasks (' + (s.wuhu == null ? C.NA : pct(s.wuhu)) + ')</div><div class="eco-prop" aria-hidden="true"><i style="width:' + ((s.wuhu || 0) * 100).toFixed(2) + '%"></i></div></div>'; }
+      h += '<figure class="eco-fig"><figcaption>Deployed time</figcaption>' + legend([['c-rev', 'On tasks'], ['c-hollow', 'Available']])
+        + (v._compare ? prop('Shift A', A) : '') + prop('This shift', x) + '</figure>';
+      var rows = [{ cells: ['Deployed unit hours', count(x.hours, 2)] }, { cells: ['Completed transports', count(x.transports)] }, { cells: ['Task hours', count(x.taskHours, 2)] },
+        { cells: ['TUHU (transports &divide; unit hours)', ratio(x.tuhu)] }, { cells: ['WUHU (task hours &divide; unit hours)', x.wuhu == null ? C.NA : ratio(x.wuhu) + ' (' + pct(x.wuhu) + ')'] }];
+      if (v._compare) {
+        var a = [count(A.hours, 2), count(A.transports), count(A.taskHours, 2), ratio(A.tuhu), ratio(A.wuhu) + ' (' + pct(A.wuhu) + ')'];
+        rows.forEach(function (r, i) { r.cells = [r.cells[0], a[i], r.cells[1]]; });
+        h += table('Shift A and this shift', ['Measure', 'Shift A', 'This shift'], rows);
+      } else h += table('This shift', ['Measure', 'Value'], rows);
+      return h + '<p class="eco-small">TUHU can pass 1.0 when transports are short; WUHU can&rsquo;t pass 100%. Use one local definition of when a task starts and clears.</p>';
+    }
+  },
+  shift: {
+    title: 'Shift labor', lesson: 6,
+    blurb: 'Paid person-hours, PUHU and crew wages for one staffed shift, at a blended wage.',
+    init: function () { return strs(C.defaults.shift); },
+    fields: [
+      { k: 'crew', label: 'Crew members', unit: 'people', range: [1, 4, 1] },
+      { k: 'hours', label: 'Deployed unit hours', unit: 'hours', range: [0, 24, 0.5] },
+      { k: 'preMin', label: 'Paid time before the shift, each', unit: 'minutes', range: [0, 60, 5] },
+      { k: 'postMin', label: 'Paid time after the shift, each', unit: 'minutes', range: [0, 120, 5] },
+      { k: 'otherHours', label: 'Other paid person-hours', unit: 'hours', range: [0, 20, 0.5], hint: 'Training, QA or other paid time not on the unit. Don&rsquo;t count hours already above.' },
+      { k: 'wage', label: 'Blended crew wage', unit: '$ per hour', range: [0, 120, 0.5] },
+      { k: 'transports', label: 'Transports', unit: 'transports', range: [0, 15, 1] }
+    ],
+    presets: [
+      { id: 'base', label: 'Baseline', apply: function () { return strs(C.defaults.shift); }, on: function (v) { return eqVals(v, C.defaults.shift, Object.keys(C.defaults.shift)); } },
+      { id: 'post60', label: 'Post-shift 60 min', apply: function () { return strs(Object.assign({}, C.defaults.shift, { postMin: 60 })); }, on: function (v) { return eqVals(v, Object.assign({}, C.defaults.shift, { postMin: 60 }), Object.keys(C.defaults.shift)); } },
+      { id: 'wage75', label: 'Wage $75 an hour', apply: function () { return strs(Object.assign({}, C.defaults.shift, { wage: 75 })); }, on: function (v) { return eqVals(v, Object.assign({}, C.defaults.shift, { wage: 75 }), Object.keys(C.defaults.shift)); } }
+    ],
+    run: function (v) { return C.shiftLabor(v); },
+    view: function (res) {
+      var x = res.values, b = C.shiftLabor(C.defaults.shift).values;
+      var h = keyStats([[ratio(x.puhu, 4), 'PUHU: paid person-hours per unit hour'], [money(x.wagesPerUH), 'Crew wages per unit hour'], [money(x.wagesPerTransport), 'Crew wages per transport']]);
+      var dP = C.roundHalfUp(x.puhu - b.puhu, 6), dW = C.roundHalfUp(x.wagesPerUH - b.wagesPerUH, 2);
+      var note = dP === 0 && dW === 0 ? 'Same as the baseline. Change a value to see what moves.'
+        : dP !== 0 && x.wagesPerUH != null && C.roundHalfUp(x.wages / x.payroll - b.wages / b.payroll, 6) === 0 ? 'PUHU moved with the same pay rate: more (or less) paid time per deployed hour. Look at pay codes, charting time, training and vacancy coverage.'
+        : dP === 0 ? 'PUHU didn&rsquo;t move but wages per unit hour did: look at wage rates, staffing mix, premiums and overtime.'
+        : 'Hours and pay both changed: there can be several causes. Never infer misconduct from one metric.';
+      h += '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>' + note + '</span></p>';
+      function d(a, z, f) { return z == null || a == null ? C.NA : f(a - z); }
+      h += table('This shift and the baseline', ['Measure', 'This shift', 'Change from baseline'], [
+        { cells: ['Payroll person-hours', count(x.payroll, 2), d(x.payroll, b.payroll, function (q) { return deltaNum(q, 2); })] },
+        { cells: ['PUHU', ratio(x.puhu, 4), d(x.puhu, b.puhu, function (q) { return deltaNum(q, 4); })] },
+        { cells: ['Crew wages', money(x.wages), d(x.wages, b.wages, signed)] },
+        { cells: ['Crew wages per unit hour', money(x.wagesPerUH), d(x.wagesPerUH, b.wagesPerUH, signed)] },
+        { cells: ['Crew wages per transport', money(x.wagesPerTransport), d(x.wagesPerTransport, b.wagesPerTransport, signed)] }]);
+      return h + '<p class="eco-small">Payroll = crew &times; [H + (before + after) &divide; 60] + other paid hours. Blended rates, not actual pay, overtime or wage-law calculations.</p>';
+    }
+  },
+  breakeven: {
+    title: 'Break-even and margin', lesson: 7,
+    blurb: 'The TUHU needed to break even and to reach a target margin, and whether modeled capacity allows it.',
+    init: function () { return strs(C.defaults.breakEven); },
+    fields: [
+      { k: 'hours', label: 'Deployed hours (H)', unit: 'hours', range: [0, 24, 0.5] },
+      { k: 'cost', label: 'Cost per unit hour (C)', unit: '$', range: [0, 300, 1] },
+      { k: 'nrt', label: 'NRT (R)', unit: '$ per transport', range: [0, 1000, 1] },
+      { k: 'other', label: 'Other net revenue for these hours (S)', unit: '$', range: [0, 2000, 10], hint: 'Not counting any subsidy you are solving for.' },
+      { k: 'margin', label: 'Target margin (m)', unit: '%', range: [0, 50, 1], hint: 'At least 0 and below 100.' },
+      { k: 'capacity', label: 'Capacity TUHU (optional)', unit: 'transports per unit hour', range: [0, 1, 0.001], hint: 'The highest TUHU your local coverage model allows. Leave blank for none.' }
+    ],
+    run: function (v) { return C.breakEven(v); },
+    view: function (res) {
+      var x = res.values, mt = pct(x.margin, 0) + ' margin';
+      var h = keyStats([[ratio(x.breakEvenTUHU), 'Break-even TUHU'], [ratio(x.targetTUHU), 'TUHU for a ' + mt], [x.capacity == null ? C.NA : x.capacityMargin == null ? C.NA : pct(x.capacityMargin), 'Margin at capacity']]);
+      if (x.nrt > 0 && x.capacity != null) {
+        if (!x.breakEvenReachable) h += '<p class="eco-status no"><i aria-hidden="true">&#10007;</i><span>Even break-even (TUHU ' + ratio(x.breakEvenTUHU) + ') is above modeled capacity (' + ratio(x.capacity) + '). At capacity these hours need <b>' + money(x.subsidyAtCapacity) + '</b> of subsidy or other revenue to break even. More transports can&rsquo;t close it safely.</span></p>';
+        else if (!x.targetReachable) h += '<p class="eco-status warn"><i aria-hidden="true">&#9888;</i><span>The ' + mt + ' needs TUHU ' + ratio(x.targetTUHU) + ', above modeled capacity (' + ratio(x.capacity) + '). At capacity the modeled margin is ' + (x.capacityMargin == null ? C.NA : pct(x.capacityMargin)) + '; reaching the target takes <b>' + money(x.gapToTargetAtCapacity) + '</b> more revenue (or less cost) for these hours. Options: contract changes, subsidy, a clinically appropriate deployment redesign, or accepting a lower margin. Not more transports.</span></p>';
+        else h += '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Break-even and the ' + mt + ' are both within modeled capacity (' + ratio(x.capacity) + ').</span></p>';
+      }
+      if (!(x.nrt > 0)) h += '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>With an NRT of zero no number of transports covers cost: break-even is N/A.</span></p>';
+      var rows = [
+        { cells: ['Total modeled cost (C &times; H)', money(x.totalCost)] },
+        { cells: ['Break-even TUHU', ratio(x.breakEvenTUHU)] }, { cells: ['Break-even expected transports', count(x.breakEvenTrips, 2)] }, { cells: ['Break-even whole transports', x.breakEvenWhole == null ? C.NA : count(x.breakEvenWhole)] },
+        { cells: ['TUHU for a ' + mt, ratio(x.targetTUHU)] }, { cells: ['Expected transports for a ' + mt, count(x.targetTrips, 2)] }, { cells: ['Whole transports for a ' + mt, x.targetWhole == null ? C.NA : count(x.targetWhole)] }];
+      if (x.capacity != null) rows = rows.concat([
+        { cells: ['Expected transports at capacity', count(x.capacityTrips, 2)] }, { cells: ['Revenue at capacity (with S)', money(x.capacityRevenue)] },
+        { cells: ['Earnings at capacity', signed(x.capacityEarnings)] }, { cells: ['Margin at capacity', x.capacityMargin == null ? C.NA : pct(x.capacityMargin)] },
+        { cells: ['Subsidy to break even at capacity', money(x.subsidyAtCapacity)] }, { cells: ['Revenue gap to the target at capacity', money(x.gapToTargetAtCapacity)] }]);
+      h += table('For ' + count(x.hours, 2).replace(/\.00$/, '') + ' deployed hours', ['Measure', 'Value'], rows);
+      if (!x.other) h += '<p class="eco-small">With no other revenue: C &divide; R = ' + ratio(x.simpleBreakEvenTUHU, 4) + ', and C &divide; [R &times; (1 &minus; m)] = ' + ratio(x.simpleTargetTUHU, 4) + '. A ' + mt + ' divides cost by ' + ratio(1 - x.margin, 2) + '; it doesn&rsquo;t multiply cost by ' + ratio(1 + x.margin, 2) + '.</p>';
+      return h + beFigure(x, 'lab') + '<p class="eco-small">Straight-line assumptions. These outputs are never clinical or dispatch targets. <a class="eco-cite" href="#lab/sensitivity">Open the sensitivity panel</a> for a business case.</p>';
+    }
+  },
+  sensitivity: {
+    title: 'Sensitivity: wage proposal', lesson: 9,
+    blurb: 'The wage business case from Lesson 9. Change any assumption, or switch between the base, adverse and optimistic cases. Every value is for one year.',
+    init: function () { return strs(C.defaults.sensitivity.base); },
+    fields: [
+      { k: 'wageIncrease', label: 'Wage increase', unit: '$ per hour', range: [0, 10, 0.25] },
+      { k: 'paidHours', label: 'Paid hours', unit: 'hours a year', range: [0, 300000, 1000] },
+      { k: 'burdenPct', label: 'Employer burden on the increase', unit: '%', range: [0, 40, 1] },
+      { k: 'addedTrips', label: 'Added transports', unit: 'a year', range: [0, 1500, 10], hint: 'Projected, so it can be fractional.' },
+      { k: 'contribution', label: 'Incremental contribution per transport', unit: '$', range: [0, 600, 5], hint: 'Added revenue minus added cost per trip: not NRT.' },
+      { k: 'otSavings', label: 'Avoidable overtime premium', unit: '$ a year', range: [0, 200000, 5000] },
+      { k: 'penaltiesSaved', label: 'Contract penalties avoided', unit: '$ a year', range: [0, 100000, 5000] },
+      { k: 'oneTimeCosts', label: 'One-time costs', unit: '$ this year', range: [0, 200000, 5000] },
+      { k: 'otherCosts', label: 'Other incremental costs', unit: '$ a year', range: [0, 200000, 5000] }
+    ],
+    presets: ['base', 'adverse', 'optimistic'].map(function (k) {
+      return { id: k, label: k.charAt(0).toUpperCase() + k.slice(1), apply: function () { return strs(C.defaults.sensitivity[k]); }, on: function (v) { return eqVals(v, C.defaults.sensitivity[k], SENS_KEYS); } };
+    }),
+    run: function (v) { return C.sensitivity(v); },
+    view: function (res) {
+      var x = res.values;
+      var h = keyStats([[signed(x.net, 0), 'Net change a year'], [money(x.addedWage, 0), 'Added wage expense a year, with burden'], [money(x.tripContribution, 0), 'Contribution from added transports a year']]);
+      h += netStatus(x.net);
+      h += '<figure class="eco-fig"><figcaption>What each assumption adds or costs, per year</figcaption>' + divergingHTML(x.lines) + '</figure>';
+      h += table('Annual model', ['Line', 'Amount a year'], x.lines.map(function (l) { return { cells: [esc(l.label), signed(l.amount, 0)] }; }).concat([{ cells: ['Net change', signed(x.net, 0)], total: true }]));
+      return h + '<p class="eco-small">Net = added transports &times; contribution + overtime savings + penalties avoided &minus; added wage expense &minus; one-time and other costs. Coverage, safety and clinical requirements aren&rsquo;t inputs here: they are limits every option has to meet first. Wages may be essential to stable staffing whatever this shows.</p>';
+    }
+  }
+};
+var CALC_ORDER = ['waterfall', 'payer', 'readiness', 'workload', 'shift', 'breakeven', 'sensitivity'];
+
+function keyStats(list) {
+  return '<div class="eco-key">' + list.map(function (k) { return '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div>';
+}
+function fieldHTML(id, f, val) {
+  var fid = 'f-' + id + '-' + f.k, pre = f.unit === '$', unit = pre || f.unit.length > 10 ? '' : f.unit;
+  var desc = 'err-' + fid + (f.hint ? ' hint-' + fid : '');
+  return '<div class="eco-field" data-field="' + f.k + '"><label for="' + fid + '">' + f.label + ' <span class="eco-u">(' + esc(f.unit) + ')</span></label>'
+    + '<div class="eco-in">' + (pre ? '<span class="eco-pre" aria-hidden="true">$</span>' : '')
+    + '<input id="' + fid + '" type="number" inputmode="decimal" step="any" min="0" data-k="' + f.k + '" value="' + esc(val) + '" aria-describedby="' + desc + '">'
+    + (unit ? '<span class="eco-suf" aria-hidden="true">' + esc(unit) + '</span>' : '') + '</div>'
+    + (f.range ? '<input class="eco-range" type="range" data-k="' + f.k + '" min="' + f.range[0] + '" max="' + f.range[1] + '" step="' + f.range[2] + '" value="' + esc(val === '' ? f.range[0] : val) + '" aria-label="' + esc(strip(f.label)) + ' slider">' : '')
+    + (f.hint ? '<p class="eco-hint" id="hint-' + fid + '">' + f.hint + '</p>' : '')
+    + '<p class="eco-err" id="err-' + fid + '" role="alert"></p></div>';
+}
+function viewLab(id, sub) {
+  var h = subnav('lab') + backTo();
+  if (!id || !CALCS[id]) {
+    h += '<div class="eco-eyebrow">Six calculators and a sensitivity panel</div><h1 class="eco-h1" id="eco-title" tabindex="-1">Economics Lab</h1>'
+      + '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>Every starting value is a synthetic teaching number. Nothing you type here is saved or sent, and none of it is a clinical or dispatch recommendation.</span></p>'
+      + '<div class="eco-labcards">' + CALC_ORDER.map(function (k) {
+        var c = CALCS[k]; return '<a class="eco-labcard" href="#lab/' + k + '"><b>' + c.title + ' &#x203A;</b><span>' + c.blurb + '</span><span>From Lesson ' + c.lesson + '</span></a>';
+      }).join('') + '</div>';
+    main.innerHTML = h;
+    return 'Economics Lab';
+  }
+  var c = CALCS[id];
+  if (!S.calc[id] || sub) S.calc[id] = c.init(sub);
+  var v = S.calc[id];
+  h += '<nav class="eco-labnav" aria-label="Calculators">' + CALC_ORDER.map(function (k) {
+    return '<a href="#lab/' + k + '"' + (k === id ? ' aria-current="page"' : '') + '>' + CALCS[k].title + '</a>';
+  }).join('') + '</nav>';
+  h += '<div class="eco-eyebrow">Economics Lab &middot; From <a class="eco-cite" href="#lesson/' + c.lesson + '">Lesson ' + c.lesson + '</a></div><h1 class="eco-h1" id="eco-title" tabindex="-1">' + c.title + '</h1>'
+    + '<p class="eco-small" style="margin:-4px 0 12px">' + c.blurb + ' Synthetic starting values; nothing you type is saved.</p>';
+  h += '<div class="eco-calc"><form class="qk-card eco-form" data-calc="' + id + '" novalidate>';
+  if (c.presets) h += '<div class="eco-toggles" role="group" aria-label="Examples">' + c.presets.map(function (p) {
+    return '<button type="button" class="qk-chip" data-act="preset" data-v="' + p.id + '" aria-pressed="' + p.on(v) + '">' + p.label + '</button>';
+  }).join('') + '</div>';
+  if (c.payer) {
+    h += PAYERS.map(function (p, i) {
+      return '<fieldset class="eco-payer"><legend>' + esc(p.label) + '</legend><div class="eco-fields">'
+        + fieldHTML(id, { k: 'share' + i, label: 'Share of trips', unit: '%', range: [0, 100, 1] }, v['share' + i])
+        + fieldHTML(id, { k: 'rate' + i, label: 'Revenue per trip', unit: '$', range: [0, 1500, 5] }, v['rate' + i]) + '</div></fieldset>';
+    }).join('<div style="height:8px"></div>');
+    h += '<p class="eco-status info eco-sum" id="sum-' + id + '" role="status"></p>'
+      + '<div class="eco-formbtns" style="margin:0 0 12px"><button type="button" class="qk-btn" data-act="normalize">Normalize shares to 100%</button></div>';
+  }
+  h += '<div class="eco-fields' + (c.fields.length > 3 ? ' two' : '') + '">' + c.fields.map(function (f) { return fieldHTML(id, f, v[f.k]); }).join('') + '</div>'
+    + '<div class="eco-formbtns"><button type="button" class="qk-btn" data-act="calcreset">Reset to the starting values</button></div>'
+    + '</form><section class="eco-results" id="res-' + id + '" aria-labelledby="res-h-' + id + '"><h2 id="res-h-' + id + '">Results</h2><p class="qk-sr" aria-live="polite" id="res-live-' + id + '"></p><div id="res-body-' + id + '"></div></section></div>';
+  main.innerHTML = h;
+  update(id);
+  return c.title + ' calculator';
+}
+function update(id) {
+  var c = CALCS[id], v = S.calc[id], res = c.run(v), form = main.querySelector('[data-calc="' + id + '"]');
+  if (!form) return;
+  form.querySelectorAll('.eco-field').forEach(function (f) {
+    var k = f.getAttribute('data-field'), msg = res.errors[k] || '', input = f.querySelector('input[type=number]');
+    f.classList.toggle('bad', !!msg);
+    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    var e = f.querySelector('.eco-err'), txt = msg ? '\u26A0 ' + msg : '';
+    if (e.textContent !== txt) e.textContent = txt;
+  });
+  if (c.payer) {
+    var sum = PAYERS.reduce(function (a, p, i) { var s = C.parse(v['share' + i]); return a + (isFinite(s) ? s : 0); }, 0);
+    var okSum = Math.abs(sum - 100) <= C.SHARE_TOLERANCE + 1e-9, box = $('sum-' + id);
+    box.className = 'eco-status eco-sum ' + (okSum ? 'ok' : 'no');
+    box.innerHTML = '<i aria-hidden="true">' + (okSum ? '&#10003;' : '&#10007;') + '</i><span>' + (res.errors.sum ? esc(res.errors.sum) : 'Shares total ' + ratio(sum, 2) + '%' + (okSum ? '.' : ': they must total 100%.')) + '</span>';
+  }
+  form.querySelectorAll('[data-act="preset"]').forEach(function (b) {
+    var p = c.presets.filter(function (q) { return q.id === b.getAttribute('data-v'); })[0];
+    b.setAttribute('aria-pressed', String(!!(p && p.on(v))));
+  });
+  var body = $('res-body-' + id);
+  var only = Object.keys(res.errors);
+  body.innerHTML = res.ok ? c.view(res, v)
+    : '<p class="eco-status no"><i aria-hidden="true">&#10007;</i><span>' + (only.length === 1 && only[0] === 'sum' ? 'Make the shares total 100%, or use Normalize, to see results.'
+      : 'Fix the ' + (only.length > 1 ? 'highlighted entries' : 'highlighted entry') + ' to see results.') + ' Your other entries are kept.</span></p>';
+  if (S.be.lab && res.ok && id === 'breakeven') drawBE('lab');
+  if (id !== 'breakeven') delete S.be.lab;
+  markScrollers();
+  // say the headline result once typing settles
+  clearTimeout(S.liveT);
+  S.liveT = setTimeout(function () {
+    var l = $('res-live-' + id), k = body.querySelector('.eco-key div');
+    if (l) l.textContent = res.ok ? (k ? k.querySelector('span').textContent + ': ' + k.querySelector('b').textContent : '') : 'No results until the highlighted entry is fixed.';
+  }, 700);
+}
+
+/* ── Final assessment ──────────────────────────────────────────────── */
+var QBY = {}; E.assessment.forEach(function (q) { QBY[q.id] = q; });
+function newRun() {
+  var order = {}; E.assessment.forEach(function (q) { order[q.id] = shuffle(Object.keys(q.opts)); });
+  return { order: order, answers: {}, i: 0 };
+}
+function runOK(R) {
+  return R && R.order && R.answers && E.assessment.every(function (q) { return R.order[q.id] && R.order[q.id].length === Object.keys(q.opts).length; });
+}
+function viewAssessment() {
+  var R = P.run;
+  if (R && !runOK(R)) { P.run = R = null; save(); }
+  var h = subnav('assessment');
+  if (!R) {
+    h += '<div class="eco-eyebrow">Final assessment</div><h1 class="eco-h1" id="eco-title" tabindex="-1">Check what you learned</h1>'
+      + '<section class="qk-card"><ul class="eco-list">'
+      + '<li>' + NQ + ' questions, each with one best answer. ' + E.passCount + ' correct (' + Math.round(E.passCount / NQ * 100) + '%) passes.</li>'
+      + '<li>After each answer you see whether it was right and why, with the formula for the math questions.</li>'
+      + '<li>It isn&rsquo;t timed. Retake it as often as you like; your place is saved on this device.</li>'
+      + '<li>Results are kept on this device only. This isn&rsquo;t CE credit.</li></ul></section>';
+    if (P.result) h += '<p class="eco-status ' + (P.result.pass ? 'ok' : 'info') + '"><i aria-hidden="true">' + (P.result.pass ? '&#10003;' : '&#9432;') + '</i><span>Your last attempt: ' + P.result.score + ' of ' + NQ + (P.result.pass ? ', passed.' : '.') + (P.best != null ? ' Best: ' + P.best + ' of ' + NQ + '.' : '') + '</span></p>';
+    h += '<div class="qk-actions"><button type="button" class="qk-btn primary" data-act="startquiz">' + (P.result ? 'Retake the assessment' : 'Start the assessment') + '</button>'
+      + (P.result ? '<a class="qk-btn" href="#review">Review your last attempt</a>' : '') + '</div>';
+    main.innerHTML = h;
+    return 'Final assessment';
+  }
+  var i = Math.max(0, Math.min(R.i, NQ - 1)), q = E.assessment[i], order = R.order[q.id], ans = R.answers[q.id];
+  h += '<div class="qk-progress" role="progressbar" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="' + NQ + '" aria-valuenow="' + i + '"><i style="width:' + (i / NQ * 100) + '%"></i></div>'
+    + '<div class="qk-qmeta"><span>Question ' + (i + 1) + ' of ' + NQ + '</span><span class="qk-cat">' + (q.kind === 'calc' ? 'Calculation' : 'Concept') + '</span></div>'
+    + '<h1 class="qk-q" id="eco-title" tabindex="-1">' + q.q + '</h1>'
+    + '<div class="qk-opts" role="group" aria-labelledby="eco-title">' + order.map(function (k, pos) {
+      var cls = ans == null ? '' : k === q.answer ? ' correct' : k === ans ? ' wrong' : ' dim';
+      var mark = ans == null ? LETTERS[pos] : k === q.answer ? '&#10003;' : k === ans ? '&#10007;' : LETTERS[pos];
+      var sr = ans == null ? '' : k === q.answer ? '<span class="qk-sr"> (correct answer)</span>' : k === ans ? '<span class="qk-sr"> (your answer, incorrect)</span>' : '';
+      return '<button type="button" class="qk-opt' + cls + '" data-act="answer" data-k="' + k + '" data-id="' + q.id + '"' + (ans != null ? ' aria-disabled="true"' : '') + '><span class="qk-key" aria-hidden="true">' + mark + '</span><span class="qk-opt-t">' + q.opts[k] + '</span>' + sr + '</button>';
+    }).join('') + '</div><div id="qfb" aria-live="polite">' + (ans != null ? feedback(q, ans) : '') + '</div>';
+  if (ans != null) h += '<div class="qk-next"><button type="button" class="qk-btn primary" data-act="nextq">' + (i + 1 < NQ ? 'Next question' : 'See your results') + '</button></div>';
+  h += '<p class="eco-small" style="margin-top:14px">You can leave and come back: your place is saved. <a class="eco-cite" href="#home">Back to contents</a></p>'
+    + '<div class="eco-formbtns"><button type="button" class="qk-btn ghost" data-act="startquiz">Start the assessment over</button></div>';
+  main.innerHTML = h;
+  return 'Question ' + (i + 1) + ' of ' + NQ;
+}
+function feedback(q, ans) {
+  var ok = ans === q.answer;
+  return '<div class="qk-fb ' + (ok ? 'ok' : 'no') + '"><div class="qk-fb-h">' + (ok ? '&#10003; Correct' : '&#10007; Not correct') + '</div>'
+    + (ok ? '' : '<div class="qk-fb-ans">Answer: ' + q.opts[q.answer] + '</div>')
+    + '<p>' + q.why + '</p>' + (q.formula ? '<div class="eco-formula">' + q.formula + '</div>' : '') + '</div>';
+}
+function answerQ(id, k) {
+  var R = P.run; if (!R || R.answers[id] != null) return;
+  var q = QBY[id]; if (!q || !q.opts[k]) return;
+  R.answers[id] = k; save();
+  var y = window.scrollY;
+  viewAssessment();
+  window.scrollTo(0, y);
+  live(k === q.answer ? 'Correct.' : 'Not correct. The answer is: ' + strip(q.opts[q.answer]));
+  var n = main.querySelector('[data-act="nextq"]'); if (n) n.focus({ preventScroll: true });
+  var fb = $('qfb'); if (fb && fb.getBoundingClientRect().top > window.innerHeight - 120) fb.scrollIntoView({ block: 'center' });
+}
+function nextQ() {
+  var R = P.run; if (!R) return;
+  if (R.i + 1 < NQ) { R.i++; save(); render(); return; }
+  finish();
+}
+function finish() {
+  var R = P.run, score = 0, concept = [0, 0], calc = [0, 0];
+  E.assessment.forEach(function (q) {
+    var right = R.answers[q.id] === q.answer, g = q.kind === 'calc' ? calc : concept;
+    g[1]++; if (right) { g[0]++; score++; }
+  });
+  var pass = score >= E.passCount;
+  P.result = { at: today(), score: score, total: NQ, pass: pass, concept: concept, calc: calc, answers: R.answers, order: R.order };
+  P.attempts = (P.attempts || 0) + 1;
+  P.best = P.best == null ? score : Math.max(P.best, score);
+  if (pass && !P.passedAt) P.passedAt = today();
+  P.run = null;
+  checkComplete();
+  save();
+  go('#results');
+}
+function viewResults() {
+  var r = P.result, h = subnav('assessment');
+  if (!r) { go('#assessment'); return false; }
+  var done = !!P.completedAt, missing = NL - lessonsOpened();
+  h += '<div class="eco-eyebrow">Final assessment</div><h1 class="eco-h1" id="eco-title" tabindex="-1">Your results</h1>'
+    + '<section class="qk-result"><div class="eco-score">' + r.score + ' / ' + r.total + '</div><div class="eco-small">' + Math.round(r.score / r.total * 100) + '% &middot; ' + E.passCount + ' needed to pass</div>'
+    + '<div class="eco-verdict ' + (r.pass ? 'pass' : 'fail') + '"><span aria-hidden="true">' + (r.pass ? '&#10003;' : '&#10007;') + '</span>' + (r.pass ? 'Passed' : 'Not passed yet: ' + (E.passCount - r.score) + ' more correct needed') + '</div></section>';
+  h += '<section class="qk-card"><div class="qk-label">By question type</div>' + catRow('Concepts', r.concept) + catRow('Calculations', r.calc) + '</section>';
+  if (r.pass) h += done
+    ? '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Course complete on this device, ' + esc(longDate(P.completedAt)) + '. A local record only: not CE credit, and not sent anywhere.</span></p>'
+    : '<p class="eco-status info"><i aria-hidden="true">&#9432;</i><span>You passed. Open the ' + missing + ' lesson' + (missing === 1 ? '' : 's') + ' you haven&rsquo;t opened yet to complete the course.</span></p>';
+  h += '<div class="qk-actions"><a class="qk-btn primary" href="#review">Review your answers</a><button type="button" class="qk-btn" data-act="startquiz">Retake the assessment</button><a class="qk-btn" href="#home">Back to contents</a></div>';
+  main.innerHTML = h;
+  return 'Your results: ' + r.score + ' of ' + r.total + (r.pass ? ', passed' : ', not passed yet');
+}
+function catRow(name, g) {
+  var p = g[1] ? g[0] / g[1] : 0;
+  return '<div class="qk-cat-row"><span>' + name + '</span><div class="qk-cat-bar" aria-hidden="true"><i class="' + (p >= 0.8 ? 'hi' : p >= 0.6 ? 'mid' : 'lo') + '" style="width:' + Math.round(p * 100) + '%"></i></div><b>' + g[0] + ' / ' + g[1] + '</b></div>';
+}
+function viewReview() {
+  var r = P.result, h = subnav('assessment');
+  if (!r) { go('#assessment'); return false; }
+  h += '<div class="eco-eyebrow">Final assessment &middot; ' + esc(longDate(r.at)) + '</div><h1 class="eco-h1" id="eco-title" tabindex="-1">Review: ' + r.score + ' of ' + r.total + '</h1><section class="qk-card">';
+  E.assessment.forEach(function (q, i) {
+    var a = r.answers[q.id], ok = a === q.answer;
+    h += '<div class="eco-rev-item"><div class="eco-rev-q">' + (i + 1) + '. ' + q.q + '</div>'
+      + '<div class="eco-rev-you ' + (ok ? 'right' : 'wrong') + '">' + (ok ? '&#10003; ' : '&#10007; ') + 'You answered: ' + (a ? q.opts[a] : 'no answer') + '</div>'
+      + (ok ? '' : '<div class="eco-rev-ans">Correct answer: ' + q.opts[q.answer] + '</div>')
+      + '<p>' + q.why + '</p>' + (q.formula ? '<div class="eco-formula">' + q.formula + '</div>' : '')
+      + '<p class="eco-small">' + (q.kind === 'calc' ? 'Calculation' : 'Concept') + ' &middot; <a class="eco-cite" href="#lesson/' + q.lesson + '">Lesson ' + q.lesson + '</a></p></div>';
+  });
+  h += '</section><div class="qk-actions"><button type="button" class="qk-btn primary" data-act="startquiz">Retake the assessment</button><a class="qk-btn" href="#home">Back to contents</a></div>';
+  main.innerHTML = h;
+  return 'Review of your answers';
+}
+
+/* ── Glossary and sources ──────────────────────────────────────────── */
+function viewGlossary() {
+  var h = subnav('glossary') + backTo() + '<h1 class="eco-h1" id="eco-title" tabindex="-1">Glossary</h1><section class="qk-card"><dl class="eco-gloss">'
+    + E.glossary.map(function (g) { return '<dt>' + g[0] + '</dt><dd>' + g[1] + '</dd>'; }).join('') + '</dl></section>';
+  main.innerHTML = h;
+  return 'Glossary';
+}
+function viewSources(n) {
+  var h = subnav('sources') + backTo() + '<h1 class="eco-h1" id="eco-title" tabindex="-1">Sources</h1>'
+    + '<p class="eco-small" style="margin-top:-4px">Learner-facing links, reviewed December 16, 2026. They open outside the app and need a connection.</p>'
+    + '<section class="qk-card"><ol class="eco-sources">' + E.sources.map(function (s) {
+      return '<li id="src-' + s.n + '" tabindex="-1"' + (s.n === n ? ' class="hl"' : '') + '><b>[' + s.n + ']</b> ' + esc(s.cite)
+        + s.links.map(function (u) { var host = u.replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, ''); return '<a class="eco-ext" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(host) + (/\.pdf$/i.test(u) ? ' (PDF)' : '') + ' &#x2197;<span class="qk-sr"> (opens in a new tab)</span></a>'; }).join('')
+        + '</li>';
+    }).join('') + '</ol></section>'
+    + '<section class="qk-card eco-card-example"><div class="eco-kind">About the examples</div><p>' + E.sourceNote + '</p></section>';
+  main.innerHTML = h;
+  return n ? 'Source ' + n : 'Sources';
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+main.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b || !main.contains(b)) return;
+  var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
+  if (act === 'pick') pick(b.getAttribute('data-c'), +b.getAttribute('data-k'));
+  else if (act === 'reset') {
+    if (!window.confirm('Reset your progress in The Economics of EMS? This clears your lessons, checks and assessment results on this device. Other Field Guide courses keep theirs.')) return;
+    try { localStorage.removeItem(KEY); } catch (err) {}
+    P = blank(); S.wrong = {}; S.calc = {};
+    go('#home'); live('Your progress in this course was reset.');
+  }
+  else if (act === 'payershift') { S.payerShift = v === '1'; remount('payerShift'); }
+  else if (act === 'pnlextra') { S.pnlExtra = !S.pnlExtra; remount('pnl'); live(S.pnlExtra ? 'Added $20k of expense: EBITDA 80, margin 8.89%.' : 'Back to the original P and L.'); }
+  else if (act === 'shiftscn') { S.shiftScn = v; remount('shiftScenarios'); }
+  else if (act === 'wagecase') { S.wageCase = v; remount('wageCase'); }
+  else if (act === 'startquiz') { P.run = newRun(); save(); go('#assessment'); }
+  else if (act === 'answer') answerQ(b.getAttribute('data-id'), b.getAttribute('data-k'));
+  else if (act === 'nextq') nextQ();
+  else if (act === 'preset' || act === 'normalize' || act === 'calcreset') {
+    var form = b.closest('[data-calc]'), id = form.getAttribute('data-calc'), c = CALCS[id];
+    if (act === 'preset') { var p = c.presets.filter(function (q) { return q.id === v; })[0]; S.calc[id] = p.apply(S.calc[id]); }
+    else if (act === 'calcreset') S.calc[id] = c.init();
+    else {
+      var rows = C.normalizeShares(PAYERS.map(function (p, i) { return { share: S.calc[id]['share' + i] }; }));
+      if (!rows) { live('Enter at least one share above zero to normalize.'); return; }
+      rows.forEach(function (r, i) { S.calc[id]['share' + i] = String(C.roundHalfUp(r.share, 4)); });
+    }
+    viewLab(id); mountWidgets();
+    var again = main.querySelector('[data-act="' + act + '"]' + (v ? '[data-v="' + v + '"]' : ''));
+    if (again) again.focus();
+    live(act === 'calcreset' ? 'Starting values restored.' : act === 'normalize' ? 'Shares scaled to total 100%.' : 'Example loaded.');
+  }
+});
+main.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t.hasAttribute('data-explore')) { setExplore(t.getAttribute('data-explore'), +t.value); return; }
+  var form = t.closest('[data-calc]'); if (!form || !t.hasAttribute('data-k')) return;
+  var id = form.getAttribute('data-calc'), k = t.getAttribute('data-k');
+  S.calc[id][k] = t.value;
+  if (t.type === 'range') { var num = form.querySelector('input[type=number][data-k="' + k + '"]'); if (num) num.value = t.value; }
+  else { var rg = form.querySelector('input[type=range][data-k="' + k + '"]'); if (rg && t.value !== '' && isFinite(+t.value)) rg.value = t.value; }
+  update(id);
+});
+main.addEventListener('submit', function (e) { e.preventDefault(); });
+// Point at the break-even chart to explore it
+main.addEventListener('pointerdown', exploreAt);
+main.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.buttons) exploreAt(e); });
+function exploreAt(e) {
+  var box = e.target.closest && e.target.closest('[data-bechart]'); if (!box || !box._x) return;
+  setExplore(box.getAttribute('data-bechart'), box._x(e.clientX));
+}
+var resizeT;
+window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { Object.keys(S.be).forEach(drawBE); markScrollers(); }, 120); });
+main.addEventListener('toggle', function () { markScrollers(); }, true);
+
+render();
+})();
+</script>
+</body>
+</html>

@@ -98,6 +98,17 @@ Answer choices are shuffled each time. The questions were reviewed against the 2
 - Verification code: the first 8 hex of SHA-256 of `employeeID|YYYY-MM-DD|score/total|indep|salt`. The Clinical Educator checks it at `independence-quiz.html#verify`.
 - `test/independencequiz.test.mjs` guards the bank (four options, one answer, an explanation, a source, no open item asked as settled, the right answer not given away by length), checks the KC protocol questions' answers against `protocols-2026.pdf`, and runs the quiz through to the certificate in a browser.
 
+## The Economics of EMS
+`economics-of-ems.html` (More → Training) is a self-paced learning module for EMTs, AEMTs, paramedics, FTOs, educators, supervisors and leaders, about 50–65 minutes: why EMS costs what it costs, how an agency is paid, the metrics leaders use (NRT, TUHU, WUHU, PUHU, EBITDA margin), break-even and business cases, and why clinical quality, safety and medical necessity limit every financial decision. It isn't a CE course and awards no credit.
+
+- **Nine lessons**, each with short reading cards, a worked example or an interaction (a P&L you can open line by line, two shifts in half-hour blocks, a break-even chart you can explore), a knowledge check that explains every answer, and Previous / Contents / Next. Glossary and Sources are one tap from any lesson; a citation like [3] opens its source.
+- **The Economics Lab:** six calculators (revenue waterfall, payer mix, readiness funding, workload, shift labor, break-even and margin) and a sensitivity panel for the wage business case. Number boxes with their units and sliders kept in step; a bad entry gets an inline message, keeps what was typed and hides the results; a zero denominator shows N/A. Every starting value is a synthetic teaching number, not an AMR or GMR figure, and nothing typed into the Lab is stored.
+- **Final assessment:** 15 questions (`eco-q01` to `eco-q15`), options reshuffled each run, feedback and the formula after each answer, 12 right (80%) passes, concepts and calculations scored apart, unlimited retakes and a review. The course is complete on the device when all nine lessons have been opened and the assessment passed; there is no certificate.
+- Content lives in `economics-of-ems-content.js` (lessons, checks, questions, glossary, sources) and the math in `economics-of-ems-calc.js` (pure functions, no page code). Edit those, not the page.
+- Stored on the device only (`amrkc_economics_v1`): lessons opened, checks answered, the latest step, an assessment in progress, the last and best results and the completion date. **Reset my progress** clears that key only, after a confirm. If the browser refuses storage, the course still runs and says progress isn't being kept.
+- Built from the course specification of December 16, 2026. The figures from MedPAC, CMS/RAND, Medicare, Patterson et al. and the Census Bureau are as given there; clinical and fiscal subject matter experts should review the content and local metric definitions before it is assigned.
+- `test/economics.test.mjs` checks every known value in the specification, the calculators' rules, the content and answer key, that nothing unsafe is presented as true, the lessons, the Lab and the assessment in a browser, storage, layout at 375 and 1280 px, and axe-core.
+
 ## Medical Control (DMO)
 The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / "Direct Medical Oversight" in rendered text open a medical control algorithm instead of dialing:
 
