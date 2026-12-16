@@ -109,8 +109,8 @@ var ECO = {
       html: `<p>Demand is random. Coverage has to handle overlapping calls, where calls come from, how long they take and how sick patients are, response requirements, mutual aid and surges. Faster response requirements usually take more available units.</p>
 <p class="eco-callout">A staffing decision needs local CAD data, response-time distributions, call concurrency and clinical risk. There is no universal UHU target.</p>` },
     { h: 'Volume drives cost per transport', kind: 'evidence', widget: 'medpac', src: [3],
-      html: `<p>MedPAC&rsquo;s June 2026 analysis of 2022&ndash;23 ground ambulance data found a mean cost per transport of <b>$2,878</b> for organizations in the lowest transport-volume quartile, against <b>$918</b> in the highest. Transport volume was the strongest driver of cost variation it identified. [[3]]</p>
-<p class="eco-small">These are group results. They don&rsquo;t show that pushing individual crews to run more calls is safe or lowers cost: staffing models and service intensity differ too.</p>` },
+      html: `<p>MedPAC&rsquo;s June 2026 analysis of 2022&ndash;23 ground ambulance data found a cost per transport of <b>$2,878</b> for organizations in the lowest transport-volume quartile, against <b>$918</b> in the highest. The volume of transports an organization provides was the strongest driver of cost per transport it identified. [[3]]</p>
+<p class="eco-small">These compare groups of organizations. They don&rsquo;t show that pushing an individual crew to run more calls is safe or would lower an agency&rsquo;s cost.</p>` },
     { h: 'Urban vs rural: one unit, all year', kind: 'example', widget: 'urbanRural', lab: 'readiness',
       html: `<p>One unit deployed 24/7 for a 365-day year is <b>8,760 unit hours</b>.</p>
 <ul class="eco-list">
@@ -129,7 +129,7 @@ var ECO = {
         { t: 'It falls, because the crew spends more time idle.',
           why: 'Idle time still has to be paid for. Fewer trips share the same readiness cost, so the cost per trip goes up.' },
         { t: 'It stays the same: cost per trip depends only on fuel and supplies.',
-          why: 'Fuel and supplies are a small, variable part. Most of the cost is staying ready (staffed coverage), which doesn&rsquo;t fall with fewer trips.' },
+          why: 'Fuel and supplies vary with trips, but much of the cost is staying ready (staffed coverage), which doesn&rsquo;t fall with fewer trips.' },
         { t: 'It can&rsquo;t be known without the payer mix.',
           why: 'Payer mix changes revenue per trip, not cost. Cost per trip here is cost &divide; trips.' }
       ] }
@@ -145,7 +145,7 @@ var ECO = {
       html: `<p>The CMS/RAND 2025 Ground Ambulance Data Collection System cohort appendix reports that traditional Medicare and Medicare Advantage averaged <b>29%</b> and <b>18%</b> of transport revenue per reporting organization (NPI). [[4]]</p>
 <p class="eco-small">Those are shares of revenue, not national transport shares, and not Kansas City&rsquo;s payer mix.</p>` },
     { h: 'How traditional Medicare pays',
-      html: `<p>Traditional Medicare generally pays from an ambulance fee schedule built on the level of service, geographic adjustments and loaded mileage. Coverage requires that other transport would be unsafe for the patient, plus other conditions. [[5,6]]</p>
+      html: `<p>Traditional Medicare generally pays from an ambulance fee schedule built on the level of service, geographic adjustments and loaded mileage. It covers ground ambulance transport when travel in any other vehicle could endanger the patient&rsquo;s health, and other conditions are met. [[5,6]]</p>
 <p>For a covered service, after the Part B deductible, the patient generally owes <b>20%</b> of the Medicare-approved amount. Secondary insurance may pay some or all of it. Actual claims can differ. [[6]]</p>` },
     { h: 'From the bill to net revenue', kind: 'example', widget: 'waterfallExample', lab: 'waterfall',
       html: `<p>The bill is <b>$1,600</b>. The Medicare-approved amount is <b>$500</b>, so the contractual reduction is $1,100. With the deductible met, Medicare pays <b>$400</b> and $100 is the patient&rsquo;s (or a secondary payer&rsquo;s) share. If the expected collection on that $100 is <b>$10</b>, expected net transport revenue is <b>$410</b> and expected noncollection is $90.</p>
@@ -229,7 +229,7 @@ var ECO = {
 </ul>
 <p class="eco-callout">A busy fraction of 60&ndash;70% is sometimes raised as an operational concern, but it is not an evidence-based universal cutoff, and on its own it doesn&rsquo;t diagnose fatigue.</p>` },
     { h: 'Workload and fatigue', kind: 'evidence', src: [7],
-      html: `<p>Workload, time of day, sleep, consecutive shifts, breaks and trip length all affect fatigue. Evidence-based guidelines from Patterson and colleagues (2018) recommend measuring fatigue with structured tools, shifts shorter than 24 hours, access to caffeine, the chance to nap on duty, and fatigue education. [[7]]</p>
+      html: `<p>Workload, time of day, sleep, consecutive shifts, breaks and trip length all affect fatigue. Evidence-based guidelines from Patterson and colleagues (2018) recommend using fatigue or sleepiness surveys to measure and monitor fatigue, shifts shorter than 24 hours, access to caffeine, the chance to nap on duty, and fatigue education. [[7]]</p>
 <p class="eco-small">These are published recommendations, not current company policy. High workload should start a review with safety and dispatch leadership, never a revenue incentive.</p>` }
     ],
     checks: [
@@ -331,7 +331,7 @@ var ECO = {
 <li>Say a pilot aims to raise required ventilator and airway verification documentation from 85% to 95% in eligible IFT encounters. The cost is real; fewer denials, safety events or turnover must not be assumed.</li>
 <li>Track clinical and financial outcomes together, and keep process measures apart from adverse events and actual patient outcomes.</li>
 </ul>
-<p class="eco-small">This IFT measure is a local proposal. It is not NEMSQA Airway-18, which covers eligible 911-origin advanced airway placements. [[9]]</p>` },
+<p class="eco-small">This IFT measure is a local proposal. It is not NEMSQA Airway-18, which looks at waveform capnography confirmation of advanced airways placed on 911 responses. [[9]]</p>` },
     { h: 'When quality improves but EBITDA falls',
       html: `<p>Some actions are clinical, ethical or legal obligations whatever their return. Other, discretionary projects are judged on clinical benefit, size of effect, resources, alternatives, uncertainty and financial sustainability together.</p>
 <p>Escalate conflicts. Set explicit safety and quality floors rather than a universal acceptable margin, and include access, equity and crew safety.</p>` }
@@ -539,7 +539,7 @@ var ECO = {
       links: ['https://openstax.org/books/principles-economics-3e/pages/8-1-perfect-competition-and-why-it-matters'] },
     { n: 2, short: 'OpenStax, section 16.2', cite: 'OpenStax. Principles of Economics 3e, section 16.2: Insurance and Imperfect Information.',
       links: ['https://openstax.org/books/principles-economics-3e/pages/16-2-insurance-and-imperfect-information'] },
-    { n: 3, short: 'MedPAC, June 2026', cite: 'MedPAC. June 2026 Report to the Congress, Chapter 6: Assessment of the Medicare Ground Ambulance Data Collection System, especially pp. 264\u2013266 and Table 6-6.',
+    { n: 3, short: 'MedPAC, June 2026', cite: 'MedPAC. June 2026 Report to the Congress, Chapter 6. Mandated report: Assessment of the Medicare Ground Ambulance Data Collection System.',
       links: ['https://www.medpac.gov/wp-content/uploads/2026/06/Jun26_Ch6_MedPAC_Report_To_Congress_SEC.pdf'] },
     { n: 4, short: 'CMS and RAND, GADCS 2025', cite: 'CMS. Medicare Ground Ambulance Data Collection System, and RAND analysis, Year 1\u20134 cohort appendix (August 2025).',
       links: ['https://www.cms.gov/medicare/payment/fee-schedules/ambulance/medicare-ground-ambulance-data-collection-system',
@@ -551,14 +551,15 @@ var ECO = {
       links: ['https://www.medicare.gov/coverage/ambulance-services'] },
     { n: 7, short: 'Patterson et al., 2018', cite: 'Patterson PD, et al. Evidence-Based Guidelines for Fatigue Risk Management in Emergency Medical Services. Prehosp Emerg Care. 2018;22(sup1):89\u2013101. doi:10.1080/10903127.2017.1376137.',
       links: ['https://pubmed.ncbi.nlm.nih.gov/29324069/'] },
-    { n: 8, short: 'CMS, Transmittal 10171', cite: 'CMS. Transmittal 10171: certification signature requirements and medical necessity; and the nonemergency ambulance medical necessity review topic.',
+    { n: 8, short: 'CMS, Transmittal 10171', cite: 'CMS. Transmittal 10171: certification signature requirements and medical necessity; the nonemergency ambulance medical necessity review topic; and 42 CFR 410.40, which says a signed certification statement does not alone demonstrate that a transport was medically necessary.',
       links: ['https://www.cms.gov/files/document/r10171pi.pdf',
-              'https://www.cms.gov/research-statistics-data-and-systems/monitoring-programs/medicare-ffs-compliance-programs/recovery-audit-program/approved-rac-topics-items/0154-non-emergency-ambulance-services-als-and-bls-medical-necessity-and-documentation-requirements'] },
+              'https://www.cms.gov/research-statistics-data-and-systems/monitoring-programs/medicare-ffs-compliance-programs/recovery-audit-program/approved-rac-topics-items/0154-non-emergency-ambulance-services-als-and-bls-medical-necessity-and-documentation-requirements',
+              'https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-B/part-410/subpart-B/section-410.40'] },
     { n: 9, short: 'NEMSQA measures', cite: 'National EMS Quality Alliance. Measure set and technical specifications.',
       links: ['https://www.nemsqa.org/measures'] },
     { n: 10, short: 'IHI, Model for Improvement', cite: 'Institute for Healthcare Improvement. Model for Improvement: testing changes.',
       links: ['https://www.ihi.org/library/model-for-improvement/testing-changes'] },
-    { n: 11, short: 'U.S. Census Bureau, 2025', cite: 'U.S. Census Bureau. 2025 release on age demographics (context only).',
+    { n: 11, short: 'U.S. Census Bureau, 2025', cite: 'U.S. Census Bureau. Older Adults Outnumber Children in 11 States and Nearly Half of U.S. Counties. Press release, June 26, 2025 (Vintage 2024 estimates; context only).',
       links: ['https://www.census.gov/newsroom/press-releases/2025/older-adults-outnumber-children.html'] }
   ],
   sourceNote: 'Every number in an example is a synthetic teaching value, not an AMR or GMR financial statement, a local wage rate or company policy. Confirm policies, local metric definitions and payer rules with the responsible departments, and use live sources for current fee schedules, coverage and regulations.'

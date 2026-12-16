@@ -325,10 +325,17 @@ console.log('\nEC5 landing and navigation');
   ok('EC5 Glossary from a lesson, with a way back', /Glossary/.test(await txt(p)) && await p.locator('a.eco-backto[href="#lesson/2"]').count() === 1);
   await p.click('a.eco-backto'); await p.waitForTimeout(120);
   ok('EC5 back to the lesson', /Lesson 2 of 9/i.test(await txt(p)));
-  await p.locator('.eco-cite[href="#sources/3"]').first().click(); await p.waitForTimeout(200);
+  const cite3 = p.locator('.eco-cite[href="#sources/3"]').first();
+  await cite3.scrollIntoViewIfNeeded(); const y0 = await p.evaluate(() => window.scrollY);
+  await cite3.click(); await p.waitForTimeout(200);
   ok('EC5 a citation opens its source, highlighted', (await p.evaluate(() => location.hash)) === '#sources/3' && await p.locator('#src-3.hl').count() === 1 &&
     /MedPAC/.test(await p.locator('#src-3').innerText()) && await p.locator('#src-3 a.eco-ext[target="_blank"]').count() === 1);
   ok('EC5 and back to the lesson from the source', await p.locator('a.eco-backto[href="#lesson/2"]').count() === 1);
+  await p.click('a.eco-backto'); await p.waitForTimeout(200);
+  const back = await p.evaluate(() => ({ y: window.scrollY, f: document.activeElement && document.activeElement.getAttribute('href') }));
+  ok('EC5 coming back to the lesson keeps your place and your focus', y0 > 300 && Math.abs(back.y - y0) <= 2 && back.f === '#sources/3', JSON.stringify({ y0, back }));
+  await go(p, 'lesson/3'); await p.waitForTimeout(60);
+  ok('EC5 moving on to another lesson still starts at the top', await p.evaluate(() => window.scrollY) === 0);
   let labOK = true;
   for (const L of E.lessons) {
     await go(p, 'lesson/' + L.n);
@@ -454,7 +461,9 @@ console.log('\nEC8 the assessment');
 async function takeQuiz(p, right) {
   // answer the first `right` questions correctly and the rest wrong
   await go(p, 'assessment');
+  const yes = d => d.accept(); p.on('dialog', yes);
   await p.click('[data-act="startquiz"]'); await p.waitForTimeout(100);
+  p.off('dialog', yes);
   for (let i = 0; i < 15; i++) {
     const id = await p.locator('[data-act="answer"]').first().getAttribute('data-id');
     const q = E.assessment.find(x => x.id === id);
@@ -488,6 +497,11 @@ async function takeQuiz(p, right) {
   ok('EC8 a run survives a reload at the same question', /Question 4 of 15/.test(await txt(p, '.qk-qmeta')));
   await go(p, 'home');
   ok('EC8 the contents offers to resume the assessment', /Resume the assessment: question 4 of 15/.test(await txt(p)));
+  await go(p, 'assessment');
+  let asked = '';
+  p.once('dialog', d => { asked = d.message(); d.dismiss(); });
+  await p.click('[data-act="startquiz"]'); await p.waitForTimeout(100);
+  ok('EC8 Start over asks first, and Cancel keeps the attempt', /1 answer in this attempt will be cleared/.test(asked) && /Question 4 of 15/.test(await txt(p, '.qk-qmeta')), asked);
 
   await takeQuiz(p, 11);
   let t = await txt(p);
@@ -522,6 +536,9 @@ console.log('\nEC9 progress and storage');
   const keys = await p.evaluate(() => Object.keys(localStorage).filter(k => /econ/i.test(k)));
   ok('EC9 one key, amrkc_economics_v1', keys.length === 1 && keys[0] === 'amrkc_economics_v1', keys.join());
   ok('EC9 no Lab entry is stored', !(await p.evaluate(() => localStorage.getItem('amrkc_economics_v1'))).includes('91.37'));
+  await go(p, 'lesson/3'); const c3 = E.lessons[2].checks[0];
+  await p.click(`[data-c="${c3.id}"][data-k="${c3.opts.findIndex(o => o.ok)}"]`); await go(p, 'home');
+  ok('EC9 once a lesson\'s check is answered, Resume moves on to the next lesson', /Continue: Lesson 4, Reading an EMS profit and loss statement/.test(await txt(p)) && await p.locator('a.qk-btn.primary[href="#lesson/4"]').count() === 1);
   p.once('dialog', d => d.dismiss());
   await p.click('[data-act="reset"]'); await p.waitForTimeout(100);
   ok('EC9 Reset asks first, and Cancel keeps everything', /3 of 9 opened/.test(await txt(p)) && !!(await store(p)));
@@ -529,6 +546,9 @@ console.log('\nEC9 progress and storage');
   await p.click('[data-act="reset"]'); await p.waitForTimeout(150);
   const after = await p.evaluate(() => ({ eco: localStorage.getItem('amrkc_economics_v1'), indep: localStorage.getItem('amrkc_indep_v1'), other: localStorage.getItem('someone_else') }));
   ok('EC9 Reset clears this course only', /0 of 9 opened/.test(await txt(p)) && (after.eco === null || !/"1"/.test(after.eco)) && after.indep === '{"best":90}' && after.other === 'keep', JSON.stringify(after));
+  await go(p, 'lesson/9'); const c9 = E.lessons[8].checks[0];
+  await p.click(`[data-c="${c9.id}"][data-k="${c9.opts.findIndex(o => o.ok)}"]`); await go(p, 'home');
+  ok('EC9 after Lesson 9, Resume goes on to the assessment', /Continue: the final assessment/.test(await txt(p)) && await p.locator('a.qk-btn.primary[href="#assessment"]').count() === 1);
   await p.context().close();
 
   const q = await open('', { init: () => { const no = () => { throw new DOMException('blocked', 'SecurityError'); }; Storage.prototype.setItem = no; Storage.prototype.getItem = no; Storage.prototype.removeItem = no; } });
@@ -563,6 +583,20 @@ console.log('\nEC10 phone and desktop');
     const f = await p.locator('form.eco-form').boundingBox(), res = await p.locator('.eco-results').boundingBox();
     ok(`EC10 at ${w} px the Lab is ${w < 600 ? 'one column' : 'inputs beside results'}`,
       w < 600 ? res.y >= f.y + f.height - 1 : res.x > f.x + f.width - 1 && Math.abs(res.y - f.y) < 4, JSON.stringify({ f, res }));
+    await go(p, 'lab/payer');
+    const peek = p.locator('#peek-payer');
+    if (w < 600) {
+      const pb = await peek.boundingBox(), vh = await p.evaluate(() => window.innerHeight);
+      ok('EC10 on a phone the headline result stays in view at the foot of the form', !!pb && pb.y + pb.height <= vh + 1 && pb.y > vh - 120 && pb.height >= 44 && /\$520\.00/.test(await peek.innerText()), JSON.stringify({ pb, vh }));
+      await p.fill('#f-payer-share2', '10'); await p.fill('#f-payer-share1', '35');
+      ok('EC10 the result bar follows the entries', /\$450\.00/.test(await peek.innerText()));
+      await p.fill('#f-payer-share0', '50');
+      ok('EC10 the result bar says when there is no result, and why', /No results yet\. Make the shares total 100%/.test(await peek.innerText()));
+      await p.fill('#f-payer-share0', '40');
+      await peek.click(); await p.waitForTimeout(300);
+      const rt = await p.locator('#res-payer').boundingBox();
+      ok('EC10 tapping it shows the results', rt.y >= 0 && rt.y < 140 && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'res-h-payer', JSON.stringify(rt));
+    } else ok('EC10 on a wide screen the results sit beside the form, so no result bar', !(await peek.isVisible()));
     await p.context().close();
   }
 }

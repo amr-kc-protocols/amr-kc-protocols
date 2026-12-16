@@ -78,6 +78,14 @@
     background:var(--qk-surface);color:var(--qk-accent);font-weight:650;font-size:13.5px;text-decoration:none}
   .eco-sub a[aria-current="page"],.eco-labnav a[aria-current="page"]{background:var(--qk-accent);border-color:var(--qk-accent);color:#fff}
   .eco-labnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  /* phones: the calculators scroll sideways in one row, so the calculator starts near the top */
+  @media (max-width:619px){
+    .eco-labnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 12px;padding:0 14px 2px;
+      -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+    .eco-labnav::-webkit-scrollbar{display:none}
+    .eco-labnav a{flex:none;white-space:nowrap}
+    .eco-labnav a:last-child{margin-right:24px}
+  }
   .eco-backto{display:inline-flex;margin:0 0 12px}
   .eco-foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:18px 0 0}
   .eco-foot .qk-btn{font-size:14.5px;padding:8px 10px;text-align:center}
@@ -238,6 +246,14 @@
   .eco-formbtns .qk-btn{min-height:48px;font-size:14.5px;padding:8px 14px}
   .eco-results{background:var(--qk-surface);border:1px solid var(--qk-line);border-radius:var(--qk-radius);padding:14px;min-width:0}
   .eco-results h2{font-size:17px;margin:0 0 10px}
+  .eco-results{scroll-margin-top:72px}
+  .eco-results h2:focus{outline:none}
+  .eco-peek{position:sticky;bottom:0;z-index:3;margin:14px -14px -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--qk-surface);border-top:1px solid var(--qk-line);border-radius:0 0 var(--qk-radius) var(--qk-radius);box-shadow:0 -4px 12px rgba(15,30,50,.08)}
+  .eco-peekbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:1px solid var(--qk-line);border-radius:10px;background:var(--qk-surface2);color:var(--qk-ink);font:inherit;text-align:left;cursor:pointer}
+  .eco-peekbtn .pk-v{display:flex;flex-direction:column;min-width:0}
+  .eco-peekbtn .pk-v b{font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .eco-peekbtn .pk-v span{font-size:12px;color:var(--qk-muted)}
+  .eco-peekbtn .pk-go{flex:none;font-size:13px;font-weight:700;color:var(--qk-accent)}
   .eco-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
   .eco-key div{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:8px 10px}
   .eco-key b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -281,6 +297,7 @@
   @media (min-width:900px){
     .eco-calc{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}
     .eco-results{position:sticky;top:78px}
+    .eco-peek{display:none}
   }
   @media (max-width:480px){
     .eco-table th,.eco-table td{padding:7px 5px}
@@ -387,7 +404,7 @@ function checkComplete() {
 }
 
 /* ── Session state (not saved) ─────────────────────────────────────── */
-var S = { cur: null, from: null, calc: {}, wrong: {}, be: {}, beT: {}, pnlExtra: false, payerShift: false, shiftScn: 'base', wageCase: 'base' };
+var S = { cur: null, from: null, scroll: {}, calc: {}, wrong: {}, be: {}, beT: {}, pnlExtra: false, payerShift: false, shiftScn: 'base', wageCase: 'base' };
 
 /* ── Routing ───────────────────────────────────────────────────────── */
 function route() {
@@ -411,6 +428,10 @@ function backTo() {
 
 function render() {
   var r = route(), prev = S.cur;
+  if (prev && /^lesson\/\d+$/.test(prev) && prev !== r.raw) {
+    var focusables = [].slice.call(main.querySelectorAll('a[href],button'));
+    S.scroll[prev] = { y: window.scrollY, f: focusables.indexOf(document.activeElement) };
+  }
   S.cur = r.raw;
   if (/^(glossary|sources|lab)$/.test(r.name)) { if (prev && /^lesson\/\d+$/.test(prev)) S.from = prev; }
   else S.from = null;
@@ -429,8 +450,13 @@ function render() {
   if (title === false) return;
   if (/^(lesson|lab|assessment)$/.test(r.name)) { P.last = r.raw; save(); }
   mountWidgets();
-  var target = r.name === 'sources' && r.a ? $('src-' + r.a) : null;
+  var target = r.name === 'sources' && r.a ? $('src-' + r.a) : null, back = r.name === 'lesson' && prev && /^(glossary|sources|lab)/.test(prev) ? S.scroll[r.raw] : null;
   if (target) { target.scrollIntoView({ block: 'center' }); target.focus({ preventScroll: true }); }
+  else if (back) {
+    window.scrollTo(0, back.y);
+    var el = back.f >= 0 ? main.querySelectorAll('a[href],button')[back.f] : null;
+    (el || $('eco-title')).focus({ preventScroll: true });
+  }
   else {
     window.scrollTo(0, 0);
     var h = $('eco-title'); if (h) h.focus({ preventScroll: true });
@@ -439,17 +465,22 @@ function render() {
 }
 
 /* ── Landing ───────────────────────────────────────────────────────── */
-function resumeLabel() {
-  if (P.run && P.last === 'assessment') return 'Resume the assessment: question ' + (Math.min(P.run.i, NQ - 1) + 1) + ' of ' + NQ;
-  var m = /^lesson\/(\d+)$/.exec(P.last || '');
-  if (m && E.lessons[+m[1] - 1]) return 'Resume: Lesson ' + m[1] + ', ' + E.lessons[+m[1] - 1].title;
-  if (/^lab/.test(P.last || '')) return 'Resume: the Economics Lab';
-  if (P.last === 'assessment') return 'Resume: the final assessment';
+// Where Resume goes: the step in progress, or the next one once a lesson's check is answered
+function resumeTarget() {
+  if (P.run && P.last === 'assessment') return { href: '#assessment', label: 'Resume the assessment: question ' + (Math.min(P.run.i, NQ - 1) + 1) + ' of ' + NQ };
+  var m = /^lesson\/(\d+)$/.exec(P.last || ''), n = m ? +m[1] : 0;
+  if (n && E.lessons[n - 1]) {
+    if (checkDone(n) && n < NL) return { href: '#lesson/' + (n + 1), label: 'Continue: Lesson ' + (n + 1) + ', ' + strip(E.lessons[n].title) };
+    if (checkDone(n) && !P.passedAt) return { href: '#assessment', label: 'Continue: the final assessment' };
+    return { href: '#lesson/' + n, label: 'Resume: Lesson ' + n + ', ' + strip(E.lessons[n - 1].title) };
+  }
+  if (/^lab/.test(P.last || '')) return { href: '#' + P.last, label: 'Resume: the Economics Lab' };
+  if (P.last === 'assessment') return { href: '#assessment', label: 'Resume: the final assessment' };
   return null;
 }
 function viewHome() {
   var opened = lessonsOpened(), passed = !!P.passedAt, done = !!P.completedAt;
-  var resume = resumeLabel();
+  var resume = resumeTarget();
   var h = '<section class="qk-hero"><div class="qk-eyebrow">Training &middot; Leadership and operations</div>'
     + '<h1 id="eco-title" tabindex="-1">' + E.title + '</h1>'
     + '<p>' + E.purpose + '</p>'
@@ -460,7 +491,7 @@ function viewHome() {
   if (!storeOK) h += '<p class="eco-status warn" role="status"><i aria-hidden="true">&#9888;</i><span>This browser isn&rsquo;t saving progress (private browsing, or storage is full or turned off). Everything still works, but your place won&rsquo;t be kept.</span></p>';
   if (done) h += '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Course complete on this device, ' + esc(longDate(P.completedAt)) + '. This is a local record only: it isn&rsquo;t CE credit and isn&rsquo;t sent anywhere.</span></p>';
   h += '<div class="qk-actions">'
-    + (resume ? '<a class="qk-btn primary" href="#' + esc(P.last) + '">' + esc(resume) + '</a>' : '<a class="qk-btn primary" href="#lesson/1">Start Lesson 1</a>')
+    + (resume ? '<a class="qk-btn primary" href="' + esc(resume.href) + '">' + esc(resume.label) + '</a>' : '<a class="qk-btn primary" href="#lesson/1">Start Lesson 1</a>')
     + '<a class="qk-btn" href="#lab">Economics Lab</a>'
     + '<a class="qk-btn" href="#assessment">Final assessment</a></div>';
 
@@ -753,8 +784,8 @@ var WIDGETS = {
       { label: 'Lowest transport-volume quartile', value: 2878, cls: 'c-cost', text: '$2,878' },
       { label: 'Highest transport-volume quartile', value: 918, cls: 'c-cost', text: '$918' }
     ];
-    return '<figure class="eco-fig"><figcaption>Mean cost per ground ambulance transport, 2022&ndash;23 data [3]</figcaption>' + barsHTML(rows)
-      + dataTable('Mean cost per transport by volume quartile (MedPAC, June 2026)', ['Organizations', 'Mean cost per transport'], rows.map(function (r) { return { cells: [r.label, r.text] }; }))
+    return '<figure class="eco-fig"><figcaption>Cost per ground ambulance transport, 2022&ndash;23 data [3]</figcaption>' + barsHTML(rows)
+      + dataTable('Cost per transport by volume quartile (MedPAC, June 2026)', ['Organizations', 'Cost per transport'], rows.map(function (r) { return { cells: [r.label, r.text] }; }))
       + '</figure>';
   },
   urbanRural: function () {
@@ -999,7 +1030,7 @@ var CALCS = {
         : '<p class="eco-status ok"><i aria-hidden="true">&#10003;</i><span>Modeled revenue covers the cost of readiness ' + per + ', with earnings of <b>' + signed(x.earnings, 0) + '</b>.</span></p>';
       h += table('Readiness ' + per, ['Line', 'Amount'], [
         { cells: ['Unit hours (H)', count(x.hours, 1)] }, { cells: ['Expected transports (TUHU &times; H)', count(x.transports, 2)] },
-        { cells: ['Annual cost (cost per UH &times; H)', money(x.annualCost, 0)] }, { cells: ['Transport revenue (transports &times; NRT)', money(x.transportRevenue, 0)] },
+        { cells: ['Cost of readiness (cost per UH &times; H)', money(x.annualCost, 0)] }, { cells: ['Transport revenue (transports &times; NRT)', money(x.transportRevenue, 0)] },
         { cells: ['Other revenue', money(x.otherRevenue, 0)] }, { cells: ['Total revenue', money(x.totalRevenue, 0)] },
         { cells: ['Modeled earnings', signed(x.earnings, 0)], total: true }, { cells: ['Funding gap', money(x.fundingGap, 0)] },
         { cells: ['Cost per expected transport', money(x.costPerTrip)] }, { cells: ['Revenue per unit hour', money(x.revenuePerUH)] }]);
@@ -1195,8 +1226,12 @@ function viewLab(id, sub) {
   }
   h += '<div class="eco-fields' + (c.fields.length > 3 ? ' two' : '') + '">' + c.fields.map(function (f) { return fieldHTML(id, f, v[f.k]); }).join('') + '</div>'
     + '<div class="eco-formbtns"><button type="button" class="qk-btn" data-act="calcreset">Reset to the starting values</button></div>'
-    + '</form><section class="eco-results" id="res-' + id + '" aria-labelledby="res-h-' + id + '"><h2 id="res-h-' + id + '">Results</h2><p class="qk-sr" aria-live="polite" id="res-live-' + id + '"></p><div id="res-body-' + id + '"></div></section></div>';
+    + '<div class="eco-peek"><button type="button" class="eco-peekbtn" data-act="toresults" id="peek-' + id + '"></button></div>'
+    + '</form><section class="eco-results" id="res-' + id + '" aria-labelledby="res-h-' + id + '"><h2 id="res-h-' + id + '" tabindex="-1">Results</h2><p class="qk-sr" aria-live="polite" id="res-live-' + id + '"></p><div id="res-body-' + id + '"></div></section></div>';
   main.innerHTML = h;
+  // bring the current calculator's chip into view when the row scrolls sideways
+  var nav = main.querySelector('.eco-labnav'), cur = nav && nav.querySelector('[aria-current]');
+  if (cur && nav.scrollWidth > nav.clientWidth) { var nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect(); nav.scrollLeft += (cr.left + cr.width / 2) - (nr.left + nr.width / 2); }
   update(id);
   return c.title + ' calculator';
 }
@@ -1222,9 +1257,14 @@ function update(id) {
   });
   var body = $('res-body-' + id);
   var only = Object.keys(res.errors);
+  var why = only.length === 1 && only[0] === 'sum' ? 'Make the shares total 100%, or use Normalize, to see results.'
+    : 'Fix the ' + (only.length > 1 ? 'highlighted entries' : 'highlighted entry') + ' to see results.';
   body.innerHTML = res.ok ? c.view(res, v)
-    : '<p class="eco-status no"><i aria-hidden="true">&#10007;</i><span>' + (only.length === 1 && only[0] === 'sum' ? 'Make the shares total 100%, or use Normalize, to see results.'
-      : 'Fix the ' + (only.length > 1 ? 'highlighted entries' : 'highlighted entry') + ' to see results.') + ' Your other entries are kept.</span></p>';
+    : '<p class="eco-status no"><i aria-hidden="true">&#10007;</i><span>' + why + ' Your other entries are kept.</span></p>';
+  var peek = $('peek-' + id), top1 = body.querySelector('.eco-key div');
+  if (peek) peek.innerHTML = res.ok && top1
+    ? '<span class="pk-v"><b>' + top1.querySelector('b').innerHTML + '</b><span>' + top1.querySelector('span').innerHTML + '</span></span><span class="pk-go">See results &#x2193;</span>'
+    : '<span class="pk-v"><span>No results yet. ' + why + '</span></span><span class="pk-go">Details &#x2193;</span>';
   if (S.be.lab && res.ok && id === 'breakeven') drawBE('lab');
   if (id !== 'breakeven') delete S.be.lab;
   markScrollers();
@@ -1387,7 +1427,12 @@ main.addEventListener('click', function (e) {
   else if (act === 'pnlextra') { S.pnlExtra = !S.pnlExtra; remount('pnl'); live(S.pnlExtra ? 'Added $20k of expense: EBITDA 80, margin 8.89%.' : 'Back to the original P and L.'); }
   else if (act === 'shiftscn') { S.shiftScn = v; remount('shiftScenarios'); }
   else if (act === 'wagecase') { S.wageCase = v; remount('wageCase'); }
-  else if (act === 'startquiz') { P.run = newRun(); save(); go('#assessment'); }
+  else if (act === 'startquiz') {
+    var given = P.run ? Object.keys(P.run.answers).length : 0;
+    if (given && !window.confirm('Start the assessment over? Your ' + given + ' answer' + (given === 1 ? '' : 's') + ' in this attempt will be cleared.')) return;
+    P.run = newRun(); save(); go('#assessment');
+  }
+  else if (act === 'toresults') { var rs = main.querySelector('.eco-results'); if (rs) { rs.scrollIntoView({ block: 'start' }); var rh = rs.querySelector('h2'); if (rh) rh.focus({ preventScroll: true }); } }
   else if (act === 'answer') answerQ(b.getAttribute('data-id'), b.getAttribute('data-k'));
   else if (act === 'nextq') nextQ();
   else if (act === 'preset' || act === 'normalize' || act === 'calcreset') {
