@@ -17,8 +17,15 @@
  .wrap{max-width:920px;margin:0 auto;padding:0 20px 80px}
  header.top{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
  header.top .ttl{font-weight:700;margin-right:auto}
- header.top a{color:#cfe0f5;text-decoration:none;font-size:.82rem;font-weight:600}
+ header.top a{color:#cfe0f5;text-decoration:none;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;white-space:nowrap}
  header.top a:hover{color:#fff}
+ /* On a phone the jump links are one row of 44 px targets that scrolls sideways, so the sticky bar stays one row tall */
+ @media(max-width:720px){
+  header.top{flex-wrap:nowrap;overflow-x:auto;padding:0 12px;gap:0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  header.top::-webkit-scrollbar{display:none}
+  header.top .ttl{flex-shrink:0;margin-right:4px;white-space:nowrap}
+  header.top a{flex-shrink:0}
+ }
  .hero{background:linear-gradient(135deg,#173a68,#1b63c4);color:#fff;border-radius:0 0 14px 14px;padding:34px 24px 30px;margin-bottom:26px}
  .hero .kick{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:700;color:#bcd4f5}
  .hero h1{margin:.2rem 0 .4rem;font-size:1.85rem}
@@ -39,6 +46,7 @@
  table.sched td{padding:7px 9px;border-bottom:1px solid var(--line)}
  table.sched .tm{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
  table.sched tr.k-mod td{font-weight:600}
+ table.sched td a{display:inline-flex;align-items:center;min-height:44px} /* the module jump links are 44 px targets */
  table.sched tr.k-brk td{color:var(--muted);font-style:italic}
  table.sched tr.k-exam td{background:#fff7ed}
  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -82,6 +90,8 @@
    .mod{page-break-before:always}
    #schedule{page-break-before:always}
  }
+ /* A 320 px phone: the module header stacks and long tags wrap, so nothing runs off the side */
+ @media(max-width:480px){.wrap{padding:0 14px 80px}.mod{padding:18px 14px 12px}.mod-head{flex-direction:column;gap:6px}.mh-r{text-align:left;min-width:0}.tag{white-space:normal}}
 </style>
 </head>
 <body>

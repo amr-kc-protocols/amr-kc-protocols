@@ -236,8 +236,8 @@ These suites live here:
   revert 20 s later onto the next case's FiO₂), turning O₂% during a flush
   keeps the dialled value, and no goal or ARDSnet grade is passed by the
   flush's temporary 100%. Leaving an academy mission for a level leaves
-  academy mode, so Level 3 is assessed and a finished level still saves
-  progress. A deep link to a case that doesn't exist opens the level chooser.
+  academy mode, so Level 3 is assessed, its card offers no way back to the
+  academy, and a finished level still saves progress. A deep link to a case that doesn't exist opens the level chooser.
   The teaching card's −/+ obey Control Lock and Standby and show values as the
   windows do (IPAP in NPPV, OFF). The inspiratory-time cap is checked at every
   rate from 1 to 80 against both of its limits (no more inverse than 4:1, at
@@ -322,6 +322,47 @@ These suites live here:
   unlike each other; the banner still states the rule and the signature check
   and counts the exceptions from the list; search results keep the badges;
   and axe-core finds nothing on the tab, contrast included.
+- **`training.test.mjs`** — tap targets on every training page. Every
+  standalone page except the On shift pages (above) and the two educator desk
+  tools (Kansas Class Builder, Educator Dashboard), plus an academy mission in
+  the Ventilator Simulator, is tapped through 40 times on a 390 px touch
+  phone: each step taps the control tapped least so far, never a link away or
+  a reset, delete, print or send, and `Math.random` is seeded, so the path is
+  the same every run. Every control seen on the way is at least 44×44 px, by
+  its box or by where a tap lands (a checkbox or radio by its label; a link
+  inside a sentence is exempt), and nothing scrolls sideways. Each page is
+  also loaded at 320 px and held to the same. The AEMT series split game's
+  gaps are 44 px tall, their tap zones reach past the gap to at least 16 px,
+  and a tap anywhere on the word lands on a gap. The Ventilator Simulator's
+  header keeps Back, LEVELS, sound and EDU ONLY on a 320 px screen; a level's
+  card has no second "‹ Level Select" (the header's LEVELS opens the
+  chooser); and an academy mission's "‹ Back to Academy" is 44 px.
+- **`economics.test.mjs`** — The Economics of EMS. **Calculations:**
+  every known value in the course specification, to ±0.001 on ratios and
+  ±$0.01 on dollars: the revenue waterfall ($410), payer mix (NRT $520;
+  $450 and −$70,000 after a 10-point shift), urban and rural readiness gaps,
+  TUHU 0.333 with WUHU 0.416667 and 0.75, PUHU 2.125 and 2.208333, $138.13
+  per unit hour, break-even TUHU 0.290520 and the 15% target 0.341788 (4 and
+  5 whole trips, $195.37 short at capacity), and the wage case at −$20,000,
+  −$140,000 and +$60,000. **Rules:** blank, negative and fractional counts
+  refused with a message; zero denominators N/A; margin at least 0 and below
+  100%; workload no more than 100%; payer shares within 0.01 point of 100 and
+  normalized only on request; half-up rounding. **Content:** nine lessons
+  with their times, each with an example or interaction and an explained
+  check; the 15 questions and the answer key B C C A C B C D A B B C A D B,
+  with a formula for every calculation; the glossary; sources [1]–[10], every
+  citation pointing at one. Nothing presented as true calls TUHU a percent
+  busy, says rural always costs more per trip, makes 60–70% workload a hard
+  threshold, calls lifestyle moral hazard, calls EBITDA cash or profit, or
+  says a PCS guarantees payment. **In a browser:** the landing page,
+  Previous / Contents / Next on every lesson, Glossary and Sources and back,
+  citations, checks, every calculator (errors, N/A, Normalize, presets, the
+  slider by keyboard), the assessment (11 of 15 fails, 12 passes, reshuffled
+  options with stable ids, review, retake, a run surviving a reload,
+  completion), progress across a reload under `amrkc_economics_v1` with no
+  Lab numbers in it, Reset clearing that key only, storage refused, no
+  sideways scroll at 375 and 1280 px, the Lab side by side on a desktop,
+  axe-core on 18 screens, and the More card and offline cache.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 

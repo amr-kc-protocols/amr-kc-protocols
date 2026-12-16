@@ -58,7 +58,11 @@ html,body{min-height:100%;background:#cfccc3;font-family:var(--sans);color:var(-
   display:flex;align-items:center;justify-content:space-between}
 .hdr-left{display:flex;align-items:center;gap:10px}
 /* On a 320 px phone the one-line Back needs the room: a little less padding keeps EDU ONLY on screen */
-@media (max-width:359px){.hdr{padding:10px 8px}.hdr-left{gap:6px}.hdr .back-btn{padding:5px 8px}}
+/* LEVELS and sound sit in the header as 44 px targets; they were drawn inline at 22 px */
+.hdr-tool{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;box-sizing:border-box;background:none;border:1px solid var(--border);padding:0 6px;border-radius:6px;cursor:pointer;margin-right:6px;flex-shrink:0}
+.hdr-levels{color:var(--blue);font-size:11px;font-weight:700;letter-spacing:0.06em}
+.hdr-mute{color:var(--sub);font-size:14px;line-height:1}
+@media (max-width:359px){.hdr{padding:10px 8px}.hdr-left{gap:6px}.hdr .back-btn{padding:5px 8px}.hdr-tool{margin-right:4px}}
 .back-btn{background:none;border:1px solid var(--border);color:var(--sub);padding:5px 10px;
   border-radius:6px;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;
   white-space:nowrap;flex-shrink:0}
@@ -286,7 +290,7 @@ canvas#pip-canvas{display:none}
 .pearl{background:#fef3e2;border:1px solid #a1590b;border-radius:8px;padding:10px 12px;
   font-size:12px;color:#a1590b;line-height:1.6;margin-bottom:4px}
 .pearl-lbl{font-size:8px;font-weight:700;letter-spacing:0.1em;color:#a1590b;margin-bottom:3px}
-.drawer-close{display:block;margin:16px 20px 0;padding:12px;background:var(--panel);
+.drawer-close{display:block;margin:16px 20px 0;padding:12px;min-height:44px;background:var(--panel);
   border:none;border-radius:10px;color:var(--text);font-size:14px;font-weight:600;
   cursor:pointer;width:calc(100% - 40px);text-align:center}
 
@@ -318,7 +322,7 @@ canvas#pip-canvas{display:none}
 .mtgt-lbl{font-size:8px;color:var(--sub);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:1px}
 .mtgt-val{font-family:var(--mono);color:var(--blue);font-weight:700;font-size:13px}
 .mtgt-check{color:var(--green);font-size:16px;line-height:1;margin-right:2px}
-.mission-cta{width:100%;padding:9px;border-radius:8px;font-size:12px;font-weight:700;
+.mission-cta{width:100%;min-height:44px;padding:9px;border-radius:8px;font-size:12px;font-weight:700;
   letter-spacing:0.05em;cursor:pointer;text-align:center;border:none;display:none}
 .mission-cta.visible{display:block}
 .mission-cta.ready{background:#eaf1fd;border:1px solid var(--blue);color:var(--blue);
@@ -580,7 +584,7 @@ canvas#pip-canvas{display:none}
 
 /* Scenario mission card elements */
 .scen-back-btn{font-size:9px;color:var(--sub);background:none;border:none;cursor:pointer;
-  padding:0 0 6px 0;letter-spacing:0.05em;display:block}
+  padding:0 12px 0 0;letter-spacing:0.05em;display:flex;align-items:center;width:fit-content;min-height:44px}
 .scen-back-btn:hover{color:var(--text)}
 .scen-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
 .scen-badge{font-size:8px;font-weight:700;letter-spacing:0.10em;padding:2px 7px;
@@ -834,7 +838,7 @@ canvas#pip-canvas{display:none}
   border:1.5px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,0.08)}
 .select-row{display:flex;align-items:center;gap:10px}
 .select-row+.select-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
-.select-btn{flex-shrink:0;width:62px;padding:9px 4px;border-radius:10px;border:1.5px solid var(--btn-edge);
+.select-btn{flex-shrink:0;width:62px;min-height:44px;padding:9px 4px;border-radius:10px;border:1.5px solid var(--btn-edge);
   background:var(--btn-face);color:var(--text);font-size:11px;font-weight:700;letter-spacing:0.04em;
   cursor:pointer;text-align:center;line-height:1.2;position:relative;
   box-shadow:0 2px 3px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.6);transition:all 0.1s}
@@ -943,7 +947,7 @@ canvas#pip-canvas{display:none}
 .boot-title{font-size:11px;font-weight:700;letter-spacing:0.14em;color:var(--purple-dark);text-transform:uppercase;margin-bottom:6px}
 .boot-msg{font-size:13px;color:#2c3242;line-height:1.55;margin-bottom:16px}
 .boot-btns{display:flex;flex-direction:column;gap:9px}
-.boot-btn{width:100%;padding:13px;border:none;border-radius:11px;font-size:14px;font-weight:700;
+.boot-btn{width:100%;min-height:44px;padding:13px;border:none;border-radius:11px;font-size:14px;font-weight:700;
   letter-spacing:0.02em;cursor:pointer}
 .boot-btn.primary{background:linear-gradient(180deg,#2f6fed,#1d4ed8);color:#fff;box-shadow:0 4px 14px rgba(29,78,216,0.4)}
 .boot-btn.ghost{background:var(--panel);border:1.5px solid var(--border);color:var(--text)}
@@ -976,7 +980,7 @@ canvas#pip-canvas{display:none}
 .knob-dock .knob{width:64px;height:64px;flex-shrink:0}
 .knob-dock .knob-pointer{transform-origin:50% 27px;height:16px;top:5px;width:4px}
 .knob-dock .knob-hub{inset:20px}
-.dock-confirm{padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--panel);
+.dock-confirm{min-height:44px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--panel);
   color:var(--sub);font-size:10px;font-weight:700;letter-spacing:0.06em;cursor:pointer;flex-shrink:0;
   -webkit-user-select:none;user-select:none}
 .dock-confirm:active{transform:scale(0.95)}
@@ -1014,7 +1018,7 @@ canvas#pip-canvas{display:none}
   .scan-mode-main{font-size:18px}
   .scan-value{font-size:26px}
   .scan-window{min-height:42px}
-  .select-btn{width:54px;font-size:10px}
+  .select-btn{width:54px;min-width:44px;font-size:10px}
   .led-opt-lbl{font-size:8px}
   .ctrl2-grid{gap:9px 6px}
   .ctrl2-win{height:44px}
@@ -1067,8 +1071,8 @@ a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;
       <div class="hdr-sub">Interactive Reference — EDU ONLY</div>
     </div>
   </div>
-  <button onclick="openLevelSelect()" style="background:none;border:1px solid var(--border);color:var(--blue);padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;letter-spacing:0.06em">LEVELS</button>
-  <button id="mute-btn" onclick="toggleMute()" title="Toggle sound" style="background:none;border:1px solid var(--border);color:var(--sub);padding:4px 9px;border-radius:6px;font-size:14px;cursor:pointer;margin-right:6px;line-height:1">🔊</button>
+  <button class="hdr-tool hdr-levels" onclick="openLevelSelect()">LEVELS</button>
+  <button id="mute-btn" class="hdr-tool hdr-mute" onclick="toggleMute()" title="Toggle sound">🔊</button>
   <span class="sim-badge">EDU ONLY</span>
 </div>
 
@@ -4273,9 +4277,9 @@ function _tlWhy(items){
 function renderTestLung(bar){
   var fl=freeLung(), kg=fl&&fl.kg;
   var items=tlAssess();
+  // The header's LEVELS button is the way back to the level chooser: a second one here would push the card down
   bar.innerHTML=
-     '<button class="scen-back-btn" onclick="openLevelSelect()">‹ Level Select</button>'
-    +'<div class="scen-header"><div class="mission-stage">Free Play · Test Lung</div>'
+     '<div class="scen-header"><div class="mission-stage">Free Play · Test Lung</div>'
     +'<span class="scen-badge tl-badge">SANDBOX</span></div>'
     +'<div class="scen-text">Pick a lung and dial any settings. Each lung has its own mechanics, and every reading is graded against the evidence for <em>that</em> lung.</div>'
     +_tlLungRow('Adult', false)
@@ -4387,9 +4391,9 @@ function renderMissionCard(){
 
   var vitalsHtml=renderMonitor(sc.vitals,sc);
 
-  var backAction=academyMode?"location.href='vta/academy.html'":'openLevelSelect()';
-  var backLabel=academyMode?'‹ Back to Academy':'‹ Level Select';
-  var header='<button class="scen-back-btn" onclick="'+backAction+'">'+backLabel+'</button>'
+  // Only an academy mission needs its own way back; the header's LEVELS button already opens the level chooser,
+  // and a 44 px second copy here would push the card's first button off a short phone's first screen
+  var header=(academyMode?'<button class="scen-back-btn" onclick="location.href=\'vta/academy.html\'">‹ Back to Academy</button>':'')
     +'<div class="scen-header">'
     +'<div class="mission-stage">'+sc.name+'</div>'
     +'<span class="scen-badge '+sc.badgeCls+'">'+taskBadge(sc)+'</span>'
