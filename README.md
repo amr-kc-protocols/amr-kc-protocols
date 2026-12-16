@@ -87,6 +87,17 @@ Answer choices are shuffled each time. The questions were reviewed against the 2
 - Stored on the device only (`amrkc_axp_v1`): the mode and chapter picked, a run in progress, and the last and best score for each mode. Retries of missed questions don't change the best score.
 - `test/aemtpractice.test.mjs` guards the bank (four options, one answer, an explanation, all 20 chapters, the right answer not given away by length) and pins the guideline-dependent answers, so an edit can't quietly bring back older guidance. It also runs a mixed set, a chapter and a resume in a browser.
 
+## Independence 911 Quiz
+`independence-quiz.html` (More → Quizzes) is the follow-up to the class "Taking a 911 Call in Independence, Missouri" (December 2026), for AMR KC crews running mutual-aid 911 calls for AMR Independence. It has 25 questions; 20 right (80%) passes. Like the New Hire Exit Exam, it is a learning quiz: every answer shows whether it was right, why, and where it comes from, with a link into the protocol PDF for the KC protocol questions.
+
+- Questions live in `independence-quiz-bank.js`. Edit that file, not the page. Everyone answers the same 25, in a new order each time, with the options shuffled.
+- Topics follow the class: dispatch and radio, scene safety, Fire, Police and crashes, ALS criteria, wait or go, authority and handoff, stroke and TCD, refusals.
+- **Sources.** AMR Independence's Level of Care & Tiered Response (pp. 10–12), the December 10, 2026 email answers from AMR Independence leadership (Matthew Sneed and Marianne Kilgore), AMR KC Clinical Education's confirmations (LOGIS, MARCER for TCD destinations, Centerpoint for medical control), the MARCER Time Critical Diagnosis Plan (eff. Jan 17, 2025), and the 2026 KC protocols. Each question's `ref` names its source.
+- **Nothing still open is asked.** Response modes, who may cancel a responding ALS unit, who may release Police, pediatric vital-sign ranges and the ePCR when Fire treated first are still being confirmed with Independence. When those answers come, add questions and bump `INDEP_VERSION` in the bank; a run started on an older version starts over.
+- Stored on the device only (`amrkc_indep_v1`): a run in progress and the best and passing scores. The certificate works the same way as the exit exam's: a one-page PDF made on the device, **Send certificate** or **Email the details** to `CONFIG.educatorEmail`, and the name and ID typed for it are not stored or sent anywhere else.
+- Verification code: the first 8 hex of SHA-256 of `employeeID|YYYY-MM-DD|score/total|indep|salt`. The Clinical Educator checks it at `independence-quiz.html#verify`.
+- `test/independencequiz.test.mjs` guards the bank (four options, one answer, an explanation, a source, no open item asked as settled, the right answer not given away by length), checks the KC protocol questions' answers against `protocols-2026.pdf`, and runs the quiz through to the certificate in a browser.
+
 ## Medical Control (DMO)
 The red **DMO** header button, the Home card ("Need orders?") and every "DMO" / "Direct Medical Oversight" in rendered text open a medical control algorithm instead of dialing:
 
