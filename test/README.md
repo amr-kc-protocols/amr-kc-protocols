@@ -364,6 +364,32 @@ These suites live here:
   Lab numbers in it, Reset clearing that key only, storage refused, no
   sideways scroll at 375 and 1280 px, the Lab side by side on a desktop,
   axe-core on 18 screens, and the More card and offline cache.
+- **`megacode.test.mjs`** — Megacode Timer. **Rules**, on a made-up
+  clock: 2-minute cycles with the "next compressor ready" warning at 15 s
+  and the check at 2:00; shockable (shock at 200 J, epinephrine after shock
+  2 then due at 3:00 and overdue at 5:00, amiodarone 300 after shock 3 and
+  150 once after another shock, lidocaine as the Paramedic's alternative);
+  non-shockable (epinephrine at once, the ten H's and T's of VIII-B1); IV/IO
+  prompted until logged; ROSC pausing every clock and a re-arrest starting
+  over; the Paramedic's airway, ETCO2 (under 10, a jump of 10) and 20-minute
+  DMO notes; scope by level (no drugs for an EMT; no lidocaine, airway or
+  ETCO2 for an AEMT); every cue said once and no countdown in a step's text.
+  **Debrief:** an on-time code earns no "work on" finding, and long or short
+  cycles, a slow shock, epinephrine gaps outside 3–5 minutes, epinephrine
+  after shock 1 or before any rhythm call, a missing or early antiarrhythmic,
+  both antiarrhythmics, a third amiodarone and no epinephrine on the
+  non-shockable path are each caught; a ROSC that came first excuses a
+  missing dose or a short cycle, and a gap across ROSC isn't counted. **In a
+  browser** on Playwright's fake clock: the set-up screen (level by tap or
+  arrow keys, prompts remembered), a whole code (the Next line, the tiles,
+  the due marks, spoken cues once each, the log, Undo, ETCO2 entry refused
+  unless a whole number 0–150, the H's and T's, ROSC, re-arrest, a reload,
+  End with a confirm, the debrief, Copy, Run it again), voice off and the
+  chips, each level's buttons and words, storage (one key, times and taps
+  only, a stale code ended, damaged or refused storage), the phone layout
+  (clocks and main buttons on one 390 × 844 screen), side by side at
+  1280 px, no sideways scroll and 44 px controls at 320, 390 and 1280 px,
+  axe-core on three screens, and the More card, search and offline cache.
 
 All test data is synthetic — no real roster, learner, or evaluation data is committed.
 

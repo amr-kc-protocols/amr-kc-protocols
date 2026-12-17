@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v124';
+const CACHE = 'amrkc-2026-v125';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew login screen — every page loads it first, so it must work offline
@@ -57,6 +57,8 @@ const ASSETS = [
   // The Economics of EMS: the page, its lessons and its calculators are three
   // files, and all three have to be here for a lesson or the Lab to open offline
   './economics-of-ems.html', './economics-of-ems-content.js', './economics-of-ems-calc.js',
+  // Megacode Timer: the page and its timing rules, so a practice code runs with no signal
+  './megacode-timer.html', './megacode-timer.js',
   // AEMT Check — the dispatch level of care lists, for index.html#aemt
   './aemt-check.js',
   // Certificates are made on the device, so the PDF library has to be here offline too

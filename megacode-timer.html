@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<!--
+  Megacode Timer · AMR KC Field Guide
+  An ACLS megacode practice timer: one screen for the team leader and the
+  recorder. The leader reads the top (the code clock, the 2-minute CPR cycle,
+  the epinephrine clock, the shocks and the Next line) and calls it out; the
+  recorder taps what the team does (rhythm calls, shocks, drugs) and the log
+  becomes a debrief at the end.
+
+  For training only. Not a clinical device.
+
+  The rules live in megacode-timer.js (pure functions, tested on their own):
+  edit those, not this page. They follow KC protocol VIII-B1 and the AHA 2025
+  adult cardiac arrest algorithm, filtered by level (EMT, AEMT, Paramedic).
+
+  Stored on the device (localStorage "amrkc_megacode_v1"): the level and the
+  prompt settings, a code in progress (times and taps only, no patient
+  details), and the last debrief. Nothing is sent anywhere.
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Megacode Timer">
+<meta name="theme-color" content="#0056a2">
+<meta name="description" content="ACLS megacode practice timer for the team leader and the recorder: CPR cycles, epinephrine timing, shocks, the next step, and a debrief.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Megacode Timer · AMR KC</title>
+<link rel="stylesheet" href="quiz-kit.css">
+<style>
+/* The way back to the Field Guide is a 44 px target on every page */
+:where(a[href$="index.html#back"]){display:inline-flex}
+a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;align-items:center}
+</style>
+<style>
+  :root{--mc-now:#b0172f;--mc-now-bg:#fdecef;--mc-now-line:#c81e3a;--mc-soon:#8a4b06;--mc-soon-bg:#fff4e0;--mc-soon-line:#c26a0a;
+    --mc-info:#0056a2;--mc-info-bg:#eaf2fb;--mc-ok:#15803d;--mc-ok-bg:#e8f7ee}
+  .qk-main.mc-wide{max-width:1120px}
+  [hidden]{display:none!important}
+  .mc-h2{font-size:18px;margin:0 0 4px;outline:none}
+  .mc-small{font-size:13.5px;color:var(--qk-muted);margin:8px 0 0}
+  .mc-warn{border-left:5px solid var(--mc-soon-line);background:var(--mc-soon-bg);color:#5c3204;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .mc-warn b{color:#4a2803}
+
+  /* setup: one level per row, so "Paramedic" and what each level adds fit on a phone */
+  #levels{grid-template-columns:1fr}
+  #levels .qk-level{flex-direction:row;align-items:center;gap:12px;min-height:58px;padding:10px 12px}
+  #levels .qk-level-name{flex-shrink:0;width:92px;font-size:16px}
+  #levels .qk-level-sub{font-size:13px}
+  @media (max-width:379px){ .qk-bar-sp{display:none} }
+  .mc-switch{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border-top:1px solid var(--qk-line);cursor:pointer}
+  .mc-switch:first-of-type{border-top:0}
+  .mc-switch span{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.3}
+  .mc-switch small{display:block;font-weight:400;font-size:12.5px;color:var(--qk-muted)}
+  .mc-switch input{width:24px;height:24px;flex-shrink:0;accent-color:var(--qk-accent);cursor:pointer}
+  .mc-how{margin:0;padding:0;list-style:none}
+  .mc-how li{padding:8px 0;border-top:1px solid var(--qk-line);font-size:14.5px}
+  .mc-how li:first-child{border-top:0;padding-top:0}
+  .mc-how b{color:var(--qk-accent)}
+
+  /* running: the top row */
+  .mc-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .mc-clock{flex:1;min-width:0}
+  .mc-clock span{display:block;font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--qk-muted)}
+  .mc-clock b{font-family:var(--qk-mono);font-size:36px;line-height:1.05;font-variant-numeric:tabular-nums}
+  .mc-lv{flex-shrink:0;font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:7px;border:1px solid var(--lv,var(--qk-line));color:var(--lv,var(--qk-muted));background:var(--qk-surface)}
+  .mc-end{flex-shrink:0;min-height:44px;min-width:72px;padding:8px 14px;font-size:15px;color:var(--mc-now);border-color:var(--mc-now-line)}
+  .mc-resumed{font-size:13.5px;margin:-2px 0 10px;color:var(--qk-muted)}
+
+  /* A phone shows the leader's clocks, then the recorder's buttons, so both
+     fit on one screen; what else is coming and the log follow. A wide screen
+     puts the leader on the left and the recorder on the right. */
+  .mc-grid{display:grid;gap:12px;align-items:start}
+  .mc-grid > *{min-width:0;margin:0}
+  @media (min-width:880px){
+    .mc-grid{grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto 1fr;
+      grid-template-areas:"lead rec" "more rec" "more log"}
+    .mc-lead{grid-area:lead} .mc-rec{grid-area:rec} .mc-more{grid-area:more} .mc-logbox{grid-area:log}
+  }
+  .mc-role{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
+  .mc-role h2{margin:0;font-size:15px;font-weight:800;color:var(--qk-ink)}
+  .mc-role span{font-size:12.5px;color:var(--qk-muted);text-align:right}
+
+  /* the Next line */
+  .mc-next{border-radius:14px;padding:11px 14px 12px;border:2px solid var(--mc-info);background:var(--mc-info-bg)}
+  .mc-next .k{font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mc-info)}
+  .mc-next p{margin:2px 0 0;font-size:19px;font-weight:750;line-height:1.3}
+  .mc-next.tone-now{border-color:var(--mc-now-line);background:var(--mc-now-bg)} .mc-next.tone-now .k{color:var(--mc-now)}
+  .mc-next.tone-soon{border-color:var(--mc-soon-line);background:var(--mc-soon-bg)} .mc-next.tone-soon .k{color:var(--mc-soon)}
+  .mc-next.flash{animation:mcflash .9s ease-out 2}
+  @keyframes mcflash{0%{box-shadow:0 0 0 0 rgba(200,30,58,.55)}100%{box-shadow:0 0 0 12px rgba(200,30,58,0)}}
+  .mc-also{list-style:none;margin:0;padding:0}
+  .mc-also li{font-size:14.5px;line-height:1.35;padding:7px 8px 7px 11px;border-left:4px solid var(--mc-info);margin-top:6px;background:var(--qk-surface);border-radius:0 8px 8px 0}
+  .mc-also li:first-child{margin-top:0}
+  .mc-also li.tone-now{border-left-color:var(--mc-now-line)} .mc-also li.tone-soon{border-left-color:var(--mc-soon-line)}
+
+  /* the clocks */
+  .mc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px}
+  .mc-tile{position:relative;overflow:hidden;background:var(--qk-surface);border:2px solid var(--qk-line);border-radius:12px;padding:9px 8px 11px;min-width:0;text-align:center}
+  .mc-tile .k{display:block;font-family:var(--qk-mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--qk-muted)}
+  .mc-tile b{display:block;font-family:var(--qk-mono);font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0}
+  .mc-tile b.word{font-family:var(--qk-font);font-size:17px;line-height:1.25;margin:5px 0 4px}
+  .mc-tile small{display:block;font-size:12px;line-height:1.3;color:var(--qk-muted)}
+  .mc-tile.tone-now{border-color:var(--mc-now-line);background:var(--mc-now-bg)} .mc-tile.tone-now b{color:var(--mc-now)}
+  .mc-tile.tone-soon{border-color:var(--mc-soon-line);background:var(--mc-soon-bg)} .mc-tile.tone-soon b{color:var(--mc-soon)}
+  .mc-tile.tone-ok{border-color:var(--mc-ok);background:var(--mc-ok-bg)} .mc-tile.tone-ok b{color:var(--mc-ok)}
+  .mc-bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--qk-line)}
+  .mc-bar i{display:block;height:100%;width:0;background:var(--qk-accent)}
+  .tone-soon .mc-bar i{background:var(--mc-soon-line)} .tone-now .mc-bar i{background:var(--mc-now-line)}
+
+  .mc-prompts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .mc-prompts .lab{font-size:12.5px;color:var(--qk-muted);margin-right:2px}
+  .qk-chip[aria-pressed="true"]{background:var(--qk-accent);border-color:var(--qk-accent);color:var(--qk-accent-ink)}
+
+  .mc-hts{margin-top:10px;background:var(--qk-surface);border:1px solid var(--qk-line);border-radius:12px;padding:0 12px}
+  .mc-hts summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;font-size:15px}
+  .mc-hts summary small{font-weight:500;color:var(--qk-muted);margin-left:6px}
+  .mc-hts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px;padding-bottom:8px}
+  .mc-hts label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px;cursor:pointer}
+  .mc-hts input{width:22px;height:22px;flex-shrink:0;accent-color:var(--qk-accent)}
+
+  /* the recorder's buttons */
+  .mc-sec{font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--qk-muted);margin:12px 0 6px}
+  h2.mc-sec{margin-top:0}
+  .mc-rhythm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mc-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:8px 8px;border-radius:12px;
+    border:2px solid var(--qk-line);background:var(--qk-surface);font-weight:750;font-size:15px;line-height:1.2;cursor:pointer;text-align:center}
+  .mc-btn small{display:block;font-weight:500;font-size:12px;color:var(--qk-muted);margin-top:2px}
+  .mc-btn:active{transform:scale(.98)}
+  .mc-btn:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px}
+  .mc-btn[disabled]{opacity:.45;cursor:default}
+  .mc-btn.rh-shock{border-color:var(--mc-now-line);color:var(--mc-now)}
+  .mc-btn.rh-ns{border-color:var(--mc-info);color:var(--mc-info)}
+  .mc-btn.rh-rosc{grid-column:1 / -1;min-height:48px;border-color:var(--mc-ok);color:var(--mc-ok)}
+  .mc-btn.rh-rearrest{grid-column:1 / -1;border-color:var(--mc-now-line);color:var(--mc-now)}
+  .mc-btn.due{background:#fff6dc;border-color:#c26a0a;box-shadow:0 0 0 3px rgba(194,106,10,.28)}
+  .mc-due{position:absolute;top:-8px;right:-4px;font-family:var(--qk-mono);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    background:#8a4b06;color:#fff;border-radius:6px;padding:1px 6px}
+  .mc-acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+  .mc-acts .mc-btn{font-size:14.5px}
+  .mc-etco2{display:flex;gap:8px;align-items:stretch;margin-top:8px;flex-wrap:wrap}
+  .mc-etco2 label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:700;font-size:14.5px}
+  .mc-etco2 input{width:88px;min-height:48px;border:2px solid var(--qk-line);border-radius:10px;padding:6px 10px;font:inherit;font-size:18px;font-family:var(--qk-mono)}
+  .mc-etco2 input:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:1px}
+  .mc-etco2 .qk-btn{min-height:48px;padding:8px 18px;font-size:15px}
+  .mc-err{color:var(--mc-now);font-size:13.5px;font-weight:600;margin:6px 0 0;width:100%}
+  .mc-undo{width:100%;margin-top:10px;min-height:48px;font-size:15px}
+  .mc-log{list-style:none;margin:0;padding:0}
+  .mc-log li{display:flex;gap:10px;padding:8px 2px;border-top:1px solid var(--qk-line);font-size:14.5px;line-height:1.35}
+  .mc-log li:first-child{border-top:0}
+  .mc-log time{flex-shrink:0;min-width:48px;font-family:var(--qk-mono);font-size:13px;color:var(--qk-muted);padding-top:1px}
+  .mc-log .new{animation:mcnew 1.2s ease-out}
+  @keyframes mcnew{from{background:#fff6dc}to{background:transparent}}
+
+  /* debrief */
+  .mc-out{font-size:24px;line-height:1.2;margin:4px 0 2px}
+  .mc-out.rosc{color:var(--mc-ok)}
+  .mc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:12px 0 0}
+  .mc-stats div{background:var(--qk-surface2);border:1px solid var(--qk-line);border-radius:10px;padding:8px;text-align:center}
+  .mc-stats b{display:block;font-family:var(--qk-mono);font-size:20px;line-height:1.15}
+  .mc-stats span{font-size:12px;color:var(--qk-muted)}
+  .mc-find{list-style:none;margin:0;padding:0}
+  .mc-find li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--qk-line);font-size:14.5px}
+  .mc-find li:first-child{border-top:0;padding-top:2px}
+  .mc-tag{flex-shrink:0;font-family:var(--qk-mono);font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin-top:2px;min-width:74px;text-align:center}
+  .mc-tag.ok{background:var(--mc-ok-bg);color:var(--mc-ok);border:1px solid var(--mc-ok)}
+  .mc-tag.no{background:var(--mc-now-bg);color:var(--mc-now);border:1px solid var(--mc-now-line)}
+  .mc-tag.note{background:var(--mc-info-bg);color:var(--mc-info);border:1px solid var(--mc-info)}
+  .mc-tl{width:100%;border-collapse:collapse;font-size:14px}
+  .mc-tl th{text-align:left;font-family:var(--qk-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--qk-muted);padding:4px 6px 6px 0;border-bottom:2px solid var(--qk-line)}
+  .mc-tl td{padding:7px 6px 7px 0;border-bottom:1px solid var(--qk-line);vertical-align:top}
+  .mc-tl td:first-child{font-family:var(--qk-mono);font-size:13px;color:var(--qk-muted);white-space:nowrap;width:62px}
+  .mc-copied{font-size:13.5px;font-weight:600;color:var(--mc-ok);margin:6px 0 0;min-height:1px}
+  @media (prefers-reduced-motion:reduce){ .mc-next.flash,.mc-log .new{animation:none} }
+</style>
+</head>
+<body>
+<header class="qk-bar">
+  <a class="qk-back" href="index.html#back" aria-label="Back to the Field Guide">&#x2190; Field Guide</a>
+  <div class="qk-bar-title"><span>ACLS training</span>Megacode Timer</div>
+  <div class="qk-bar-sp"></div>
+</header>
+<main class="qk-main" id="main">
+
+<!-- ── Set up ─────────────────────────────────────────────────────────── -->
+<section id="vSetup" aria-labelledby="hSetup">
+  <div class="qk-hero">
+    <div class="qk-eyebrow">ACLS training</div>
+    <h1 id="hSetup" tabindex="-1">Megacode Timer</h1>
+    <p>One screen for the team leader and the recorder: the clocks, the next step, and a log that turns into a debrief.</p>
+  </div>
+  <div class="mc-warn"><b>For megacode practice only.</b> This is not a clinical device. On a real call, run the code by protocol and by your monitor.</div>
+
+  <div class="qk-card">
+    <div class="qk-label" id="lvLab">Scenario level</div>
+    <div class="qk-levels" role="radiogroup" aria-labelledby="lvLab" id="levels">
+      <button type="button" class="qk-level lv-emt" role="radio" data-lv="emt"><span class="qk-level-name">EMT</span><span class="qk-level-sub">CPR and the AED: analyze every 2 minutes, switch compressors. No drugs.</span></button>
+      <button type="button" class="qk-level lv-aemt" role="radio" data-lv="aemt"><span class="qk-level-name">AEMT</span><span class="qk-level-sub">Adds IV/IO, manual defibrillation at 200&nbsp;J, epinephrine and amiodarone.</span></button>
+      <button type="button" class="qk-level lv-pm" role="radio" data-lv="pm"><span class="qk-level-name">Paramedic</span><span class="qk-level-sub">Adds the advanced airway, ETCO2, lidocaine, the H&#x2019;s and T&#x2019;s, and DMO.</span></button>
+    </div>
+  </div>
+
+  <div class="qk-card">
+    <div class="qk-label">Prompts</div>
+    <label class="mc-switch"><span>Voice prompts<small>Says the rhythm checks and the drugs as they come due</small></span><input type="checkbox" id="optVoice"></label>
+    <label class="mc-switch"><span>Chime and vibrate<small>A chime with each prompt, so a busy room still notices</small></span><input type="checkbox" id="optChime"></label>
+    <label class="mc-switch"><span>Compression beat<small>A click at 110 a minute while the patient is in arrest</small></span><input type="checkbox" id="optBeat"></label>
+  </div>
+
+  <div class="qk-actions">
+    <button type="button" class="qk-btn primary" id="start">Start the code</button>
+    <button type="button" class="qk-btn" id="seeLast" hidden>Last debrief</button>
+  </div>
+
+  <div class="qk-card" style="margin-top:12px">
+    <div class="qk-label">How to use it</div>
+    <ul class="mc-how">
+      <li><b>Start</b> the clock when compressions start.</li>
+      <li><b>Team leader:</b> your panel has the code clock, the CPR cycle, the epinephrine clock, the shocks and the Next line. Call each step out loud and assign it.</li>
+      <li><b>Recorder:</b> tap what the team does as it happens: the rhythm call, each shock, each drug. A wrong tap? Undo takes it back. The log is the record.</li>
+      <li><b>One device:</b> set it where both of you can see it, or let the recorder hold it and read the Next line to the leader.</li>
+      <li><b>End</b> the code to get the debrief: the CPR cycles, the epinephrine gaps, when the shocks and drugs went in, and the whole timeline.</li>
+    </ul>
+    <p class="mc-small">Built from KC protocol VIII-B1 (Cardiac Arrest and Resuscitation) and the AHA 2025 adult cardiac arrest algorithm. Each level shows only what that level does.</p>
+  </div>
+</section>
+
+<!-- ── Running ────────────────────────────────────────────────────────── -->
+<section id="vRun" hidden aria-labelledby="hRun">
+  <h1 class="qk-sr" id="hRun" tabindex="-1">Code running</h1>
+  <div class="mc-top">
+    <div class="mc-clock"><span>Code time</span><b id="clock">0:00</b></div>
+    <span class="mc-lv" id="lvChip"></span>
+    <button type="button" class="qk-btn mc-end" id="end">End</button>
+  </div>
+  <p class="mc-resumed" id="resumed" hidden>Code in progress, picked up where it was left.</p>
+
+  <div class="mc-grid">
+    <section class="mc-lead" aria-labelledby="hLead">
+      <div class="mc-role"><h2 id="hLead">Team leader</h2><span>Watch the clocks, call the steps</span></div>
+      <div class="mc-next" id="next"><span class="k">Next</span><p id="nextT"></p></div>
+      <div class="mc-tiles">
+        <div class="mc-tile" id="tCycle"><span class="k" id="tCycleK">CPR cycle</span><b id="tCycleB">0:00</b><small id="tCycleS"></small><div class="mc-bar" aria-hidden="true"><i id="tCycleBar"></i></div></div>
+        <div class="mc-tile" id="tEpi"><span class="k">Epinephrine</span><b id="tEpiB">0:00</b><small id="tEpiS"></small></div>
+        <div class="mc-tile" id="tShock"><span class="k" id="tShockK">Shocks</span><b id="tShockB">0</b><small id="tShockS"></small></div>
+      </div>
+    </section>
+
+    <section class="mc-rec qk-card" aria-labelledby="hRec">
+      <div class="mc-role"><h2 id="hRec">Recorder</h2><span>Tap what the team does</span></div>
+      <div class="mc-sec" id="rhLab">Rhythm check</div>
+      <div class="mc-rhythm" role="group" aria-labelledby="rhLab">
+        <button type="button" class="mc-btn rh-shock" data-ev="rhythm" data-val="shockable"><span class="t">Shockable</span><small>VF / pVT</small><span class="mc-due" hidden>Now</span></button>
+        <button type="button" class="mc-btn rh-ns" data-ev="rhythm" data-val="nonshockable"><span class="t">Non-shockable</span><small>PEA / asystole</small><span class="mc-due" hidden>Now</span></button>
+        <button type="button" class="mc-btn rh-rosc" data-ev="rhythm" data-val="rosc"><span class="t">ROSC: pulse back</span></button>
+        <button type="button" class="mc-btn rh-rearrest" data-ev="rearrest" hidden><span class="t">Re-arrest: no pulse</span><small>Restart compressions</small></button>
+      </div>
+      <div class="mc-sec" id="actLab">What the team did</div>
+      <div class="mc-acts" role="group" aria-labelledby="actLab">
+        <button type="button" class="mc-btn" data-ev="shock"><span class="t">Shock</span><small>200&nbsp;J biphasic</small><span class="mc-due" hidden>Now</span></button>
+        <button type="button" class="mc-btn" data-ev="epi"><span class="t">Epinephrine</span><small>1 mg IV/IO</small><span class="mc-due" hidden>Due</span></button>
+        <button type="button" class="mc-btn" data-ev="amio"><span class="t">Amiodarone</span><small>300 mg</small><span class="mc-due" hidden>Due</span></button>
+        <button type="button" class="mc-btn" data-ev="lido"><span class="t">Lidocaine</span><small>1&#x2013;1.5 mg/kg</small></button>
+        <button type="button" class="mc-btn" data-ev="access"><span class="t">IV/IO access</span><small>Without stopping CPR</small></button>
+        <button type="button" class="mc-btn" data-ev="airway"><span class="t">Advanced airway</span><small>i-gel or ETT</small></button>
+      </div>
+      <form class="mc-etco2" id="etco2Form" novalidate>
+        <label for="etco2">ETCO2 <input id="etco2" type="number" inputmode="numeric" min="0" max="150" step="1" placeholder="mmHg" aria-describedby="etco2Err"></label>
+        <button type="submit" class="qk-btn">Log ETCO2</button>
+        <p class="mc-err" id="etco2Err" hidden></p>
+      </form>
+      <button type="button" class="qk-btn mc-undo" id="undo" disabled>Undo the last tap</button>
+    </section>
+
+    <section class="mc-more" aria-labelledby="hMore">
+      <h2 class="mc-sec" id="hMore">Team leader: also coming up</h2>
+      <ul class="mc-also" id="also"></ul>
+      <p class="mc-small" id="alsoNone" style="margin-top:0">Nothing else right now.</p>
+      <div class="mc-prompts" role="group" aria-label="Prompts">
+        <span class="lab">Prompts</span>
+        <button type="button" class="qk-chip" data-opt="voice" aria-pressed="false">Voice</button>
+        <button type="button" class="qk-chip" data-opt="chime" aria-pressed="false">Chime</button>
+        <button type="button" class="qk-chip" data-opt="beat" aria-pressed="false">Beat 110</button>
+      </div>
+      <details class="mc-hts" id="hts" hidden>
+        <summary>The H&#x2019;s and T&#x2019;s<small id="htsCount"></small></summary>
+        <div class="mc-hts-grid" id="htsGrid"></div>
+      </details>
+    </section>
+
+    <section class="mc-logbox qk-card" aria-labelledby="logLab">
+      <h2 class="mc-sec" id="logLab">Log</h2>
+      <p class="mc-small" id="logEmpty" style="margin-top:0">Nothing logged yet. Tap what the team does as it happens.</p>
+      <ol class="mc-log" id="log" reversed></ol>
+    </section>
+  </div>
+</section>
+
+<!-- ── Debrief ────────────────────────────────────────────────────────── -->
+<section id="vDebrief" hidden aria-labelledby="hDeb">
+  <div class="qk-card">
+    <div class="qk-label" id="debWhen"></div>
+    <h1 class="mc-out" id="hDeb" tabindex="-1"></h1>
+    <p class="mc-small" id="debSub" style="margin-top:0"></p>
+    <div class="mc-stats" id="debStats"></div>
+  </div>
+  <div class="qk-card">
+    <div class="qk-label">How it went</div>
+    <ul class="mc-find" id="debFind"></ul>
+    <p class="mc-small">These are timing checks against the algorithm, not a grade. Talk them through as a team: what went well, what to tighten.</p>
+  </div>
+  <div class="qk-card">
+    <div class="qk-label">Timeline</div>
+    <table class="mc-tl">
+      <thead><tr><th scope="col">Time</th><th scope="col">What happened</th></tr></thead>
+      <tbody id="debTl"></tbody>
+    </table>
+  </div>
+  <div class="qk-actions">
+    <button type="button" class="qk-btn primary" id="again">Run it again</button>
+    <button type="button" class="qk-btn" id="toSetup">Change the level or prompts</button>
+    <button type="button" class="qk-btn" id="copy">Copy the record</button>
+  </div>
+  <p class="mc-copied" id="copied" role="status"></p>
+</section>
+</main>
+<div class="qk-sr" aria-live="polite" id="live"></div>
+<script src="megacode-timer.js"></script>
+<script>
+(function(){
+  'use strict';
+  var M = window.MegaCode, KEY = 'amrkc_megacode_v1', STALE = 2 * 3600 * 1000;
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ── Storage: settings, a code in progress, the last debrief ────────────
+  function blank(){ return { v: 1, settings: { level: 'pm', voice: true, chime: true, beat: false }, run: null, last: null }; }
+  function load(){
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    var b = blank();
+    if (!d || d.v !== 1 || typeof d !== 'object') return b;
+    var st = d.settings || {};
+    b.settings = { level: M.LEVELS[st.level] ? st.level : 'pm', voice: st.voice !== false, chime: st.chime !== false, beat: st.beat === true };
+    var ok = function(r){ return r && typeof r.startedAt === 'number' && Array.isArray(r.events); };
+    b.run = ok(d.run) ? d.run : null; b.last = ok(d.last) ? d.last : null;
+    if (b.run) { b.run.said = b.run.said || []; b.run.hts = b.run.hts || []; }
+    return b;
+  }
+  var S = load();
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // A code left running for hours (the phone was put away) ends at its last tap
+  (function(){
+    var r = S.run; if (!r || r.endedAt) return;
+    var lastT = r.events.length ? r.events[r.events.length - 1].t : r.startedAt;
+    if (Date.now() - lastT > STALE) { M.end(r, lastT); S.last = r; S.run = null; save(); }
+  })();
+
+  // ── Sound, speech, vibration, the screen ──────────────────────────────
+  var AC = null;
+  function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+  function tone(f, at, dur, vol){
+    var c = ac(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(c.destination); o.start(at); o.stop(at + dur + 0.03);
+  }
+  function chime(){ var c = ac(); if (!c) return; var t = c.currentTime + 0.02; tone(880, t, 0.2, 0.3); tone(1175, t + 0.22, 0.3, 0.3); }
+  function speak(text){
+    try {
+      if (!('speechSynthesis' in window)) return;
+      var u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function buzz(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  // The compression beat, scheduled ahead on the audio clock so it stays even
+  var beatTimer = null, nextBeat = 0, BEAT = 60 / 110;
+  function beat(on){
+    if (!on) { clearInterval(beatTimer); beatTimer = null; return; }
+    if (beatTimer) return;
+    var c = ac(); if (!c) return;
+    nextBeat = c.currentTime + 0.1;
+    beatTimer = setInterval(function(){
+      var c2 = ac(); if (!c2) return;
+      if (nextBeat < c2.currentTime) nextBeat = c2.currentTime + 0.05;
+      while (nextBeat < c2.currentTime + 0.3) { tone(1000, nextBeat, 0.035, 0.18); nextBeat += BEAT; }
+    }, 100);
+  }
+
+  var wakeLock = null;
+  function awake(){
+    try {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || wakeLock || !S.run) return;
+      navigator.wakeLock.request('screen').then(function(l){ wakeLock = l; l.addEventListener('release', function(){ wakeLock = null; }); }).catch(function(){ wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  function asleep(){ try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') { awake(); tick(); } });
+  ['pointerdown', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ awake(); }, { passive: true }); });
+
+  // ── Small helpers ─────────────────────────────────────────────────────
+  function text(el, t){ if (el.textContent !== t) el.textContent = t; }
+  function tone2(el, t){ ['tone-now', 'tone-soon', 'tone-info', 'tone-ok'].forEach(function(c){ el.classList.toggle(c, c === 'tone-' + t); }); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // What a screen reader hears; messages from one tap go out together
+  var pend = [], pendT = null;
+  function say(msg){
+    pend.push(msg); if (pendT) return;
+    $('live').textContent = '';
+    pendT = setTimeout(function(){ $('live').textContent = pend.join(' '); pend = []; pendT = null; }, 40);
+  }
+  function show(v){
+    ['vSetup', 'vRun', 'vDebrief'].forEach(function(id){ $(id).hidden = id !== v; });
+    $('main').classList.toggle('mc-wide', v === 'vRun');
+    window.scrollTo(0, 0);
+  }
+
+  // ── Set up ────────────────────────────────────────────────────────────
+  function drawSetup(){
+    var lv = S.settings.level;
+    document.querySelectorAll('#levels .qk-level').forEach(function(b){
+      var on = b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    });
+    $('optVoice').checked = S.settings.voice; $('optChime').checked = S.settings.chime; $('optBeat').checked = S.settings.beat;
+    var L = S.last;
+    $('seeLast').hidden = !L;
+    if (L) text($('seeLast'), 'Last debrief: ' + M.level(L.level).name + ', ' + M.fmt((L.endedAt || L.startedAt) - L.startedAt));
+  }
+  $('levels').addEventListener('click', function(e){
+    var b = e.target.closest('.qk-level'); if (!b) return;
+    S.settings.level = b.dataset.lv; save(); drawSetup();
+  });
+  $('levels').addEventListener('keydown', function(e){
+    var ids = ['emt', 'aemt', 'pm'], i = ids.indexOf(S.settings.level);
+    if (['ArrowRight', 'ArrowDown'].indexOf(e.key) >= 0) i = (i + 1) % 3;
+    else if (['ArrowLeft', 'ArrowUp'].indexOf(e.key) >= 0) i = (i + 2) % 3;
+    else return;
+    e.preventDefault(); S.settings.level = ids[i]; save(); drawSetup();
+    document.querySelector('#levels [data-lv="' + ids[i] + '"]').focus();
+  });
+  [['optVoice', 'voice'], ['optChime', 'chime'], ['optBeat', 'beat']].forEach(function(p){
+    $(p[0]).addEventListener('change', function(){ S.settings[p[1]] = $(p[0]).checked; save(); });
+  });
+  $('start').addEventListener('click', function(){ startRun(); });
+  $('seeLast').addEventListener('click', function(){ if (S.last) openDebrief(S.last); });
+
+  function startRun(){
+    ac();
+    // iOS speaks only after speech was started inside a tap
+    if (S.settings.voice) { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
+    S.run = M.newRun(S.settings.level, Date.now()); save();
+    $('resumed').hidden = true;
+    openRun();
+  }
+
+  // ── Running ───────────────────────────────────────────────────────────
+  var timer = null, lastNext = '', lastLog = -1, lastPath = null, lastAlso = '';
+  function openRun(){
+    var L = M.level(S.run.level);
+    show('vRun');
+    text($('lvChip'), L.name); $('lvChip').className = 'mc-lv lv-' + L.id;
+    // Scope by level: what this level can't do isn't on the screen
+    document.querySelectorAll('.mc-acts [data-ev]').forEach(function(b){
+      var ev = b.dataset.ev;
+      b.hidden = (ev === 'epi' || ev === 'amio') ? !L.drugs : ev === 'lido' ? !L.lido : ev === 'access' ? !L.access : ev === 'airway' ? !L.airway : false;
+    });
+    $('etco2Form').hidden = !L.etco2;
+    $('tEpi').hidden = !L.drugs;
+    var sh = document.querySelector('[data-ev="shock"]');
+    sh.querySelector('small').textContent = L.aed ? 'AED' : '200 J biphasic';
+    var rs = document.querySelector('[data-val="shockable"]'), rn = document.querySelector('[data-val="nonshockable"]');
+    rs.querySelector('.t').textContent = L.aed ? 'Shock advised' : 'Shockable';
+    rs.querySelector('small').textContent = L.aed ? 'AED analysis' : 'VF / pVT';
+    rn.querySelector('.t').textContent = L.aed ? 'No shock advised' : 'Non-shockable';
+    rn.querySelector('small').textContent = L.aed ? 'AED analysis' : 'PEA / asystole';
+    text($('rhLab'), L.aed ? 'AED analysis' : 'Rhythm check');
+    $('hts').hidden = !L.hts;
+    if (L.hts) drawHts();
+    lastNext = ''; lastLog = -1; lastAlso = ''; lastPath = null;
+    drawPrompts();
+    clearInterval(timer); timer = setInterval(tick, 250);
+    awake(); tick();
+    setTimeout(function(){ $('hRun').focus({ preventScroll: true }); }, 0);
+  }
+
+  function drawHts(){
+    var r = S.run;
+    $('htsGrid').innerHTML = M.HTS.map(function(h){
+      return '<label><input type="checkbox" data-h="' + h.id + '"' + (r.hts.indexOf(h.id) >= 0 ? ' checked' : '') + '> ' + esc(h.name) + '</label>';
+    }).join('');
+    text($('htsCount'), r.hts.length ? r.hts.length + ' of 10 ticked' : 'tick each one you have looked at');
+  }
+  $('htsGrid').addEventListener('change', function(e){
+    var id = e.target.dataset.h; if (!id || !S.run) return;
+    var a = S.run.hts, i = a.indexOf(id);
+    if (e.target.checked && i < 0) a.push(id); else if (!e.target.checked && i >= 0) a.splice(i, 1);
+    save(); text($('htsCount'), a.length ? a.length + ' of 10 ticked' : 'tick each one you have looked at');
+  });
+
+  function drawPrompts(){
+    document.querySelectorAll('.mc-prompts [data-opt]').forEach(function(b){ b.setAttribute('aria-pressed', S.settings[b.dataset.opt] ? 'true' : 'false'); });
+  }
+  document.querySelector('.mc-prompts').addEventListener('click', function(e){
+    var b = e.target.closest('[data-opt]'); if (!b) return;
+    var k = b.dataset.opt; S.settings[k] = !S.settings[k]; save(); drawPrompts();
+    if (k === 'voice' && !S.settings.voice) { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (er) {} }
+    tick();
+  });
+
+  function tick(){
+    var r = S.run;
+    if (!r || r.endedAt || $('vRun').hidden) { beat(false); return; }
+    var now = Date.now(), st = M.state(r, now), L = st.level, E = st.epi, A = st.amio;
+    text($('clock'), M.fmt(st.elapsed));
+
+    // the Next line and what else is coming
+    var n = st.next[0];
+    if (n) {
+      tone2($('next'), n.tone); text($('nextT'), n.text);
+      if (n.id + n.text !== lastNext) { lastNext = n.id + n.text; say('Next: ' + n.text); }
+    }
+    var rest = st.next.slice(1, 5), sig = rest.map(function(x){ return x.id + x.text; }).join('|');
+    if (sig !== lastAlso) {
+      lastAlso = sig;
+      $('also').innerHTML = rest.map(function(x){ return '<li class="tone-' + x.tone + '">' + esc(x.text) + '</li>'; }).join('');
+      $('alsoNone').hidden = rest.length > 0;
+    }
+
+    // the CPR cycle
+    var tc = $('tCycle'), bar = $('tCycleBar'), b = $('tCycleB');
+    b.classList.remove('word');
+    if (st.phase === 'first-check') {
+      tone2(tc, 'now'); text($('tCycleK'), L.aed ? 'First analysis' : 'First check');
+      b.classList.add('word'); text(b, 'Pads on');
+      text($('tCycleS'), 'CPR ' + M.fmt(st.cprElapsed)); bar.style.width = '0';
+    } else if (st.phase === 'shock-now') {
+      tone2(tc, 'now'); text($('tCycleK'), L.aed ? 'AED' : 'Rhythm');
+      b.classList.add('word'); text(b, 'Shock now');
+      text($('tCycleS'), 'Called ' + M.fmt(now - st.shockCalledAt) + ' ago'); bar.style.width = '0';
+    } else if (st.phase === 'cpr') {
+      var left = st.cycleLeft;
+      text($('tCycleK'), L.aed ? 'Analyze in' : 'Check in');
+      if (left > 0) {
+        tone2(tc, left <= M.T.soon ? 'soon' : 'info'); text(b, M.fmt(left + 999));
+        text($('tCycleS'), left <= M.T.soon ? 'Next compressor ready' : 'Cycle ' + M.fmt(st.cycleElapsed));
+      } else {
+        tone2(tc, 'now'); b.classList.add('word'); text(b, L.aed ? 'Analyze now' : 'Check now');
+        text($('tCycleS'), 'Over by ' + M.fmt(-left));
+      }
+      bar.style.width = Math.min(100, Math.max(0, st.cycleElapsed / M.T.cycle * 100)) + '%';
+    } else {
+      tone2(tc, 'ok'); text($('tCycleK'), 'ROSC');
+      text(b, M.fmt(now - st.rosc)); text($('tCycleS'), 'Post-arrest care'); bar.style.width = '0';
+    }
+
+    // epinephrine
+    if (L.drugs) {
+      var te = $('tEpi'), eb = $('tEpiB');
+      eb.classList.remove('word');
+      switch (E.status) {
+        case 'wait-rhythm': tone2(te, 'info'); eb.classList.add('word'); text(eb, 'Rhythm first'); text($('tEpiS'), 'The timing depends on it'); break;
+        case 'after-shock-2': tone2(te, 'info'); eb.classList.add('word'); text(eb, 'After shock 2'); text($('tEpiS'), E.shocksToGo + ' more shock' + (E.shocksToGo === 1 ? '' : 's')); break;
+        case 'first': tone2(te, 'now'); eb.classList.add('word'); text(eb, 'Give now'); text($('tEpiS'), 'Due for ' + M.fmt(E.dueFor)); break;
+        case 'wait': tone2(te, 'info'); text(eb, M.fmt(E.dueIn + 999)); text($('tEpiS'), 'Until dose ' + (E.count + 1) + ' is due'); break;
+        case 'due': tone2(te, 'soon'); eb.classList.add('word'); text(eb, 'Due now'); text($('tEpiS'), 'Last ' + M.fmt(E.since) + ' ago'); break;
+        case 'overdue': tone2(te, 'now'); eb.classList.add('word'); text(eb, 'Overdue'); text($('tEpiS'), 'Last ' + M.fmt(E.since) + ' ago'); break;
+        default: tone2(te, 'info'); eb.classList.add('word'); text(eb, 'Paused'); text($('tEpiS'), E.count ? E.count + ' dose' + (E.count === 1 ? '' : 's') + ' given' : 'ROSC');
+      }
+    }
+
+    // shocks and the antiarrhythmic
+    var ts = $('tShock');
+    text($('tShockK'), L.aed ? 'AED shocks' : 'Shocks'); text($('tShockB'), String(st.shocks));
+    var ss;
+    if (!L.drugs) ss = st.shocks ? 'Last ' + M.fmt(now - st.lastShock) + ' ago' : 'AED every 2 min';
+    else if (A.due) ss = 'Amiodarone 300 due';
+    else if (st.lido != null) ss = 'Lidocaine at ' + M.fmt(st.lido - r.startedAt);
+    else if (A.count >= 2) ss = 'Amiodarone 300 + 150 in';
+    else if (A.secondOK) ss = 'Amiodarone 150 may repeat';
+    else if (A.count === 1) ss = 'Amiodarone 300 at ' + M.fmt(A.d300 - r.startedAt);
+    else ss = 'Amiodarone after shock 3';
+    tone2(ts, A.due ? 'now' : 'info'); text($('tShockS'), ss);
+
+    // the recorder's buttons: what is due now is marked
+    var due = {
+      shockable: st.phase === 'first-check' || (st.phase === 'cpr' && st.cycleLeft <= 0),
+      shock: st.phase === 'shock-now',
+      epi: st.arrest && (E.status === 'first' || E.status === 'due' || E.status === 'overdue'),
+      amio: A.due
+    };
+    due.nonshockable = due.shockable;
+    document.querySelectorAll('#vRun [data-ev]').forEach(function(btn){
+      var k = btn.dataset.ev === 'rhythm' ? btn.dataset.val : btn.dataset.ev, d = !!due[k];
+      btn.classList.toggle('due', d);
+      var tag = btn.querySelector('.mc-due'); if (tag) tag.hidden = !d;
+    });
+    var amB = document.querySelector('[data-ev="amio"] small');
+    text(amB, A.next === 300 ? '300 mg' : A.next === 150 ? '150 mg' : 'Beyond 300 + 150');
+    var rosc = st.phase === 'rosc';
+    document.querySelectorAll('.mc-rhythm [data-val]').forEach(function(btn){ btn.hidden = rosc; });
+    document.querySelector('[data-ev="rearrest"]').hidden = !rosc;
+    // the H's and T's open the first time the rhythm turns non-shockable
+    if (L.hts && st.path === 'nonshockable' && lastPath !== 'nonshockable' && st.arrest) $('hts').open = true;
+    lastPath = st.path;
+
+    drawLog(r);
+    beat(S.settings.beat && st.arrest);
+    cue(st);
+  }
+
+  // Say each prompt once; the run remembers what was said, so a reload doesn't repeat it
+  function cue(st){
+    if (!st.cues.length) return;
+    st.cues.forEach(function(c){ S.run.said.push(c.key); });
+    save();
+    var words = st.cues.map(function(c){ return c.say; }).join(' ');
+    if (S.settings.chime) { chime(); buzz([120, 80, 120]); }
+    if (S.settings.voice) setTimeout(function(){ speak(words); }, S.settings.chime ? 550 : 0);
+    var nx = $('next'); nx.classList.remove('flash'); void nx.offsetWidth; nx.classList.add('flash');
+  }
+
+  function drawLog(r){
+    var n = r.events.length;
+    if (n === lastLog) return;
+    var grew = n > lastLog && lastLog >= 0; lastLog = n;
+    var tl = M.timeline(r).slice(1).reverse();
+    $('log').innerHTML = tl.map(function(x, i){
+      return '<li' + (i === 0 && grew ? ' class="new"' : '') + '><time>' + M.fmt(x.t) + '</time><span>' + esc(x.text) + '</span></li>';
+    }).join('');
+    $('logEmpty').hidden = n > 0;
+    var u = $('undo');
+    u.disabled = !n;
+    text(u, n ? 'Undo: ' + tl[0].text : 'Undo the last tap');
+  }
+
+  function record(type, value){
+    var r = S.run; if (!r || r.endedAt) return;
+    var e = M.log(r, type, value, Date.now()); save();
+    var n = r.events.filter(function(x){ return x.type === type; }).length;
+    say('Logged at ' + M.fmt(e.t - r.startedAt) + ': ' + M.label(e, r.level, n));
+    buzz(25);
+    tick();
+  }
+  $('vRun').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ev]'); if (!b || b.disabled) return;
+    ac();
+    record(b.dataset.ev, b.dataset.val || null);
+  });
+  $('etco2Form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var raw = $('etco2').value.trim(), v = Number(raw), err = $('etco2Err');
+    if (raw === '' || !isFinite(v) || v < 0 || v > 150 || Math.round(v) !== v) {
+      err.hidden = false; err.textContent = 'Enter ETCO2 as a whole number of mmHg, 0 to 150.';
+      $('etco2').setAttribute('aria-invalid', 'true'); $('etco2').focus(); return;
+    }
+    err.hidden = true; $('etco2').removeAttribute('aria-invalid'); $('etco2').value = '';
+    record('etco2', v);
+  });
+  $('undo').addEventListener('click', function(){
+    var r = S.run; if (!r || !r.events.length) return;
+    var n = r.events.length, e = r.events[n - 1], k = r.events.filter(function(x){ return x.type === e.type; }).length;
+    var what = M.label(e, r.level, k);
+    M.undo(r); save(); say('Undone: ' + what); tick();
+  });
+  $('end').addEventListener('click', function(){
+    var r = S.run; if (!r) return;
+    if (!window.confirm('End the code? The clock stops and the debrief opens.')) return;
+    M.end(r, Date.now()); S.last = r; S.run = null; save();
+    clearInterval(timer); timer = null; beat(false); asleep();
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    openDebrief(r);
+  });
+
+  // ── Debrief ───────────────────────────────────────────────────────────
+  var shown = null;
+  function when(t){ try { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(t).toLocaleString(); } }
+  function openDebrief(r){
+    shown = r;
+    var d = M.debrief(r), L = d.level;
+    show('vDebrief');
+    text($('debWhen'), 'Debrief, ' + L.name + ' megacode');
+    $('hDeb').className = 'mc-out' + (d.outcome === 'rosc' ? ' rosc' : '');
+    text($('hDeb'), d.outcome === 'rosc' ? 'ROSC at ' + M.fmt(d.roscAt) : 'Code ended at ' + M.fmt(d.duration));
+    text($('debSub'), 'Started ' + when(r.startedAt) + '. Total time ' + M.fmt(d.duration) + '.');
+    var stats = [['Total time', M.fmt(d.duration)], [L.aed ? 'First AED analysis' : 'First rhythm check', d.firstCheckAt == null ? 'None' : M.fmt(d.firstCheckAt)],
+      ['First shock', d.firstShockAt == null ? 'None' : M.fmt(d.firstShockAt)], ['Shocks', String(d.shocks)]];
+    if (L.drugs) stats.push(['First epinephrine', d.firstEpiAt == null ? 'None' : M.fmt(d.firstEpiAt)], ['Epinephrine doses', String(d.epiDoses)]);
+    stats.push([L.aed ? 'AED analyses' : 'Rhythm checks', String(d.rhythmChecks)]);
+    $('debStats').innerHTML = stats.map(function(s){ return '<div><b>' + esc(s[1]) + '</b><span>' + esc(s[0]) + '</span></div>'; }).join('');
+    var F = d.findings.length ? d.findings : [{ ok: null, text: 'Nothing was logged, so there is nothing to time. Next run, tap each rhythm call, shock and drug as it happens.' }];
+    $('debFind').innerHTML = F.map(function(f){
+      var c = f.ok === true ? 'ok' : f.ok === false ? 'no' : 'note', t = f.ok === true ? 'Done well' : f.ok === false ? 'Work on' : 'Note';
+      return '<li><span class="mc-tag ' + c + '">' + t + '</span><span>' + esc(f.text) + '</span></li>';
+    }).join('');
+    $('debTl').innerHTML = d.timeline.map(function(x){ return '<tr><td>' + M.fmt(x.t) + '</td><td>' + esc(x.text) + '</td></tr>'; }).join('');
+    text($('copied'), '');
+    setTimeout(function(){ $('hDeb').focus({ preventScroll: true }); }, 0);
+  }
+  function record2text(r){
+    var d = M.debrief(r);
+    var lines = ['Megacode debrief (training), ' + d.level.name + ', ' + when(r.startedAt),
+      (d.outcome === 'rosc' ? 'ROSC at ' + M.fmt(d.roscAt) : 'Code ended at ' + M.fmt(d.duration)) + '. Total time ' + M.fmt(d.duration) + '.', '', 'How it went:'];
+    d.findings.forEach(function(f){ lines.push('- ' + (f.ok === true ? 'Done well: ' : f.ok === false ? 'Work on: ' : 'Note: ') + f.text); });
+    lines.push('', 'Timeline:');
+    d.timeline.forEach(function(x){ lines.push(M.fmt(x.t) + '  ' + x.text); });
+    return lines.join('\n');
+  }
+  $('again').addEventListener('click', function(){ if (shown) S.settings.level = shown.level; save(); startRun(); });
+  $('toSetup').addEventListener('click', function(){ drawSetup(); show('vSetup'); setTimeout(function(){ $('hSetup').focus({ preventScroll: true }); }, 0); });
+  $('copy').addEventListener('click', function(){
+    if (!shown) return;
+    var t = record2text(shown);
+    var done = function(){ text($('copied'), 'Copied. Paste it into your class notes or a message.'); };
+    var fail = function(){ text($('copied'), 'This browser would not copy. The timeline above is the record.'); };
+    try { navigator.clipboard.writeText(t).then(done, fail); } catch (e) { fail(); }
+  });
+
+  // ── Start where it was left ───────────────────────────────────────────
+  drawSetup();
+  if (S.run && !S.run.endedAt) { $('resumed').hidden = false; openRun(); }
+  else show('vSetup');
+})();
+</script>
+</body>
+</html>
