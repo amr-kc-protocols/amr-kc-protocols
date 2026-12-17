@@ -120,8 +120,9 @@ These suites live here:
   lists in [`aemt-check.js`](../aemt-check.js)). Checks every drug the dispatch
   guide names against the guide's level, the opioid, benzodiazepine, TPN,
   potassium and newborn Rocephin conditions, the caller's list, that every
-  Hospital Meds drug has a level, the ways in from Home, Hosp Meds, More and the
-  header search, the layout from a 320 px phone to a Toughbook, and axe-core.
+  Hospital Meds drug has a level, Hosp Meds' authorizing-physician note, the
+  ways in from Home, Hosp Meds, More and the header search, the layout from a
+  320 px phone to a Toughbook, and axe-core.
   Needs `axe-core` from `npm install`.
 
 - **`lifepak.test.mjs`** — the LIFEPAK 15 station
@@ -534,6 +535,7 @@ Grouped by the property being defended:
 | A9 | The ways in: the first full-width tile under On shift on Home, the Hosp Meds banner, badges (read out with the card, after the words on screen, and a starred one as "only under a condition") and drug page, More → On shift, the header search; Hosp Meds stays lit; Back returns; the address keeps `#aemt` |
 | A10 | 320, 390, 820 and 1366 px with every list open, results and a caller's list: no sideways scroll, nothing cut off, tap targets 32 px or more, no errors |
 | A11 | axe-core finds no violation on the tab (lists open; results and list; a close spelling) or on Hosp Meds |
+| A12 | Hosp Meds says initiating or titrating a hospital-supplied medication during transport requires an order from an authorizing physician (the sending physician or DMO), and that an order never extends scope: once on the list, under the AEMT Check banner and on a phone's first screen, and on every drug's page after the critical warning; its DMO opens medical control |
 
 ## What's covered (`ekg.test.mjs`)
 

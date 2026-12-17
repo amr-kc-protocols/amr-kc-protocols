@@ -338,6 +338,13 @@ padding-bottom:6px;margin-bottom:10px}
 .ct{font-size:15px;line-height:1.7;color:var(--white)}
 .warn-box{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:0 7px 7px 0;
 padding:11px 14px;font-size:14px;color:var(--warn);line-height:1.55;margin-bottom:8px}
+.hm-auth{display:flex;gap:12px;align-items:flex-start;margin:10px 12px 6px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);border:1px solid var(--warn);border-left-width:5px}
+.dv-body .hm-auth{margin:0 0 16px}
+.hm-auth-ico{flex-shrink:0;color:var(--warn);margin-top:1px}
+.hm-auth-ico .icon{width:22px;height:22px}
+.hm-auth-txt{flex:1;min-width:0}
+.hm-auth-t{display:block;font-size:15px;font-weight:800;color:var(--warn)}
+.hm-auth-s{display:block;font-size:13.5px;line-height:1.5;color:var(--white);margin-top:3px}
 .info-box{background:var(--info-bg);border-left:3px solid var(--teal2);border-radius:0 7px 7px 0;
 padding:11px 14px;font-size:14px;color:var(--teal);line-height:1.55;margin-bottom:8px}
 .dt{width:100%;font-size:14px;border-collapse:collapse}
@@ -2038,7 +2045,7 @@ function renderHosp(){
   }
   var h = '';
   if(QUERY) h += '<div class="sec-sub">'+fil.length+' result'+(fil.length!==1?'s':'')+' in hospital medications</div>';
-  else h += locHospBanner();
+  else h += locHospBanner() + hospAuthNote(false);
   var lastCat = '';
   fil.forEach(function(drug, i){
     var realIdx = D.hosp_meds.indexOf(drug);
@@ -2056,6 +2063,16 @@ function renderHosp(){
   c.innerHTML = h;
 }
 
+// Every hospital-supplied medication: starting or titrating it in transport
+// needs an authorizing physician's order (protocols III principle 3, IV dispatch
+// authority, AEMT scope). "DMO" becomes a link to medical control on its own.
+function hospAuthNote(one){
+  return '<div class="hm-auth" role="note"><span class="hm-auth-ico" aria-hidden="true"><svg class="icon"><use href="#i-alert-triangle"></use></svg></span>'
+    + '<span class="hm-auth-txt"><span class="hm-auth-t">Authorizing physician required</span>'
+    + '<span class="hm-auth-s">Initiating or titrating ' + (one ? 'this medication' : 'a hospital-supplied medication')
+    + ' during transport requires an order from an authorizing physician: the sending physician or DMO. An order never extends your scope of practice.</span></span></div>';
+}
+
 function openHospMed(idx){
   var drug = D.hosp_meds[idx];
   if(!drug) return;
@@ -2068,6 +2085,7 @@ function openHospMed(idx){
     h += '<div class="critical"><div class="critical-label"><svg class="icon"><use href="#i-alert-triangle"></use></svg> CRITICAL WARNING</div>';
     h += '<div class="critical-text">'+drug.critical+'</div></div>';
   }
+  h += hospAuthNote(true);
   h += locHospBlock(drug);
   h += '<div class="cs"><div class="cl">Why the patient has this</div><div class="ct">'+drug.why+'</div></div>';
   h += '<div class="cs"><div class="cl">Typical dose / rate</div><div class="ct" style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--teal2)">'+drug.dose+'</div></div>';

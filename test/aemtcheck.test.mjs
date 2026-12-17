@@ -20,6 +20,8 @@
  *       detail, More, the header search, a shared #aemt link
  *   A10 it lays out on every screen it is opened on, with no errors
  *   A11 axe-core finds no accessibility violation
+ *   A12 Hosp Meds: starting or titrating a hospital-supplied medication in
+ *       transport needs an authorizing physician, on the list and every drug
  *
  * Run:  cd test && npm install && npm test
  */
@@ -205,6 +207,30 @@ console.log('\nA5 Hospital Meds');
   const block = await p.locator('.lc-mini').textContent().catch(() => '');
   ok('A9 the drug\'s page shows its dispatch level and condition', /AEMT/.test(block) && /not intubated and not sedated/.test(block) && /Figure 3/.test(block), block);
   ok('A9 no errors', p._errs.length === 0, p._errs.join('|'));
+  await p.context().close(); }
+
+/* A12 — Hosp Meds: an authorizing physician to start or titrate */
+console.log('\nA12 Hosp Meds: authorizing physician');
+{ const p = await open(390, 844, '#hosp');
+  await p.waitForSelector('.hm-card');
+  const RULE = /Initiating or titrating (a hospital-supplied medication|this medication) during transport requires an order from an authorizing physician: the sending physician or DMO\. An order never extends your scope of practice\./;
+  const list = await p.locator('#lv .hm-auth').allInnerTexts();
+  ok('A12 the list says it once, under the AEMT Check banner, before the first drug', list.length === 1 && RULE.test(list[0].replace(/\s+/g, ' ')) &&
+    await p.evaluate(() => { const n = document.querySelector('#lv .hm-auth'), b = document.querySelector('#lv .lc-banner'), c = document.querySelector('#lv .hm-card');
+      return !!(b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(n.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), list.join('|'));
+  ok('A12 the note is above the fold on a 390 x 844 phone', await p.locator('#lv .hm-auth').evaluate(n => n.getBoundingClientRect().bottom <= window.innerHeight - 80));
+  ok('A12 its DMO opens medical control', await p.locator('#lv .hm-auth a[href="#dmo"]').count() === 1);
+  const n = await p.evaluate(() => D.hosp_meds.length), miss = [];
+  for (let i = 0; i < n; i++) {
+    const t = await p.evaluate(i => { openHospMed(i); const a = document.querySelector('#dv-body .hm-auth'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; }, i);
+    if (!/this medication/.test(t) || !RULE.test(t)) miss.push(await p.evaluate(i => D.hosp_meds[i].name, i));
+  }
+  ok('A12 every drug\'s page carries it', miss.length === 0, miss.join(', '));
+  await p.evaluate(() => openHospMed(0)); await p.waitForTimeout(150);
+  ok('A12 on a drug\'s page it comes right after the critical warning', await p.evaluate(() => { const c = document.querySelector('#dv-body .critical'); return !!c && c.nextElementSibling && c.nextElementSibling.classList.contains('hm-auth'); }));
+  await p.locator('#dv-body .hm-auth a[href="#dmo"]').click(); await p.waitForTimeout(200);
+  ok('A12 and its DMO opens medical control', (await p.locator('#dv-title').textContent()) === 'Medical Control');
+  ok('A12 no errors', p._errs.length === 0, p._errs.join('|'));
   await p.context().close(); }
 
 { const p = await open(390, 844, '#hosp');
