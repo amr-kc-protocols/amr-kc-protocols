@@ -135,6 +135,7 @@ A quick answer for an AEMT crew when Dispatch asks whether they can take a patie
 - **Left out:** rows the guide still marks for confirmation (maternal and pediatric team transports, bariatric) and the NICU team, which Figure 1 and Figure 2 place differently.
 - **Protocol flags.** The guide cites the 2027 protocols. Where the 2026 protocols in this app read differently (midazolam drips and behavioral sedation: III-11, IV-B, II-23), the guide's level is shown with a note saying what to confirm with Clinical Education.
 - **Hosp Meds** cards wear each drug's level (`*` means only under a condition), and each drug's page shows the level, the condition and the figure.
+- **Authorizing physician.** Hosp Meds says, under the AEMT Check banner and on every drug's page after its critical warning, that initiating or titrating a hospital-supplied medication during transport requires an order from an authorizing physician (the sending physician or DMO), and that an order never extends scope. This follows the protocols' Section III principle 3, the Section IV dispatch authority and the AEMT scope paragraph. Code: `hospAuthNote()` in `index.html`.
 
 ## EKG Rhythm Reading
 `ekg-reading.html` teaches lead II rhythm strips. It is the featured training on Home and is listed under **More → Training**. It has three parts:
