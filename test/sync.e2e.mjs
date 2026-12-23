@@ -829,6 +829,8 @@ async function fillCaregiverForm(page) {
     check("user_id stamped", post.body.user_id === "e2e-user-uuid");
   }
   check("no Apps Script call remains", !received.some((r) => /script\.google\.com/.test(r.url)));
+  // The confirmation shows while the record is still "Filing…": wait for the outcome
+  await page.waitForFunction(() => !/Filing/.test(document.getElementById("cgf-log").textContent), null, { timeout: 15000 }).catch(() => {});
   const log = await page.textContent("#cgf-log");
   check("the crew is told the record filed", /filed/i.test(log), log);
   await ctx.close();

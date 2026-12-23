@@ -23,17 +23,21 @@ a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;
 QuizKit.mount(document.getElementById('quiz'), {
   appName: 'AMR Kansas City',
   title: 'Daily 5',
-  subtitle: 'Five a day',
+  subtitle: '2026 Medical Protocols',
   homeHref: 'index.html#back',
   homeLabel: 'Field Guide',
+  otherHref: 'quiz.html',
   mode: 'daily',
-  dailyKey: 'd5stats',   // same key as before, so existing streaks carry over
+  dailyKey: 'd5stats',           // Home reads the streak from here too
   dailyCount: 5,
+  storageKey: 'amrkc_quiz_v3',   // shared with the Protocol Quiz
+  oldKey: 'amrkc_quiz_v2',
   banks: QUIZ_BANK,
+  topics: QUIZ_TOPICS,
   levels: [
-    { id: 'emt',  label: 'EMT',       banks: ['emt'],                      blurb: 'EMT-level protocol questions.' },
-    { id: 'aemt', label: 'AEMT',      banks: ['emt', 'aemt'],              blurb: 'EMT and AEMT questions.' },
-    { id: 'pm',   label: 'Paramedic', banks: ['emt', 'aemt', 'pm', 'vent'], blurb: 'All levels, including ventilator scenarios.' }
+    { id: 'emt',  label: 'EMT',       banks: ['emt'] },
+    { id: 'aemt', label: 'AEMT',      banks: ['emt', 'aemt'] },
+    { id: 'pm',   label: 'Paramedic', banks: ['emt', 'aemt', 'pm', 'vent'] }
   ]
 });
 </script>

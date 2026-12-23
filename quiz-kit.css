@@ -117,3 +117,34 @@ button{font:inherit;color:inherit}
 .qk-miss-ans{font-size:13.5px;color:var(--qk-ok);font-weight:700}
 @media (min-width:720px){ .qk-actions{flex-direction:row} .qk-actions .qk-btn{flex:1} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+
+/* Protocol Quiz and Daily 5 */
+h2.qk-label{margin-top:0}
+.qk-three .qk-level{padding:10px}
+.qk-three .qk-level-name{font-size:16px}
+.qk-three .qk-level:not(:has(.qk-level-sub)){min-height:50px;justify-content:center}
+h1.qk-pct{margin:0;font-weight:inherit;font-size:inherit;outline:none}
+.qk-meter{display:block;height:5px;border-radius:3px;background:var(--qk-line);overflow:hidden;margin-top:6px}
+.qk-meter i{display:block;height:100%;background:var(--qk-ok)}
+.qk-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.qk-topic{min-height:62px;padding:9px 12px;border-radius:12px;border:2px solid var(--qk-line);background:var(--qk-surface2);cursor:pointer;text-align:left}
+.qk-topic b{display:block;font-size:14.5px;line-height:1.25}
+.qk-topic span:not(.qk-meter){display:block;font-size:12px;color:var(--qk-muted);line-height:1.35}
+.qk-topic.wide{grid-column:1/-1}
+.qk-topic.on{border-color:var(--qk-accent);background:color-mix(in srgb,var(--qk-accent) 9%,var(--qk-surface))}
+.qk-topic.on b{color:var(--qk-accent)}
+.qk-topic:focus-visible,.qk-open:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px}
+.qk-resume{display:flex;align-items:center;gap:12px;border-left:5px solid var(--qk-accent)}
+.qk-resume div{flex:1;min-width:0}
+.qk-resume div span{display:block;font-size:13px;color:var(--qk-muted)}
+.qk-resume .qk-btn{min-height:46px;padding:8px 18px;font-size:15px}
+.qk-go{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(to top,var(--qk-bg) 75%,transparent)}
+.qk-go .qk-btn{width:100%;flex-direction:column;gap:0;line-height:1.25;min-height:56px;padding:8px 16px}
+.qk-go .qk-btn span{font-size:12.5px;font-weight:500}
+.qk-fine{margin:10px 0 0;font-size:13px;color:var(--qk-muted);text-align:center}
+.qk-src{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--qk-line);font-size:14px;color:var(--qk-ink);background:var(--qk-surface2);border-radius:0 8px 8px 0}
+.qk-src span{display:block;font-family:var(--qk-mono);font-size:11.5px;color:var(--qk-muted)}
+.qk-open{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--qk-accent)}
+.qk-stop{width:100%;margin-top:6px;font-size:14px}
+/* On the smallest phones the title needs the room the spacer takes */
+@media (max-width:350px){ .qk-bar-sp{width:0;margin-left:-10px} }
