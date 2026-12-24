@@ -364,6 +364,20 @@ These suites live here:
   Lab numbers in it, Reset clearing that key only, storage refused, no
   sideways scroll at 375 and 1280 px, the Lab side by side on a desktop,
   axe-core on 18 screens, and the More card and offline cache.
+- **`quizbank.test.mjs`** — the Protocol Quiz and the Daily 5. **Questions:**
+  every one has two or three wrong answers, an explanation, a topic, a
+  protocol section and a quote; none is asked twice. The quote is looked up
+  on its page of `protocols-2026.pdf`, so **after a protocol update the
+  failures list the questions to recheck**. The longest choice is right about
+  as often as chance, and corrections from past reviews (EMT epinephrine by
+  auto-injector only, 6 mL/kg in ARDS, ETCO2 35–40) can't slip back.
+  **Picking:** the Daily 5 is the same on every phone and runs through a
+  level's whole list before repeating; a mixed quiz favors misses and spreads
+  across topics. **In a browser:** a whole quiz, the quote and the page link,
+  Stop and save, a reload mid-quiz, the missed pile filling and emptying,
+  topics, the keyboard, old and damaged saved data; a streak carried over, a
+  set finished in two sittings or past midnight, a missed day; axe-core on
+  every screen, 44 px controls and no cut-off words at 390 and 320 px.
 - **`megacode.test.mjs`** — Megacode Timer. **Rules**, on a made-up
   clock: 2-minute cycles with the "next compressor ready" warning at 15 s
   and the check at 2:00; shockable (shock at 200 J, epinephrine after shock

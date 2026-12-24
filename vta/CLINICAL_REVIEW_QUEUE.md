@@ -121,5 +121,5 @@ Applied to the Academy (`app.js`) and the Protocol Quiz (`quiz-bank.js`) so the 
 - ☑ **Auto-PEEP** — corrected: it raises plateau pressure as well as PIP (M9.2 previously said "without rising Pplat").
 - ☑ **Needle decompression** — lateral site written as 4th–5th ICS anterior axillary line (protocol V-10; lowest failure rate in observational/cadaver data).
 - ☑ **INOP** added to the M6 core alarm list (protocol V-6).
-- ☐ **Protocol PDF still says** TBI ETCO₂ 35–40 and SBP ≥ 90 (II-10, V-6). Needs a protocol revision to match.
+- ☐ **Protocol PDF still says** ETCO₂ 35–40 (II-10, V-6, VIII-D3); its SBP target now matches (≥ 110). The Protocol Quiz was rewritten from the signed PDF in December 2026, so it teaches 35–40, which sits inside the Academy's 35–45. To make the two agree, revise one or the other.
 - ☑ **Slide decks (`slides/*.pptx`)** updated to these numbers (slides and speaker notes), including INOP on the M6 alarm slide.
