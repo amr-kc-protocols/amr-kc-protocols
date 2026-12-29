@@ -581,7 +581,7 @@ Grouped by the property being defended:
 
 | # | Scenario |
 |---|----------|
-| E1 | The page loads first through the crew login screen; 29 rhythms with unique names; each lists rate, rhythm, P, PR and QRS criteria, a clue, a pitfall and four real look-alikes; every rhythm is practiced in some set; eight lessons |
+| E1 | The page loads first through the crew security question; 29 rhythms with unique names; each lists rate, rhythm, P, PR and QRS criteria, a clue, a pitfall and four real look-alikes; every rhythm is practiced in some set; eight lessons |
 | E2 | **Every strip names itself.** An independent classifier reads 160 strips of each rhythm from what was drawn and must agree with the page, every time |
 | E3 | The answer key matches the strip: complex count, rate (1500 method when regular, six-second count when not), regularity, QRS width and PR. Rates stay inside textbook bands away from disputed edges; flutter waves run at 250–350/min; complete block keeps the atria faster, with junctional escape at 40–60 and ventricular at 20–40; PVCs are wide; MAT shows three P shapes; AF is visibly irregular; Wenckebach's longest PR comes before the drop; a sinus pause has no P and is not a whole multiple of the P-P |
 | E4 | The trace shows the events: every QRS stands out, every clear P wave is visible, pacer spikes are drawn, asystole stays flat, nothing runs off the paper |
