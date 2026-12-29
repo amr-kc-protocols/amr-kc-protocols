@@ -1,7 +1,7 @@
-const CACHE = 'amrkc-2026-v126';
+const CACHE = 'amrkc-2026-v127';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  // Crew login screen — every page loads it first, so it must work offline
+  // Crew security question — every page loads it first, so it must work offline
   './auth-gate.js',
   './icon-192.png', './icon-193.png', './icon-512.png',
   './educator.jpg', './protocols-2026.pdf',
