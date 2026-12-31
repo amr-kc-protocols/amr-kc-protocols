@@ -89,6 +89,15 @@ After every answer the quiz shows why, quotes the protocol, and links to that PD
 - Stored on the device only (`amrkc_axp_v1`): the mode and chapter picked, a run in progress, and the last and best score for each mode. Retries of missed questions don't change the best score.
 - `test/aemtpractice.test.mjs` guards the bank (four options, one answer, an explanation, all 20 chapters, the right answer not given away by length) and pins the guideline-dependent answers, so an edit can't quietly bring back older guidance. It also runs a mixed set, a chapter and a resume in a browser.
 
+## AEMT Midterm Follow-Up
+`aemt-followup.html` is a 50-question learning exam, personal to each student and opened from a link of their own. It isn't in the More menu. Every answer is explained, retakes bring new questions and past misses, and finishing earns a one-page PDF certificate to send to the Clinical Educator (`CONFIG.educatorEmail`). The certificate shows the name and date, never a score, and scores stay on the student's device.
+
+- **No student information in this repository, which is public.** `aemt-followup-plans.js` holds each student's topics and missed concepts encrypted (AES-256-GCM), with no names. The key is only in that student's link. Never commit the links or the blueprint file.
+- To make links: `node tools/aemt-followup-links.mjs BLUEPRINTS.json LINKS.csv`, with both files outside the repository. Each run makes new keys, so earlier links stop working once it is published.
+- Questions live in `aemt-followup-bank.js`: 126 original questions, one for each concept in the blueprint. Edit the text freely, but keep the ids and order, because links refer to them. They can be read by anyone, like the practice bank, so this is a learning exam and not a secure test.
+- Where AMR KC protocol differs from the textbook (fluid in cardiogenic shock, glucagon, needle decompression, the nitroglycerin cutoff), the explanation says so.
+- `test/aemtfollowup.test.mjs` checks the bank, that no link or blueprint is in the repository, and a whole run through to the certificate, using a made-up plan.
+
 ## Independence 911 Quiz
 `independence-quiz.html` (More → Quizzes) is the follow-up to the class "Taking a 911 Call in Independence, Missouri" (December 2026), for AMR KC crews running mutual-aid 911 calls for AMR Independence. It has 25 questions; 20 right (80%) passes. Like the New Hire Exit Exam, it is a learning quiz: every answer shows whether it was right, why, and where it comes from, with a link into the protocol PDF for the KC protocol questions.
 

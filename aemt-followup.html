@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<!--
+  AEMT Midterm Follow-Up · AMR KC Field Guide
+  A 50-question learning exam, personal to each student. Every answer is
+  explained, they can retake it, and finishing it earns a certificate of
+  completion (PDF, made on the device) to send to the Clinical Educator. The
+  certificate never shows a score.
+
+  Personal links: aemt-followup.html#k=KEY
+    This repository is public, so nothing here says who a student is or what
+    they missed. aemt-followup-plans.js holds each student's question plan,
+    encrypted (AES-256-GCM). The key is only in that student's link; browsers
+    don't send the part after # to the server. Make links with
+    tools/aemt-followup-links.mjs.
+
+  Questions live in aemt-followup-bank.js: edit that file, not this one.
+
+  Stored on the device (localStorage "amrkc_afu_v1"): the link's key, a run in
+  progress, which questions have been asked or missed, and the date finished.
+  The name typed for the certificate is not stored. Nothing is sent anywhere.
+-->
+<html lang="en">
+<head>
+<script src="auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AEMT Follow-Up">
+<meta name="theme-color" content="#0056a2">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="AEMT midterm follow-up: a personal 50-question learning exam with the reasoning for every answer.">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>AEMT Midterm Follow-Up · AMR KC</title>
+<link rel="stylesheet" href="quiz-kit.css">
+<style>
+  .afu-list{margin:0;padding-left:20px;font-size:14.5px}
+  .afu-list li{margin:5px 0}
+  .qk-qmeta > span:first-child{white-space:nowrap}
+  .afu-sec{font-size:12px;font-weight:600;line-height:1.3;padding:3px 8px;border-radius:6px;
+    background:var(--qk-surface2);border:1px solid var(--qk-line);color:var(--qk-muted);text-align:right}
+  .afu-small{font-size:13.5px;color:var(--qk-muted);margin:10px 0 0}
+  .afu-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .afu-src{font-family:var(--qk-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;background:var(--qk-surface2);border:1px solid var(--qk-line);color:var(--qk-muted)}
+  .afu-open{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-weight:700;font-size:14.5px;color:var(--qk-accent);text-decoration:none}
+  .afu-open:focus-visible{outline:3px solid var(--qk-accent2);outline-offset:2px;border-radius:6px}
+  .afu-verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:700;font-size:15px}
+  .afu-verdict.pass{background:var(--qk-ok-bg);color:var(--qk-ok)}
+  .afu-verdict.fail{background:var(--qk-no-bg);color:var(--qk-no)}
+  .afu-field{margin-bottom:12px}
+  .afu-field label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+  .afu-field input,.afu-field select{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--qk-line);
+    font:inherit;font-size:16px;background:var(--qk-surface);color:var(--qk-ink)}
+  .afu-field input:focus,.afu-field select:focus{outline:3px solid var(--qk-accent);outline-offset:1px}
+  .afu-cert{border:2px solid var(--qk-ok);border-radius:12px;padding:16px;background:var(--qk-ok-bg);margin-top:12px}
+  .afu-cert h3{margin:0;text-align:center;font-size:18px;color:var(--qk-ok)}
+  .afu-tick{width:44px;height:44px;margin:0 auto 6px;border-radius:50%;background:var(--qk-ok);color:#fff;font-size:24px;font-weight:800;
+    display:flex;align-items:center;justify-content:center}
+  .afu-cert dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0}
+  .afu-cert dt{color:var(--qk-muted);font-size:13.5px}
+  .afu-cert dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+  .afu-code{font-family:var(--qk-mono);letter-spacing:.08em}
+  .afu-btns{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .afu-to{overflow-wrap:anywhere}
+  .afu-msg{min-height:1.4em;font-size:14px;margin:10px 0 0;font-weight:600}
+  .afu-h{font-size:22px;margin:0 0 4px}
+  .afu-out{margin-top:12px;font-size:15px}
+  .afu-out b{font-family:var(--qk-mono);font-size:22px;letter-spacing:.08em}
+  @media (min-width:560px){ .afu-btns{grid-template-columns:1fr 1fr} }
+  /* "Paramedic" has to fit a third of a phone screen */
+  @media (max-width:440px){ .qk-level{padding:10px 8px} .qk-level-name{font-size:15px} }
+</style>
+<style>
+/* The way back to the Field Guide is a 44 px target on every page */
+:where(a[href$="index.html#back"]){display:inline-flex}
+a[href$="index.html#back"]{min-height:44px;min-width:44px;box-sizing:border-box;align-items:center}
+</style>
+</head>
+<body>
+<header class="qk-bar">
+  <a class="qk-back" href="index.html#back" aria-label="Back to the Field Guide">&#x2190; Field Guide</a>
+  <div class="qk-bar-title"><span>AEMT course</span>Midterm Follow-Up</div>
+  <div class="qk-bar-sp"></div>
+</header>
+<main class="qk-main" id="main"></main>
+<div class="qk-sr" aria-live="polite" id="live"></div>
+<script src="aemt-followup-bank.js"></script>
+<script src="aemt-followup-plans.js"></script>
+<script>
+(function(){
+'use strict';
+
+var CONFIG = {
+  // Where "Send certificate" addresses the email. Change it here.
+  educatorEmail: 'jordan.jones@gmr.net',
+  storageKey: 'amrkc_afu_v1'
+};
+var EXAM = 'AEMT Midterm Follow-Up';
+var LETTERS = ['A', 'B', 'C', 'D'];
+var main = document.getElementById('main');
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(d){ d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function longDate(s){ var p = String(s).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d) ? s : d.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }); }
+function live(t){ var l = $('live'); l.textContent = ''; setTimeout(function(){ l.textContent = t; }, 30); }
+function message(title, text){
+  S.view = 'message';
+  main.innerHTML = '<section class="qk-card"><h1 class="afu-h">' + esc(title) + '</h1><p class="afu-small">' + esc(text) + '</p></section>';
+}
+
+var S = { view:'', done:null, cert:null };
+if(typeof AFU_BANK === 'undefined' || typeof AFU_TOPICS === 'undefined' || typeof AFU_PLANS === 'undefined'){
+  message('The exam did not load.', 'Check your connection and reload the page.');
+  return;
+}
+
+var BYID = {}, BYSEC = {}, SECLABEL = {};
+AFU_TOPICS.forEach(function(s){ BYSEC[s.id] = []; SECLABEL[s.id] = s.label; });
+AFU_BANK.forEach(function(q){ BYID[q.id] = q; BYSEC[q.sec].push(q); });
+
+/* ── Saved state ───────────────────────────────────────────────────── */
+var ST = (function(){ try{ return JSON.parse(localStorage.getItem(CONFIG.storageKey)) || {}; }catch(e){ return {}; } })();
+ST.plans = ST.plans || {};
+function save(){ try{ localStorage.setItem(CONFIG.storageKey, JSON.stringify(ST)); }catch(e){} }
+var P = null;      // this student's saved progress
+var PLAN = null;   // { n:{topic:count}, c:[ids of concepts missed on the midterm] }
+
+/* ── Personal link ─────────────────────────────────────────────────── */
+function bytes(b64){
+  var s = atob(b64.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length);
+  for(var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+// The plan is filed under the first 16 hex of SHA-256 of the key.
+function openPlan(key){
+  var raw = bytes(key);
+  return crypto.subtle.digest('SHA-256', raw).then(function(h){
+    var id = Array.from(new Uint8Array(h)).slice(0, 8).map(function(b){ return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+    if(!Object.prototype.hasOwnProperty.call(AFU_PLANS, id)) throw new Error('no plan');
+    var box = bytes(AFU_PLANS[id]);
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+      .then(function(k){ return crypto.subtle.decrypt({ name:'AES-GCM', iv:box.slice(0, 12) }, k, box.slice(12)); })
+      .then(function(t){ return { id:id, plan:JSON.parse(new TextDecoder().decode(t)) }; });
+  });
+}
+function start(){
+  var m = /[#&]k=([A-Za-z0-9_-]+)/.exec(location.hash), key = m ? m[1] : ST.key;
+  if(!key) return message('Open this with your personal link', 'Your Clinical Educator sent you a link of your own. Tap that link to open your exam.');
+  if(!window.crypto || !crypto.subtle) return message('This browser can’t open your exam', 'Update your browser, or open your link in Safari or Chrome.');
+  Promise.resolve().then(function(){ return openPlan(key); }).then(function(r){
+    PLAN = r.plan; ST.key = key;
+    P = ST.plans[r.id] = ST.plans[r.id] || {};
+    P.asked = P.asked || {}; P.wrong = P.wrong || {};
+    save(); renderSetup();
+  }).catch(function(){
+    message('That link didn’t work', 'Part of it may be missing. Open the whole link from the message your Clinical Educator sent you, or ask for it again.');
+  });
+}
+
+/* ── Picking the 50 ────────────────────────────────────────────────── */
+// Each topic gets its number of questions from the plan. Within a topic, in
+// order: midterm misses not asked yet, then ones missed here last time, then
+// other midterm misses, then other questions in the topic. So a retake
+// reaches the concepts the first 50 had no room for.
+function pick(){
+  var out = [], missed = {};
+  PLAN.c.forEach(function(id){ missed[id] = true; });
+  function rank(q){
+    var asked = P.asked[q.id] || 0;
+    if(missed[q.id] && !asked) return 0;
+    if(P.wrong[q.id]) return 1;
+    return (missed[q.id] ? 2 : 1000) + asked;
+  }
+  AFU_TOPICS.forEach(function(t){
+    out = out.concat(shuffle(BYSEC[t.id]).sort(function(a, b){ return rank(a) - rank(b); }).slice(0, PLAN.n[t.id] || 0));
+  });
+  return out;
+}
+function planSize(){ return AFU_TOPICS.reduce(function(n, t){ return n + (PLAN.n[t.id] || 0); }, 0); }
+
+// The run in progress, or null if there is none or the bank changed under it.
+function currentRun(){
+  var R = P.run;
+  if(!R) return null;
+  var ok = Array.isArray(R.items) && R.items.length > 0 && Array.isArray(R.answers) && R.i >= 0 && R.i < R.items.length &&
+    R.items.every(function(it){ return BYID[it.id] && it.order && it.order.length === 4; });
+  if(!ok){ delete P.run; save(); return null; }
+  return R;
+}
+function startRun(qs, retry){
+  P.run = { retry:!!retry, i:0, answers:[],
+    items:shuffle(qs).map(function(q){ return { id:q.id, order:shuffle([0, 1, 2, 3]) }; }) };
+  save(); renderQuestion();
+}
+
+/* ── Start screen ──────────────────────────────────────────────────── */
+function renderSetup(){
+  S.view = 'setup';
+  var R = currentRun(), n = planSize();
+  var html = '<section class="qk-hero"><div class="qk-eyebrow">AEMT course &middot; Just for you</div>'
+    + '<h1>' + EXAM + '</h1>'
+    + '<p>' + n + ' questions picked from the topics that will help you most after your midterm.</p></section>'
+    + '<section class="qk-card"><div class="qk-label">How it works</div><ul class="afu-list">'
+    + '<li>This is for learning. After each answer you see the right one and why.</li>'
+    + '<li>Your score is only for you. It isn&rsquo;t sent to anyone, and it isn&rsquo;t on your certificate.</li>'
+    + '<li>There is no time limit. Your place is saved on this device, so you can stop and come back.</li>'
+    + '<li>Answer all ' + n + ' and you get a certificate of completion to send to your Clinical Educator.</li>'
+    + '<li>Take it again as often as you like. You&rsquo;ll get new questions and the ones you missed.</li>'
+    + '</ul><p class="afu-small">These questions follow the national AEMT curriculum. Where AMR KC protocol is different, the explanation says so. On the truck, follow your protocols.</p></section>'
+    + '<div class="qk-actions">';
+  if(R) html += '<button type="button" class="qk-btn primary" data-act="resume">Resume: question ' + (R.i + 1) + ' of ' + R.items.length + '</button>';
+  else html += '<button type="button" class="qk-btn primary" data-act="start">' + (P.done ? 'Take it again' : 'Start') + '</button>';
+  if(P.done) html += '<button type="button" class="qk-btn" data-act="cert">Your certificate</button>';
+  html += '</div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+/* ── Questions ─────────────────────────────────────────────────────── */
+function renderQuestion(){
+  S.view = 'question';
+  var R = P.run, it = R.items[R.i], q = BYID[it.id], n = R.items.length;
+  var html = '<div class="qk-progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + R.i + '"><i style="width:' + (R.i / n * 100) + '%"></i></div>'
+    + '<div class="qk-qmeta"><span>Question ' + (R.i + 1) + ' of ' + n + '</span><span class="afu-sec">' + esc(SECLABEL[q.sec]) + '</span></div>'
+    + '<h2 class="qk-q" tabindex="-1" id="qk-q">' + esc(q.q) + '</h2>'
+    + '<div class="qk-opts" role="group" aria-labelledby="qk-q">';
+  it.order.forEach(function(k, pos){
+    html += '<button type="button" class="qk-opt" data-k="' + k + '"><span class="qk-key">' + LETTERS[pos] + '</span><span class="qk-opt-t">' + esc(q.opts[k]) + '</span></button>';
+  });
+  html += '</div><div id="qk-feedback"></div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+  if(R.answers[R.i] != null) paintAnswer(false);
+  else { var qh = $('qk-q'); if(qh) qh.focus({ preventScroll:true }); }
+}
+
+function answer(k){
+  var R = P.run;
+  if(!R || R.answers[R.i] != null) return;
+  R.answers[R.i] = k;
+  save();
+  paintAnswer(true);
+}
+
+function paintAnswer(fresh){
+  var R = P.run, q = BYID[R.items[R.i].id], k = R.answers[R.i], ok = k === q.ans, last = R.i === R.items.length - 1;
+  main.querySelectorAll('.qk-opt').forEach(function(b){
+    var bk = +b.getAttribute('data-k');
+    b.disabled = true;
+    b.classList.add(bk === q.ans ? 'correct' : bk === k ? 'wrong' : 'dim');
+  });
+  $('qk-feedback').innerHTML = '<div class="qk-fb ' + (ok ? 'ok' : 'no') + '"><div class="qk-fb-h">' + (ok ? 'Correct' : 'Not quite') + '</div>'
+    + (ok ? '' : '<div class="qk-fb-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>')
+    + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div></div>'
+    + '<div class="qk-next"><button type="button" class="qk-btn primary" data-act="next">' + (last ? 'See your results' : 'Next question') + ' &#x2192;</button></div>';
+  var nb = main.querySelector('[data-act="next"]');
+  if(fresh){
+    live((ok ? 'Correct. ' : 'Not quite. The answer is ' + q.opts[q.ans] + '. ') + q.exp);
+    var fb = main.querySelector('.qk-fb'); if(fb && fb.scrollIntoView) fb.scrollIntoView({ block:'nearest' });
+  }
+  if(nb) nb.focus({ preventScroll:true });
+}
+
+function next(){
+  var R = P.run;
+  if(!R || R.answers[R.i] == null) return;
+  if(R.i >= R.items.length - 1) return finish();
+  R.i++;
+  save();
+  renderQuestion();
+}
+
+/* ── Results ───────────────────────────────────────────────────────── */
+function finish(){
+  var R = P.run, score = 0, answers = [];
+  R.items.forEach(function(it, i){
+    var q = BYID[it.id], ok = R.answers[i] === q.ans;
+    if(ok){ score++; delete P.wrong[q.id]; } else P.wrong[q.id] = 1;
+    P.asked[q.id] = (P.asked[q.id] || 0) + 1;
+    answers.push({ q:q, picked:R.answers[i], ok:ok });
+  });
+  var total = R.items.length;
+  if(!R.retry) P.done = { date:ymd(), n:total };
+  S.done = { retry:R.retry, answers:answers, score:score, total:total, pct:Math.round(score / total * 100) };
+  delete P.run;
+  save();
+  renderResults();
+}
+
+function catRow(label, ok, n){
+  var p = n ? Math.round(ok / n * 100) : 0;
+  return '<div class="qk-cat-row"><span>' + esc(label) + '</span><div class="qk-cat-bar"><i class="' + (p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo') + '" style="width:' + p + '%"></i></div><b>' + ok + '/' + n + '</b></div>';
+}
+
+function renderResults(){
+  S.view = 'results';
+  var D = S.done, C = 2 * Math.PI * 52, tone = D.pct >= 90 ? 'great' : D.pct >= 80 ? 'good' : D.pct >= 70 ? 'fair' : 'low';
+  var wrong = D.answers.filter(function(a){ return !a.ok; });
+  var html = '<section class="qk-result tone-' + tone + '">'
+    + '<svg class="qk-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/>'
+    + '<circle cx="60" cy="60" r="52" class="fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - D.pct / 100)).toFixed(1) + '"/></svg>'
+    + '<div class="qk-pct"><b>' + D.pct + '%</b><span>' + D.score + ' of ' + D.total + '</span></div>'
+    + '<div class="qk-result-msg">' + (D.retry ? 'Practice finished' : 'You finished') + '</div>'
+    + '<p class="afu-small">Only you see this score.' + (wrong.length ? ' Read the explanations below for what you missed.' : '') + '</p></section>';
+
+  if(!D.retry) html += certSection();
+
+  var by = {};
+  D.answers.forEach(function(a){ var b = by[a.q.sec] = by[a.q.sec] || { ok:0, n:0 }; b.n++; if(a.ok) b.ok++; });
+  html += '<section class="qk-card"><div class="qk-label">By topic</div>';
+  AFU_TOPICS.forEach(function(s){ if(by[s.id]) html += catRow(s.label, by[s.id].ok, by[s.id].n); });
+  html += '</section>';
+
+  if(wrong.length){
+    html += '<section class="qk-card"><div class="qk-label">Review what you missed (' + wrong.length + ')</div>';
+    wrong.forEach(function(a){
+      var q = a.q;
+      html += '<div class="qk-miss"><div class="qk-miss-q">' + esc(q.q) + '</div>'
+        + '<div class="qk-miss-you">You chose: ' + esc(q.opts[a.picked]) + '</div>'
+        + '<div class="qk-miss-ans">Answer: ' + esc(q.opts[q.ans]) + '</div>'
+        + '<p>' + esc(q.exp) + '</p><div class="qk-ref">' + esc(q.ref) + '</div></div>';
+    });
+    html += '</section>';
+  }
+  html += '<div class="qk-actions">'
+    + (wrong.length ? '<button type="button" class="qk-btn primary" data-act="missed">Practice the ' + wrong.length + ' I missed</button>' : '')
+    + '<button type="button" class="qk-btn" data-act="start">Take it again</button>'
+    + '<button type="button" class="qk-btn ghost" data-act="home">Back to the start</button></div>';
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+  live('Finished. ' + D.score + ' of ' + D.total + '.');
+}
+
+/* ── Certificate: name and date, never a score ─────────────────────── */
+function certSection(){
+  S.cert = null;
+  return '<section class="qk-card" id="cert-sec"><div class="qk-label">Your certificate of completion</div>'
+    + '<p class="afu-small" style="margin-top:0">Type your name as it should appear. It goes on the certificate only, and your score doesn&rsquo;t.</p>'
+    + '<form id="cf" novalidate style="margin-top:12px">'
+    + '<div class="afu-field"><label for="cf-name">Full name</label><input id="cf-name" autocomplete="name" maxlength="60" required></div>'
+    + '<button class="qk-btn primary" type="submit" style="width:100%">Make my certificate</button>'
+    + '<p class="afu-msg" id="cf-msg" role="alert"></p></form>'
+    + '<div id="cert"></div></section>';
+}
+function renderCertOnly(){
+  if(!P.done) return renderSetup();
+  S.view = 'cert';
+  main.innerHTML = certSection() + '<div class="qk-actions"><button type="button" class="qk-btn ghost" data-act="home">Back to the start</button></div>';
+  window.scrollTo(0, 0);
+}
+function makeCert(){
+  var name = $('cf-name').value.trim().replace(/\s+/g, ' '), msg = $('cf-msg');
+  if(!name){ msg.textContent = 'Type your full name.'; $('cf-name').focus(); return; }
+  msg.textContent = '';
+  S.cert = { name:name, date:P.done.date, n:P.done.n };
+  showCert();
+}
+function shareText(C){ return C.name + ' completed the ' + EXAM + ' (' + C.n + ' questions) on ' + longDate(C.date) + '.'; }
+function mailHref(C, attached){
+  var body = 'Hello,\n\n' + shareText(C) + '\n' + (attached ? '\nMy certificate PDF is attached.\n' : '');
+  return 'mailto:' + CONFIG.educatorEmail + '?subject=' + encodeURIComponent(EXAM + ' certificate: ' + C.name) + '&body=' + encodeURIComponent(body);
+}
+function showCert(){
+  var C = S.cert;
+  $('cf').hidden = true;
+  $('cert').innerHTML = '<div class="afu-cert"><div class="afu-tick" aria-hidden="true">&#10003;</div><h3>' + EXAM + '</h3>'
+    + '<dl><dt>Name</dt><dd>' + esc(C.name) + '</dd><dt>Completed</dt><dd>' + esc(longDate(C.date)) + '</dd></dl></div>'
+    + '<p class="afu-small">Send it to your Clinical Educator: <b class="afu-to">' + esc(CONFIG.educatorEmail) + '</b></p>'
+    + '<div class="afu-btns">'
+    + '<button type="button" class="qk-btn primary" data-act="send">Send certificate</button>'
+    + '<button type="button" class="qk-btn" data-act="pdf">Save the PDF</button>'
+    + '</div><p class="afu-msg" id="cert-msg" aria-live="polite"></p>'
+    + '<button type="button" class="qk-btn ghost" data-act="edit" style="width:100%;margin-top:4px">Change the name</button>';
+  main.querySelector('[data-act="send"]').focus({ preventScroll:true });
+  live('Certificate ready.');
+}
+function loadPdfLib(){
+  if(window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise(function(ok, bad){
+    var sc = document.createElement('script'); sc.src = 'pdf-lib.min.js';
+    sc.onload = function(){ window.PDFLib ? ok(window.PDFLib) : bad(new Error('pdf-lib missing')); };
+    sc.onerror = function(){ bad(new Error('pdf-lib did not load')); };
+    document.head.appendChild(sc);
+  });
+}
+// A one-page landscape certificate, made on the device. Nothing is uploaded.
+function certBytes(C){
+  return loadPdfLib().then(function(L){
+    return L.PDFDocument.create().then(function(doc){
+      doc.setTitle(EXAM + ' certificate');
+      return Promise.all([doc.embedFont(L.StandardFonts.Helvetica), doc.embedFont(L.StandardFonts.HelveticaBold),
+        fetch('amr-logo.png').then(function(r){ return r.ok ? r.arrayBuffer() : null; })
+          .then(function(b){ return b && doc.embedPng(b); }).catch(function(){ return null; })])
+      .then(function(a){
+        var reg = a[0], bold = a[1], logo = a[2], W = 792, H = 612, pg = doc.addPage([W, H]);
+        var navy = L.rgb(0.09, 0.23, 0.41), blue = L.rgb(0.11, 0.39, 0.77), ink = L.rgb(0.08, 0.13, 0.22), grey = L.rgb(0.36, 0.40, 0.46);
+        // Keep only characters the standard fonts can draw.
+        function safe(t, f){ var set = f.getCharacterSet(); return Array.from(String(t)).map(function(c){ return set.indexOf(c.codePointAt(0)) >= 0 ? c : '?'; }).join(''); }
+        function centre(t, y, size, f, color){ t = safe(t, f); var w = f.widthOfTextAtSize(t, size);
+          while(w > W - 120 && size > 8){ size -= 1; w = f.widthOfTextAtSize(t, size); }
+          pg.drawText(t, { x:(W - w) / 2, y:y, size:size, font:f, color:color }); }
+        pg.drawRectangle({ x:24, y:24, width:W - 48, height:H - 48, borderColor:navy, borderWidth:3 });
+        pg.drawRectangle({ x:34, y:34, width:W - 68, height:H - 68, borderColor:blue, borderWidth:0.75 });
+        if(logo){ var lw = logo.width * 56 / logo.height; pg.drawImage(logo, { x:(W - lw) / 2, y:H - 160, width:lw, height:56 }); }
+        var top = H - 215;
+        centre('CERTIFICATE OF COMPLETION', top, 28, bold, navy);
+        centre('AMR Kansas City  |  AEMT Course', top - 30, 13, reg, grey);
+        centre('This certifies that', top - 82, 14, reg, ink);
+        centre(C.name, top - 124, 32, bold, ink);
+        centre('has completed the', top - 166, 14, reg, ink);
+        centre(EXAM, top - 200, 24, bold, blue);
+        centre(C.n + '-question learning exam', top - 226, 13, reg, grey);
+        centre(longDate(C.date), top - 262, 15, bold, ink);
+        return doc.save();
+      });
+    });
+  });
+}
+function certFileName(C){
+  return 'AEMT-Midterm-Follow-Up-' + (C.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'certificate') + '.pdf';
+}
+function download(blob, fname){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 30000);
+}
+function openMail(href){ var a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.click(); a.remove(); }
+
+// how: 'send' shares the PDF where the device can (phones), otherwise saves
+// it and opens an email to the educator; 'pdf' only saves it.
+function deliver(how){
+  var C = S.cert, msg = $('cert-msg');
+  if(!C) return;
+  msg.textContent = 'Making your certificate…';
+  certBytes(C).then(function(b){
+    window.__lastCert = b;                 // for tests
+    var blob = new Blob([b], { type:'application/pdf' }), fname = certFileName(C), file = null;
+    try{ file = new File([blob], fname, { type:'application/pdf' }); }catch(e){}
+    if(how === 'send' && file && navigator.canShare && navigator.canShare({ files:[file] })){
+      msg.textContent = 'Choose Mail or Messages and send it to your Clinical Educator (' + CONFIG.educatorEmail + ').';
+      return navigator.share({ files:[file], title:EXAM + ' certificate', text:shareText(C) }).catch(function(e){
+        if(e && e.name === 'AbortError') return;
+        download(blob, fname);
+        msg.textContent = 'Sharing didn’t work here, so the PDF was saved as ' + fname + '. Send it to ' + CONFIG.educatorEmail + '.';
+      });
+    }
+    download(blob, fname);
+    if(how === 'send'){
+      msg.textContent = 'Saved ' + fname + '. Attach it to the email that opens, and send it.';
+      openMail(mailHref(C, true));
+    } else msg.textContent = 'Saved ' + fname + '.';
+  }).catch(function(){
+    msg.innerHTML = 'The PDF couldn’t be made on this device. <a class="afu-open" href="' + esc(mailHref(C, false)) + '">Email the details instead</a>';
+  });
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+main.addEventListener('click', function(e){
+  var t = e.target.closest('.qk-opt, [data-act]');
+  if(!t || !main.contains(t)) return;
+  if(t.classList.contains('qk-opt')){ answer(+t.getAttribute('data-k')); return; }
+  switch(t.getAttribute('data-act')){
+    case 'start': startRun(pick(), false); break;
+    case 'resume': if(currentRun()) renderQuestion(); else renderSetup(); break;
+    case 'next': next(); break;
+    case 'missed': startRun(S.done.answers.filter(function(a){ return !a.ok; }).map(function(a){ return a.q; }), true); break;
+    case 'cert': renderCertOnly(); break;
+    case 'send': deliver('send'); break;
+    case 'pdf': deliver('pdf'); break;
+    case 'edit': $('cert').innerHTML = ''; $('cf').hidden = false; $('cf-name').focus(); break;
+    case 'home': renderSetup(); break;
+  }
+});
+main.addEventListener('submit', function(e){ if(e.target.id === 'cf'){ e.preventDefault(); makeCert(); } });
+// A–D or 1–4 picks an option. After answering, focus is on Next, so Enter moves on.
+document.addEventListener('keydown', function(e){
+  if(S.view !== 'question' || e.ctrlKey || e.metaKey || e.altKey) return;
+  var k = String(e.key || '').toLowerCase(), pos = 'abcd'.indexOf(k);
+  if(pos < 0) pos = '1234'.indexOf(k);
+  if(pos < 0 || k.length !== 1) return;
+  var b = main.querySelectorAll('.qk-opt')[pos];
+  if(b && !b.disabled){ e.preventDefault(); b.click(); }
+});
+window.addEventListener('hashchange', start);
+
+start();
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE = 'amrkc-2026-v127';
+const CACHE = 'amrkc-2026-v128';
 const ASSETS = [
   './', './index.html', './manifest.json',
   // Crew security question — every page loads it first, so it must work offline
@@ -51,6 +51,7 @@ const ASSETS = [
   './new-hire-exam.html', './new-hire-exam-bank.js',
   // AEMT Midterm Practice: original questions on the midterm's 20 chapters
   './aemt-practice.html', './aemt-practice-bank.js',
+  './aemt-followup.html', './aemt-followup-bank.js', './aemt-followup-plans.js',
   // Independence 911 Quiz: the follow-up to the Independence mutual-aid class;
   // the bank is a separate file, and both have to be here to run offline
   './independence-quiz.html', './independence-quiz-bank.js',
